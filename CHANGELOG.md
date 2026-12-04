@@ -8,6 +8,17 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- The shared development standard: plybook is a tool in layer 3 of the suite. Synced
+  workflows (PR title and authorship, labels, the shared tests, CodeQL, release), issue
+  forms, Dependabot, community files and the shared `AGENTS.md` block; the
+  documentation audit (manifest 2027-q2); `CITATION.cff`, `RELEASING.md`, README
+  badges; docstring coverage, doctests and a link check in `docs.yml` (#PR).
+
+### Changed
+
+- Public text names no private repository: the orchestrator and the data
+  repositories are described generically (#PR).
+
 - The repository: scope, rules, decision 0001 (plybook owns the ply book; the kernel
   places the bands), the plan for moving the ply book in from the orchestrator, the import
   boundary test and CI.
