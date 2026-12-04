@@ -10,8 +10,10 @@ mypy
 pytest -q
 ```
 
-`.github/workflows/tests.yml` runs lint, the type check, the tests on Python 3.11 to
-3.13 and a clean wheel install for every pull request and every push to `main`.
+`.github/workflows/tests.yml` calls the suite's shared test workflow
+([ci](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/ci.md)): lint, the type check, the
+tests on Python 3.11 to 3.13 and a clean wheel install. Its values (Python versions,
+the laminate-constitutive-model pin) are plybook's entry in the guidelines' `repos.yml`.
 
 ## Documentation
 
@@ -28,6 +30,7 @@ and publishes it to GitHub Pages from `main` (Settings > Pages > Source must be
 
 ## Boundaries
 
-What plybook owns, and what belongs to the other tools, is recorded in tidalshell's
-[`repos.toml`](https://github.com/samhughes-fea/tidalshell/blob/wind/repos.toml) and
-[boundaries](https://github.com/samhughes-fea/tidalshell/blob/wind/docs/boundaries.md).
+What plybook owns is in [`SCOPE.md`](https://github.com/samhughes-fea/plybook/blob/main/SCOPE.md). Its place among the
+other tools is its `layer` in the guidelines'
+[`repos.yml`](https://github.com/samhughes-fea/repository-guidelines/blob/main/repos.yml), under the shared
+[architecture](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/architecture.md#across-the-suite) rules.

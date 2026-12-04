@@ -142,7 +142,17 @@ class PlyBook(Mapping[str, PlyDefinition]):
 
 def book_from_materials(cards: Mapping[str, MaterialCard], angles: Mapping[str, float | AngleLaw] | None = None,
                         **common: object) -> PlyBook:
-    """A book with one ply per material card, named after the card (``angles`` by name, default 0)."""
+    """A book with one ply per material card, named after the card (``angles`` by name, default 0).
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import create_default_library
+    >>> lib = create_default_library()
+    >>> book = book_from_materials({"T300/5208": lib.get("T300/5208")}, {"T300/5208": 45.0})
+    >>> lam = book.laminate(["T300/5208", "T300/5208"], [0.001, 0.001])
+    >>> [ply.angle for ply in lam.plies]
+    [45.0, 45.0]
+    """
     angles = angles or {}
     return PlyBook(PlyDefinition(n, c, angles.get(n, 0.0), **common) for n, c in cards.items())  # type: ignore[arg-type]
 

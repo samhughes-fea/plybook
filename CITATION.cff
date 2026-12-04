@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "plybook: the ply book of a composite blade"
+type: software
+authors:
+  - family-names: Hughes
+    given-names: Sam
+version: 0.0.0
+license: MIT
+repository-code: "https://github.com/samhughes-fea/plybook"
+url: "https://samhughes-fea.github.io/plybook/"
+abstract: >-
+  The ply book of a composite blade: plies, materials, fibre angles, stacking
+  order and ply drop rules, bound to the layers the geometry kernel places on its
+  sections and shell mesh, and returned as laminates for every element and wall.
+keywords:
+  - composites
+  - ply book
+  - layup
+  - ply drop
+  - wind turbine blade
+  - tidal turbine blade

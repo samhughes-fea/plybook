@@ -1,5 +1,9 @@
 # Scope
 
+**Type: tool** ([repository types](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/repo-types.md)),
+layer 3 of the suite: it imports laminate-constitutive-model, and the tools above it
+take its laminates.
+
 `plybook` is the ply book of a composite blade: which plies exist, what each is
 made of, in what order they stack, and where each one starts and stops by the
 design rules. It turns that book into the laminate of every element and wall the
@@ -32,11 +36,11 @@ geometry kernel names.
 | --- | --- |
 | Where a ply lies on the blade, in metres: arc bands placed on sections, span windows, ramps, mesh lines at drops | [implicit-geometry-kernel](https://github.com/samhughes-fea/implicit-geometry-kernel) |
 | Ply and laminate constitutive behaviour: Q, ABD, through-thickness theories, failure | [laminate-constitutive-model](https://github.com/samhughes-fea/laminate-constitutive-model) |
-| Measured coupon data and fitted material cards | [reference-materials](https://github.com/samhughes-fea/reference-materials) (passed in as data) |
-| Blade definitions, including their windIO layer tables | [reference-blades](https://github.com/samhughes-fea/reference-blades) (passed in as data) |
+| Measured coupon data and fitted material cards | a materials database (passed in as data) |
+| Blade definitions, including their windIO layer tables | a blade database (passed in as data) |
 | Shell models, element ply assignment on meshes that are not the kernel's | [shell-fem](https://github.com/samhughes-fea/shell-fem) (its own `Layup`) |
 | Section stiffness and beam models | [anisotropic-section-model](https://github.com/samhughes-fea/anisotropic-section-model), [1d-fem](https://github.com/samhughes-fea/1d-fem) |
-| Solver cards (PCOMP, Z0, THETA) | tidalshell, which writes the decks |
+| Solver cards (PCOMP, Z0, THETA) | the orchestrator, which writes the decks |
 
 ## Deciding whether something belongs here
 

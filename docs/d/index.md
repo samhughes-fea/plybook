@@ -8,7 +8,7 @@ and are not restated here.
 | Key | Title |
 |---|---|
 | D1 | [Workflow, tests and documentation](D1_workflow.md) |
-| D2 | [Plan](../plan.md): moving the ply book in from tidalshell |
+| D2 | [Plan](../plan.md): moving the ply book in from the orchestrator |
 | D5 | [Decisions](../decisions/README.md) |
 
 ```{toctree}
