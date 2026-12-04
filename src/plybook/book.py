@@ -1,0 +1,150 @@
+"""The ply book: named plies with their material, fibre angle and role.
+
+A :class:`PlyDefinition` is what a layer key names: the material card, the fibre
+angle about ``e1`` of the kernel's E frame (constant, or a function of span
+``z``), and whether it carries load. :class:`PlyBook` holds the definitions by
+name and turns an element's ordered layer keys and thicknesses, as the kernel
+reports them, into a laminate-constitutive-model :class:`Laminate`.
+
+Orientation. The kernel lists an element's layers inside first, and its
+element normal points out of the section on the skin. A
+:class:`~laminate_constitutive_model.Laminate` lists plies bottom to top along
+its own ``+z``. With the laminate's ``+z`` on the kernel's element normal, the
+kernel's order is the laminate's order, and the laminate's ``x`` is ``e1``.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
+
+from laminate_constitutive_model import Laminate, MaterialCard, Ply
+
+#: A fibre angle in degrees as a function of span ``z`` in metres.
+AngleLaw = Callable[[float], float]
+
+
+@dataclass(frozen=True)
+class PlyDefinition:
+    """One named ply of the book.
+
+    Attributes
+    ----------
+    name:
+        The layer key the geometry kernel reports for this ply.
+    material:
+        Its material card.
+    angle:
+        Fibre angle in degrees, counter-clockwise about the element normal from
+        ``e1`` of the kernel's E frame: a number, or a function of span ``z``.
+    structural:
+        False for a ply that adds mass but no stiffness (a bond line, a
+        coating). A core is structural.
+    ply_thickness:
+        Nominal cured thickness of one ply in metres, or ``None``; used to
+        count plies in a layer (:meth:`PlyBook.ply_count`).
+    """
+
+    name: str
+    material: MaterialCard
+    angle: float | AngleLaw = 0.0
+    structural: bool = True
+    ply_thickness: float | None = None
+
+    def __post_init__(self) -> None:
+        if not self.name:
+            raise ValueError("a ply needs a name")
+        if not isinstance(self.material, MaterialCard):
+            raise TypeError(f"ply {self.name!r}: material must be a MaterialCard")
+        if self.ply_thickness is not None and not (math.isfinite(self.ply_thickness) and self.ply_thickness > 0.0):
+            raise ValueError(f"ply {self.name!r}: ply_thickness must be positive and finite")
+
+    def angle_at(self, z: float) -> float:
+        """Fibre angle in degrees at span ``z``."""
+        a = self.angle(float(z)) if callable(self.angle) else self.angle
+        a = float(a)
+        if not math.isfinite(a):
+            raise ValueError(f"ply {self.name!r}: angle is not finite at z={z:g}")
+        return a
+
+
+class PlyBook(Mapping[str, PlyDefinition]):
+    """Ply definitions by name, and the laminates they make."""
+
+    def __init__(self, plies: Iterable[PlyDefinition], name: str = "") -> None:
+        self.name = name
+        self._plies: dict[str, PlyDefinition] = {}
+        for p in plies:
+            if p.name in self._plies:
+                raise ValueError(f"duplicate ply {p.name!r}")
+            self._plies[p.name] = p
+
+    def __getitem__(self, key: str) -> PlyDefinition:
+        try:
+            return self._plies[key]
+        except KeyError:
+            raise KeyError(f"no ply {key!r} in the book; plies: {', '.join(self._plies)}") from None
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._plies)
+
+    def __len__(self) -> int:
+        return len(self._plies)
+
+    def laminate(self, keys: Sequence[str], thicknesses: Sequence[float], z: float = 0.0, *,
+                 structural_only: bool = False, name: str = "", offset: float = 0.0) -> Laminate:
+        """The laminate of one element or wall from the kernel's layer keys and thicknesses.
+
+        ``keys`` and ``thicknesses`` (metres) are in the kernel's order, inside
+        first; ``z`` is the span position the angles are taken at (the
+        element's owning station). With ``structural_only`` the plies that only
+        add mass are left out. ``offset`` is passed to the laminate.
+
+        Raises
+        ------
+        KeyError
+            A key the book does not define.
+        ValueError
+            Keys and thicknesses of different lengths, a thickness that is not
+            positive and finite, or no plies left.
+        """
+        if len(keys) != len(thicknesses):
+            raise ValueError(f"{len(keys)} layer keys but {len(thicknesses)} thicknesses")
+        plies = []
+        for key, t in zip(keys, thicknesses):
+            d = self[key]
+            t = float(t)
+            if not (math.isfinite(t) and t > 0.0):
+                raise ValueError(f"layer {key!r}: thickness {t!r} is not positive and finite")
+            if structural_only and not d.structural:
+                continue
+            plies.append(Ply(d.material, t, d.angle_at(z), name=key))
+        if not plies:
+            raise ValueError("no plies in the laminate")
+        return Laminate(plies, name=name, offset=offset)
+
+    def ply_count(self, key: str, thickness: float, rtol: float = 0.05) -> int:
+        """How many plies of ``key`` make ``thickness``; raises when it is not a whole number within ``rtol``."""
+        d = self[key]
+        if d.ply_thickness is None:
+            raise ValueError(f"ply {key!r} has no ply_thickness")
+        n = float(thickness) / d.ply_thickness
+        k = max(1, round(n))
+        if abs(n - k) > rtol * k:
+            raise ValueError(f"layer {key!r}: {thickness:g} m is {n:.3f} plies of {d.ply_thickness:g} m")
+        return int(k)
+
+    def mass_per_area(self, keys: Sequence[str], thicknesses: Sequence[float]) -> float:
+        """Areal mass in kg/m² of a stack, every ply included."""
+        return float(sum(self[k].material.density * float(t) for k, t in zip(keys, thicknesses)))
+
+
+def book_from_materials(cards: Mapping[str, MaterialCard], angles: Mapping[str, float | AngleLaw] | None = None,
+                        **common: object) -> PlyBook:
+    """A book with one ply per material card, named after the card (``angles`` by name, default 0)."""
+    angles = angles or {}
+    return PlyBook(PlyDefinition(n, c, angles.get(n, 0.0), **common) for n, c in cards.items())  # type: ignore[arg-type]
+
+
+__all__ = ["AngleLaw", "PlyBook", "PlyDefinition", "book_from_materials"]
