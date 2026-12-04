@@ -9,3 +9,10 @@ by every repository are in the
 | No. | Decision | Date |
 |-----|----------|------|
 | [0001](0001-ply-book-not-band-shapes.md) | plybook owns the ply book; the kernel places the bands | 2026-12-04 |
+
+```{toctree}
+:hidden:
+:glob:
+
+0*
+```

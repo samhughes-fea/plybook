@@ -24,6 +24,7 @@ tidalshell orchestrator in the steps listed in [docs/plan.md](docs/plan.md).
 - What belongs here and what does not: [SCOPE.md](SCOPE.md)
 - Rules for changing it: [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md)
 - Decisions: [docs/decisions](docs/decisions/README.md)
+- Manual: https://samhughes-fea.github.io/plybook/ (built from `docs/`)
 
 ## Install
 
