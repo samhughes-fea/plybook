@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plybook"
+dynamic = ["version"]
+description = "The ply book of a composite blade: plies, materials, angles, stacking and drop rules, bound to the geometry kernel's layers as laminates."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Sam Hughes" }]
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.22", "laminate-constitutive-model>=0.5.0"]
+keywords = ["composites", "ply book", "layup", "ply drop", "wind turbine blade", "tidal turbine blade", "windIO"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "build>=1.0", "twine>=5"]
+
+[project.urls]
+Homepage = "https://github.com/samhughes-fea/plybook"
+Source = "https://github.com/samhughes-fea/plybook"
+Issues = "https://github.com/samhughes-fea/plybook/issues"
+Changelog = "https://github.com/samhughes-fea/plybook/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "plybook.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F401"]
+
+[tool.mypy]
+# Typing levels: https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/typing.md
+# This repository starts at level 3: every signature annotated.
+python_version = "3.11"
+files = ["src/plybook"]
+ignore_missing_imports = true
+show_error_codes = true
+check_untyped_defs = true
+disallow_untyped_defs = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
