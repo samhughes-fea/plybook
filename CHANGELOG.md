@@ -18,4 +18,4 @@ All notable changes to this project are listed here. The format follows
   function of span `z`), a structural flag and a nominal ply thickness. `PlyBook.laminate(keys,
   thicknesses, z)` turns an element's keys and thicknesses, inside first, into a
   laminate-constitutive-model `Laminate` in the same order; `ply_count` and `mass_per_area`
-  report plies and areal mass; `book_from_materials` makes one ply per card.
+  report plies and areal mass; `book_from_materials` makes one ply per card (#1).
