@@ -26,11 +26,12 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "build>=1.0", "twine>=5"]
+dev = ["pytest>=7", "build>=1.0", "twine>=5", "interrogate>=1.7"]
 docs = ["sphinx>=7", "myst-parser>=3", "furo", "sphinx-copybutton"]
 
 [project.urls]
 Homepage = "https://github.com/samhughes-fea/plybook"
+Documentation = "https://samhughes-fea.github.io/plybook/"
 Source = "https://github.com/samhughes-fea/plybook"
 Issues = "https://github.com/samhughes-fea/plybook/issues"
 Changelog = "https://github.com/samhughes-fea/plybook/blob/main/CHANGELOG.md"
@@ -60,6 +61,16 @@ show_error_codes = true
 check_untyped_defs = true
 disallow_untyped_defs = true
 warn_unused_ignores = true
+
+[tool.interrogate]
+# Docstring coverage of public functions, classes and methods: every one is documented.
+ignore-private = true
+ignore-semiprivate = true
+ignore-magic = true
+ignore-init-method = true
+ignore-nested-functions = true
+fail-under = 100
+verbose = 1
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

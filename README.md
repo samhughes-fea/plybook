@@ -1,5 +1,14 @@
 # plybook
 
+[![tests](https://github.com/samhughes-fea/plybook/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/samhughes-fea/plybook/actions/workflows/tests.yml)
+[![CodeQL](https://github.com/samhughes-fea/plybook/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/samhughes-fea/plybook/actions/workflows/codeql.yml)
+[![docs](https://github.com/samhughes-fea/plybook/actions/workflows/docs.yml/badge.svg?branch=main)](https://samhughes-fea.github.io/plybook/)
+[![docs audit](https://github.com/samhughes-fea/plybook/actions/workflows/doc-audit.yml/badge.svg?branch=main)](https://github.com/samhughes-fea/plybook/actions/workflows/doc-audit.yml)
+[![release](https://img.shields.io/github/v/tag/samhughes-fea/plybook?label=release&sort=semver)](https://github.com/samhughes-fea/plybook/releases)
+[![python](https://img.shields.io/python/required-version-toml?tomlFilePath=https://raw.githubusercontent.com/samhughes-fea/plybook/main/pyproject.toml)](pyproject.toml)
+[![licence](https://img.shields.io/github/license/samhughes-fea/plybook?label=licence)](LICENSE)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+
 The ply book of a composite blade: which plies exist, what each is made of, in what
 order they stack, and where each starts and stops by the design rules. plybook binds
 that book to the layers the
@@ -19,7 +28,7 @@ ply book (plybook)  --ply extents-->  kernel places them in metres
 ```
 
 **Status: new.** The package has no public API yet. The code moves in from the
-tidalshell orchestrator in the steps listed in [docs/plan.md](docs/plan.md).
+orchestrator where it was first written, in the steps listed in [docs/plan.md](docs/plan.md).
 
 - What belongs here and what does not: [SCOPE.md](SCOPE.md)
 - Rules for changing it: [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md)

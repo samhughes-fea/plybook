@@ -1,6 +1,6 @@
 """plybook's boundaries with the packages around it.
 
-    implicit_geometry_kernel, laminate_constitutive_model  <-  plybook  <-  tidalshell
+    implicit_geometry_kernel, laminate_constitutive_model  <-  plybook  <-  the orchestrator
 
 plybook may import NumPy, the standard library, laminate-constitutive-model and the
 geometry kernel. shell-fem, anisotropic-section-model and 1d-fem take its laminates
@@ -16,7 +16,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[1] / "src"
 ROOT = SRC / "plybook"
 ALLOWED_SUITE = {"laminate_constitutive_model", "implicit_geometry_kernel"}
-FORBIDDEN_SUITE = {"shell_fem", "anisotropic_section_model", "onedfem", "bem", "rotor_dynamics", "tidalshell"}
+FORBIDDEN_SUITE = {"shell_fem", "anisotropic_section_model", "onedfem", "bem", "rotor_dynamics"}
 THIRD_PARTY = {"numpy"}
 
 
