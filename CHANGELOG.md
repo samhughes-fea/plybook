@@ -50,3 +50,6 @@ All notable changes to this project are listed here. The format follows
   materials come with a blade's definition, the orchestrator chooses the ply book and material
   source of a run, and no solver or section tool imports plybook. The README status is current.
 
+### Documentation
+
+- `ARCHITECTURE.md` at the root draws the modules, the data flow from book to laminate and the import rules, as the guidelines' architecture standard asks; D3 includes it. U2 says what is public and holds the "Currently deprecated" table (none at present). The docs build renders Mermaid diagrams (`sphinxcontrib-mermaid` in the docs extra) (#15).
