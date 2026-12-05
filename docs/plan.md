@@ -8,7 +8,7 @@ repository is released there before the next step here depends on it.
 |------|------------|------|------------|-------|
 | P0 | plybook | Repository, scope, rules, decision 0001, CI | — | Done |
 | P1 | implicit-geometry-kernel | Layer extents: named bands (host, arc window, span window, thickness, stack position) placed on sections and the shell mesh; `ShellMesh.layers` and `layer_thicknesses` at ply granularity; cut walls carry their layers; `drop_stations`; windIO arc and thickness per layer; a decision record amending kernel decision 0016 | — | Shell mesh in review (kernel #197, decision 0028); section walls and windIO arcs to do |
-| P2 | plybook | `PlyDefinition`, `PlyBook` (name to material card, angle about the kernel's E e1, structural flag), `PlyBook.laminate(keys, thicknesses, z)` | laminate-constitutive-model 0.5.0 | In review |
+| P2 | plybook | `PlyDefinition`, `PlyBook` (name to material card, angle about the kernel's E e1, structural flag), `PlyBook.laminate(keys, thicknesses, z)` | laminate-constitutive-model 0.5.0 | Done (0.1.0) |
 | P3 | plybook | Ply groups and drop rules (stagger, ramp ratio, plies per step, minimum width) producing kernel ply extents; ported from the orchestrator's `PlyGroup` and `WallLaminate` with their tests | P1 released | Span schedule and layer extents in review (`PlyGroup`, `PlyStack`; CI pins kernel main until P1 is released); the arc stagger across the wall (ramp ratio, minimum width) to do |
 | P4 | plybook | Book from the material and fibre-orientation half of a windIO `layers` table, handed in as loaded data (plybook reads no database); parametric book from ply groups; golden stacks on two public reference blades checked against the orchestrator's current stacks | P2, P3 | To do |
 | P5 | plybook | Laminate maps and callbacks for shell-fem (`laminate_of`), anisotropic-section-model and 1d-fem (`laminates`); ply table and drop reports | P4 | To do |
@@ -16,3 +16,5 @@ repository is released there before the next step here depends on it.
 
 Not here: mesh tags, material axes and the buoyancy and added-mass centres also
 leave the orchestrator, but to the kernel and 1d-fem.
+
+Releases: 0.1.0 (2026-12-05) ships P2 and the span schedule of P3.
