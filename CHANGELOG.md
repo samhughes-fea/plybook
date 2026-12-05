@@ -8,6 +8,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- A public-API snapshot: `tests/golden/api.json` holds every public name and signature, `tests/test_api_snapshot.py` fails when one is removed or changed without a deprecation, and `python scripts/snapshots.py --update` rewrites it after a deliberate change.
+- A typing table in D1 (the whole package at mypy level 3); `disallow_incomplete_defs` is now set, as level 3 asks.
 - The D manual has a bug log, D6, as the shared standard asks (#10).
 - Ply groups and their drop schedule (plan P3, first part): `PlyGroup` lays `n_start`
   plies of one book ply and drops them evenly, inner plies first, to `n_end`; `PlyStack`

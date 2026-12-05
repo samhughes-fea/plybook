@@ -1,0 +1,66 @@
+{
+ "plybook.AngleLaw": {
+  "kind": "_CallableGenericAlias",
+  "signature": "(*args, **kwargs)"
+ },
+ "plybook.KEY_SEPARATOR": {
+  "kind": "str",
+  "signature": ""
+ },
+ "plybook.PlyBook": {
+  "kind": "class",
+  "members": {
+   "laminate": "(self, keys: 'Sequence[str]', thicknesses: 'Sequence[float]', z: 'float' = 0.0, *, structural_only: 'bool' = False, name: 'str' = '', offset: 'float' = 0.0) -> 'Laminate'",
+   "mass_per_area": "(self, keys: 'Sequence[str]', thicknesses: 'Sequence[float]') -> 'float'",
+   "ply_count": "(self, key: 'str', thickness: 'float', rtol: 'float' = 0.05) -> 'int'"
+  },
+  "signature": "(plies: 'Iterable[PlyDefinition]', name: 'str' = '') -> 'None'"
+ },
+ "plybook.PlyDefinition": {
+  "kind": "class",
+  "members": {
+   "angle_at": "(self, z: 'float') -> 'float'"
+  },
+  "signature": "(name: 'str', material: 'MaterialCard', angle: 'float | AngleLaw' = 0.0, structural: 'bool' = True, ply_thickness: 'float | None' = None) -> None"
+ },
+ "plybook.PlyGroup": {
+  "kind": "class",
+  "members": {
+   "drops": "",
+   "ply_thickness": "(self, book: 'PlyBook') -> 'float'",
+   "windows": "(self) -> 'tuple[tuple[float, float], ...]'"
+  },
+  "signature": "(ply: 'str', n_start: 'int', z_start: 'float', z_end: 'float', n_end: 'int | None' = None, thickness: 'float | None' = None) -> None"
+ },
+ "plybook.PlyRow": {
+  "kind": "class",
+  "members": {},
+  "signature": "(key: 'str', ply: 'str', thickness: 'float', z_range: 'tuple[float, float]') -> None"
+ },
+ "plybook.PlyStack": {
+  "kind": "class",
+  "members": {
+   "drop_stations": "(self, z_min: 'float' = -inf, z_max: 'float' = inf) -> 'tuple[float, ...]'",
+   "extents": "(self, book: 'PlyBook', hosts: 'Sequence[str]', t_range: 'tuple[Any, Any]' = (0.0, 1.0), position: 'float' = 0.0) -> 'tuple[Any, ...]'",
+   "keys_at": "(self, book: 'PlyBook', z: 'float') -> 'tuple[tuple[str, ...], tuple[float, ...]]'",
+   "rows": "(self, book: 'PlyBook') -> 'tuple[PlyRow, ...]'"
+  },
+  "signature": "(groups: 'Iterable[PlyGroup]', name: 'str' = '') -> 'None'"
+ },
+ "plybook.book_from_materials": {
+  "kind": "function",
+  "signature": "(cards: 'Mapping[str, MaterialCard]', angles: 'Mapping[str, float | AngleLaw] | None' = None, **common: 'object') -> 'PlyBook'"
+ },
+ "plybook.drop_stations": {
+  "kind": "function",
+  "signature": "(stacks: 'Iterable[PlyStack]', z_min: 'float' = -inf, z_max: 'float' = inf) -> 'tuple[float, ...]'"
+ },
+ "plybook.layer_key": {
+  "kind": "function",
+  "signature": "(ply: 'str', number: 'int') -> 'str'"
+ },
+ "plybook.ply_name": {
+  "kind": "function",
+  "signature": "(key: 'str') -> 'str'"
+ }
+}
