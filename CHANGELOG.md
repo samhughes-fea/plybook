@@ -24,6 +24,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- Shared standard re-pinned: AGENTS rule 14 (log a bug when you find it) and the `conventional / bug-log` check; this repository's own rules now number from 15 (#12).
 - Public text names no private repository: the orchestrator and the data
   repositories are described generically (#2).
 
