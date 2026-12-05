@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Shared workflows re-pinned to guidelines 795bd94: the bug-log check also takes a bug log split into a folder of area pages (#20).
+
 ### Added
 
 - The R and V manuals: R0 notation and bibliography, R1 binding layer keys to a
