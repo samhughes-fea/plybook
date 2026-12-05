@@ -1,0 +1,180 @@
+"""Ply groups and their drop schedule, handed to the geometry kernel as layer extents.
+
+A :class:`PlyGroup` is ``n_start`` plies of one book ply laid from ``z_start``,
+dropped one at a time at evenly spaced span positions until ``n_end`` remain,
+which run to ``z_end``. Inside the group the inner plies drop first, so the
+outermost ply runs longest and each drop is on the inner face. A
+:class:`PlyStack` is groups in the kernel's order, inside first.
+
+:meth:`PlyStack.extents` turns the stack into kernel
+:class:`~implicit_geometry_kernel.structure.LayerExtent` objects on the hosts
+the caller names. Every ply is one extent with its own layer key,
+``"<ply>#<n>"``, numbered from 1 within the stack, so stacked plies of one
+material never overlap themselves on a host. :class:`~plybook.PlyBook` reads
+such a key as its ply ``<ply>``. The kernel places the extents and, when they
+are passed to its partition mesher as ``sub_partitions``, puts a mesh station
+at every span end (:func:`drop_stations`), so no element straddles a ply drop.
+
+What stays out (rule 14): the arc window of each ply (``t_range``) is the
+caller's, as the kernel measures arcs; this module does not stagger plies
+across the wall.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from plybook.book import PlyBook
+
+#: Separator between a ply's book name and its number in a layer key.
+KEY_SEPARATOR = "#"
+
+
+def layer_key(ply: str, number: int) -> str:
+    """The layer key of the ``number``-th ply (from 1) named ``ply`` in a stack."""
+    return f"{ply}{KEY_SEPARATOR}{int(number)}"
+
+
+def ply_name(key: str) -> str:
+    """The book ply a layer key names: ``"uc#3"`` is ``"uc"``; a key without a number is itself."""
+    head, sep, tail = key.rpartition(KEY_SEPARATOR)
+    return head if sep and head and tail.isdigit() else key
+
+
+@dataclass(frozen=True)
+class PlyGroup:
+    """``n_start`` plies of book ply ``ply`` from ``z_start``, dropping evenly to ``n_end`` at ``z_end``.
+
+    Attributes
+    ----------
+    ply:
+        Name of the ply in the book.
+    n_start:
+        Plies at ``z_start``.
+    z_start, z_end:
+        Span window in metres, ``z_start < z_end``.
+    n_end:
+        Plies that run on to ``z_end``; default ``n_start`` (no drops). The
+        ``n_start - n_end`` drops are evenly spaced strictly inside the window.
+    thickness:
+        Thickness of one ply in metres; default the book's ``ply_thickness``.
+    """
+
+    ply: str
+    n_start: int
+    z_start: float
+    z_end: float
+    n_end: int | None = None
+    thickness: float | None = None
+
+    def __post_init__(self) -> None:
+        if not self.ply:
+            raise ValueError("a ply group needs a ply name")
+        if self.n_start < 1:
+            raise ValueError(f"group {self.ply!r}: n_start must be at least 1")
+        n_end = self.n_start if self.n_end is None else self.n_end
+        if not 0 <= n_end <= self.n_start:
+            raise ValueError(f"group {self.ply!r}: n_end must be within [0, n_start]")
+        if not (math.isfinite(self.z_start) and math.isfinite(self.z_end) and self.z_start < self.z_end):
+            raise ValueError(f"group {self.ply!r}: needs finite z_start < z_end")
+        if self.thickness is not None and not (math.isfinite(self.thickness) and self.thickness > 0.0):
+            raise ValueError(f"group {self.ply!r}: thickness must be positive and finite")
+
+    @property
+    def drops(self) -> int:
+        """Number of plies dropped inside the window."""
+        return self.n_start - (self.n_start if self.n_end is None else self.n_end)
+
+    def windows(self) -> tuple[tuple[float, float], ...]:
+        """Span window of each ply, inside first: the inner plies end first."""
+        n = self.drops
+        step = (self.z_end - self.z_start) / (n + 1)
+        ends = [self.z_start + step * (k + 1) for k in range(n)]
+        ends += [self.z_end] * (self.n_start - n)
+        return tuple((float(self.z_start), float(e)) for e in sorted(ends))
+
+    def ply_thickness(self, book: PlyBook) -> float:
+        """Thickness of one ply in metres: the group's own, else the book's."""
+        if self.thickness is not None:
+            return float(self.thickness)
+        t = book[self.ply].ply_thickness
+        if t is None:
+            raise ValueError(f"group {self.ply!r}: no thickness and the book's ply has no ply_thickness")
+        return float(t)
+
+
+@dataclass(frozen=True)
+class PlyRow:
+    """One ply of a stack: its layer key, book ply, thickness and span window."""
+
+    key: str
+    ply: str
+    thickness: float
+    z_range: tuple[float, float]
+
+
+class PlyStack:
+    """Ply groups in the kernel's order, inside first."""
+
+    def __init__(self, groups: Iterable[PlyGroup], name: str = "") -> None:
+        self.name = name
+        self.groups = tuple(groups)
+        if not self.groups:
+            raise ValueError("a ply stack needs at least one group")
+
+    def rows(self, book: PlyBook) -> tuple[PlyRow, ...]:
+        """Every ply, inside first, with a layer key unique in the stack."""
+        count: dict[str, int] = {}
+        out = []
+        for g in self.groups:
+            book[g.ply]  # a ply the book does not define raises here
+            t = g.ply_thickness(book)
+            for window in g.windows():
+                count[g.ply] = count.get(g.ply, 0) + 1
+                out.append(PlyRow(layer_key(g.ply, count[g.ply]), g.ply, t, window))
+        return tuple(out)
+
+    def drop_stations(self, z_min: float = -math.inf, z_max: float = math.inf) -> tuple[float, ...]:
+        """Sorted span positions where a ply of the stack starts or stops, strictly inside ``(z_min, z_max)``."""
+        zs = {round(z, 12): z for g in self.groups for w in g.windows() for z in w
+              if z_min < z < z_max}
+        return tuple(sorted(zs.values()))
+
+    def keys_at(self, book: PlyBook, z: float) -> tuple[tuple[str, ...], tuple[float, ...]]:
+        """Layer keys and thicknesses present at span ``z`` (each window half-open, ``z0 <= z < z1``), inside first."""
+        rows = [r for r in self.rows(book) if r.z_range[0] <= z < r.z_range[1]]
+        return tuple(r.key for r in rows), tuple(r.thickness for r in rows)
+
+    def extents(self, book: PlyBook, hosts: Sequence[str], t_range: tuple[Any, Any] = (0.0, 1.0),
+                position: float = 0.0) -> tuple[Any, ...]:
+        """Kernel layer extents of the stack on each host.
+
+        Each ply is one extent per host, named ``"<host>:<key>"``, with the
+        ply's thickness, span window and layer key, and stack position
+        ``position + k`` for the ``k``-th ply from the inside. ``t_range`` is
+        the arc window on the host (numbers or kernel span laws). Give the
+        same stack on every host it covers (a skin ply on the cap host too);
+        start a stack laid over another at ``position`` past the other's plies.
+        """
+        from implicit_geometry_kernel.structure import LayerExtent
+
+        if not hosts:
+            raise ValueError("give at least one host")
+        rows = self.rows(book)
+        return tuple(
+            LayerExtent(f"{host}:{r.key}", host, t_range, r.thickness, r.z_range,
+                        position=float(position) + k, layer=r.key)
+            for host in hosts for k, r in enumerate(rows))
+
+
+def drop_stations(stacks: Iterable[PlyStack], z_min: float = -math.inf,
+                  z_max: float = math.inf) -> tuple[float, ...]:
+    """Sorted span positions where any ply of ``stacks`` starts or stops, strictly inside ``(z_min, z_max)``."""
+    zs = {round(z, 12): z for s in stacks for z in s.drop_stations(z_min, z_max)}
+    return tuple(sorted(zs.values()))
+
+
+__all__ = ["KEY_SEPARATOR", "PlyGroup", "PlyRow", "PlyStack", "drop_stations", "layer_key", "ply_name"]
