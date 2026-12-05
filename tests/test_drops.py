@@ -1,0 +1,150 @@
+"""Drop rules: the stagger across the wall, its tightening and the span-drop check."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+from laminate_constitutive_model import create_default_library
+
+from plybook import DropRule, PlyBook, PlyDefinition, PlyGroup, PlyStack, Stagger, span_drop_report, stagger_report
+from plybook.drops import staggered_t_range
+
+GOLDEN = json.loads((Path(__file__).parent / "golden" / "wall_stagger.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def book():
+    lib = create_default_library()
+    return PlyBook([
+        PlyDefinition("triax", lib.get("E-glass/epoxy"), 0.0, ply_thickness=0.0012),
+        PlyDefinition("uc", lib.get("T300/5208"), 0.0, ply_thickness=0.001),
+    ])
+
+
+def _cap():
+    return PlyStack([PlyGroup("uc", 10, 0.0, 6.0, n_end=4)])
+
+
+@pytest.mark.parametrize("case", sorted(GOLDEN["cases"]))
+def test_the_stagger_matches_the_orchestrators_wall_laminate(book, case):
+    # The orchestrator staggers a partition's own plies k * s in from each edge,
+    # counted from the base (outer) side, s = min(ramp * t, half_width / (n + 1))
+    # with n the own-ply count made continuous between drops.
+    spec = GOLDEN["cases"][case]
+    (a, b) = spec["half_width"]
+    width = lambda z: 2.0 * float(np.interp(z, [0.0, 6.0], [a, b]))  # noqa: E731
+    rows = _cap().rows(book)
+    st = Stagger(rows, DropRule(ramp_ratio=20.0))
+    for g in spec["rows"]:
+        z = g["z"]
+        assert st.stagger(z, width(z)) == pytest.approx(g["stagger"], rel=1e-12)
+        for k_outer, want in enumerate(g["insets_outer_first"]):
+            k = len(rows) - 1 - k_outer  # rows are inside first
+            if want is None:
+                assert not rows[k].z_range[0] <= z < rows[k].z_range[1]
+            else:
+                assert st.inset(k, z, width(z)) == pytest.approx(want, rel=1e-12, abs=1e-15)
+    rep = stagger_report(st, "cap", [g["z"] for g in spec["rows"]], width)
+    assert [r.effective_ratio for r in rep] == pytest.approx([g["effective_ratio"] for g in spec["rows"]], rel=1e-12)
+    assert any(r.steeper for r in rep)
+
+
+def test_steps_plies_per_step_and_the_widest_face(book):
+    rows = PlyStack([PlyGroup("uc", 6, 0.0, 2.0)]).rows(book)
+    out = Stagger(rows, DropRule())
+    assert out.step == (5, 4, 3, 2, 1, 0)  # outermost widest
+    assert Stagger(rows, DropRule(widest="inside")).step == (0, 1, 2, 3, 4, 5)
+    two = Stagger(rows, DropRule(plies_per_step=2))
+    assert two.step == (2, 2, 1, 1, 0, 0)
+    # A step of two plies drops twice the thickness, so it ramps twice as long.
+    assert two.nominal(1.0) == pytest.approx(2 * out.nominal(1.0)) == pytest.approx(0.04)
+    assert out.inset(0, 1.0) == pytest.approx(5 * 0.02)
+
+
+def test_min_width_and_one_edge_tightening(book):
+    rows = PlyStack([PlyGroup("uc", 6, 0.0, 2.0)]).rows(book)
+    w = 0.2
+    both = Stagger(rows, DropRule(min_width=0.05))
+    s = both.stagger(1.0, w)
+    assert s == pytest.approx((w - 0.05) / (2 * 7))
+    assert w - 2 * both.inset(0, 1.0, w) >= 0.05  # the narrowest ply keeps min_width
+    one = Stagger(rows, DropRule(edges="start"))
+    assert one.stagger(1.0, w) == pytest.approx(min(0.02, w / 7))
+    assert Stagger(rows, DropRule()).stagger(1.0, 10.0) == pytest.approx(0.02)  # wide: nominal
+
+
+def test_bad_rules_raise():
+    for bad in (dict(ramp_ratio=0.0), dict(plies_per_step=0), dict(plies_per_step=1.5), dict(edges="left"),
+                dict(widest="middle"), dict(min_width=-1.0), dict(mesh_lines="none")):
+        with pytest.raises(ValueError):
+            DropRule(**bad)
+
+
+def test_span_drop_report_flags_ramps_that_overlap(book):
+    rows = PlyStack([PlyGroup("uc", 5, 0.0, 0.1, n_end=1)]).rows(book)  # drops 0.02 m apart
+    rep = span_drop_report(rows, DropRule(ramp_ratio=30.0))
+    assert len(rep) == 3 and all(r.spacing == pytest.approx(0.02) and r.required == pytest.approx(0.03) for r in rep)
+    assert span_drop_report(rows, DropRule(ramp_ratio=10.0)) == []
+
+
+def test_staggered_windows_become_kernel_insets(book):
+    from implicit_geometry_kernel.structure import Inset, TableLaw
+
+    rows = PlyStack([PlyGroup("uc", 3, 0.0, 2.0)]).rows(book)
+    st = Stagger(rows, DropRule())
+    assert staggered_t_range(st, 2, (0.0, 1.0), [0.0, 2.0]) == (0.0, 1.0)  # outermost: whole host
+    lo, hi = staggered_t_range(st, 0, (0.0, 1.0), [0.0, 2.0])
+    assert lo == Inset("start", 0.04) and hi == Inset("end", 0.04)
+    lo, hi = staggered_t_range(Stagger(rows, DropRule(edges="end")), 1, (0.2, 0.8), [0.0, 2.0])
+    assert lo == 0.2 and hi.edge == 0.8 and hi.metres == pytest.approx(-0.02)
+    width = lambda z: 0.1 + 0.1 * z  # noqa: E731 - narrow at the root: tightens there only
+    lo, _ = staggered_t_range(st, 0, (0.0, 1.0), [0.0, 1.0, 2.0], width)
+    assert isinstance(lo.metres, TableLaw)
+    assert lo.metres(np.array([0.0, 2.0])) == pytest.approx([2 * 0.1 / 8, 0.04])
+
+
+@pytest.fixture(scope="module")
+def geo():
+    from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+
+    stations = [
+        Station(0.0, 1.0, Airfoil.naca4("2424"), twist=0.0, pitch_axis=0.3),
+        Station(5.0, 0.6, Airfoil.naca4("2418"), twist=0.0, pitch_axis=0.3),
+    ]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.02,
+                         shear_web_thickness=0.004, pitch_axis=0.3)
+
+
+def test_a_staggered_cap_meshes_and_keeps_its_plies_volume(book, geo):
+    from implicit_geometry_kernel.blade import host_width
+    from implicit_geometry_kernel.mesh import assign_layer_extents, shell_mesh
+
+    host = "spar_cap_suction_surface"
+    stack = PlyStack([PlyGroup("uc", 12, 0.0, 4.5, n_end=4)])
+    rule = DropRule(ramp_ratio=20.0)
+    ex = stack.extents(book, [host], rule=rule, geo=geo)
+    assert all(e.mesh_lines == "span" for e in ex)
+    mesh = shell_mesh(geo, h=0.3, method="partition", sub_partitions=ex)
+    for z in stack.drop_stations(0.0, 5.0):
+        assert min(abs(np.asarray(mesh.stations) - z)) < 1e-9
+    a = assign_layer_extents(mesh, geo, ex)
+    assert not a.straddles.any()
+    assert any(s < 1.0 for row in a.layer_shares for s in row)
+    # Ply volume on the mesh against the rule's own widths along the span.
+    nodes = np.asarray(mesh.nodes)
+    vol = 0.0
+    for i, ts in enumerate(a.layer_thicknesses):
+        if ts:
+            p = nodes[list(mesh.elements[i])]
+            area = 0.5 * (np.linalg.norm(np.cross(p[2] - p[0], p[1] - p[0]))
+                          + np.linalg.norm(np.cross(p[3] - p[0], p[2] - p[0])))
+            vol += area * sum(ts)
+    rows = stack.rows(book)
+    st = Stagger(rows, rule)
+    zs = np.linspace(0.0, 4.5, 451)
+    w = host_width(geo, host, zs)
+    per_z = np.array([sum(r.thickness * (wz - 2 * st.inset(k, z, wz)) for k, r in enumerate(rows)
+                          if r.z_range[0] <= z < r.z_range[1]) for z, wz in zip(zs, w)])
+    exact = float(np.sum(0.5 * (per_z[1:] + per_z[:-1]) * np.diff(zs)))
+    assert vol == pytest.approx(exact, rel=2e-3)

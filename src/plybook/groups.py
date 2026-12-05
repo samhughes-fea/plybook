@@ -15,9 +15,11 @@ such a key as its ply ``<ply>``. The kernel places the extents and, when they
 are passed to its partition mesher as ``sub_partitions``, puts a mesh station
 at every span end (:func:`drop_stations`), so no element straddles a ply drop.
 
-What stays out (rule 14): the arc window of each ply (``t_range``) is the
-caller's, as the kernel measures arcs; this module does not stagger plies
-across the wall.
+Across the wall, a :class:`~plybook.drops.DropRule` passed to
+:meth:`PlyStack.extents` staggers the plies: each ply's edges are given in
+metres from the host's edges (kernel ``Inset``), tightened where the host is
+too narrow (read from the kernel's ``host_width``). The kernel places them
+(rule 15).
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from plybook.book import PlyBook
+from plybook.drops import DropRule, Stagger, staggered_t_range
 
 #: Separator between a ply's book name and its number in a layer key.
 KEY_SEPARATOR = "#"
@@ -150,7 +153,8 @@ class PlyStack:
         return tuple(r.key for r in rows), tuple(r.thickness for r in rows)
 
     def extents(self, book: PlyBook, hosts: Sequence[str], t_range: tuple[Any, Any] = (0.0, 1.0),
-                position: float = 0.0) -> tuple[Any, ...]:
+                position: float = 0.0, rule: DropRule | None = None, geo: Any = None,
+                zs: Sequence[float] | None = None) -> tuple[Any, ...]:
         """Kernel layer extents of the stack on each host.
 
         Each ply is one extent per host, named ``"<host>:<key>"``, with the
@@ -159,16 +163,50 @@ class PlyStack:
         the arc window on the host (numbers or kernel span laws). Give the
         same stack on every host it covers (a skin ply on the cap host too);
         start a stack laid over another at ``position`` past the other's plies.
+
+        With a ``rule``, the plies are staggered across the wall
+        (:mod:`plybook.drops`): each ramped end of ``t_range`` becomes a
+        kernel ``Inset`` in metres, and the extents take the rule's
+        ``mesh_lines``. With ``geo`` (the kernel blade) the stagger tightens
+        where a host is too narrow for the rule, sampled at ``zs`` (default
+        the drop stations, the midpoints between them and the blade's
+        stations).
         """
         from implicit_geometry_kernel.structure import LayerExtent
 
         if not hosts:
             raise ValueError("give at least one host")
         rows = self.rows(book)
-        return tuple(
-            LayerExtent(f"{host}:{r.key}", host, t_range, r.thickness, r.z_range,
-                        position=float(position) + k, layer=r.key)
-            for host in hosts for k, r in enumerate(rows))
+        if rule is None:
+            return tuple(
+                LayerExtent(f"{host}:{r.key}", host, t_range, r.thickness, r.z_range,
+                            position=float(position) + k, layer=r.key)
+                for host in hosts for k, r in enumerate(rows))
+        stagger = Stagger(rows, rule)
+        samples = self.samples(book, geo) if zs is None else tuple(float(z) for z in zs)
+        out = []
+        for host in hosts:
+            width = None
+            if geo is not None:
+                from implicit_geometry_kernel.blade import host_width
+
+                width = (lambda z, h=host: float(host_width(geo, h, z)))
+            for k, r in enumerate(rows):
+                inside = [z for z in samples if r.z_range[0] <= z <= r.z_range[1]] or list(r.z_range)
+                out.append(LayerExtent(f"{host}:{r.key}", host,
+                                       staggered_t_range(stagger, k, t_range, inside, width),
+                                       r.thickness, r.z_range, position=float(position) + k,
+                                       layer=r.key, mesh_lines=rule.mesh_lines))
+        return tuple(out)
+
+    def samples(self, book: PlyBook, geo: Any = None) -> tuple[float, ...]:
+        """Span samples for a stagger law: every ply's window ends, the midpoints between them and ``geo``'s stations."""
+        ends = sorted({round(z, 12): z for r in self.rows(book) for z in r.z_range}.values())
+        mids = [0.5 * (a + b) for a, b in zip(ends, ends[1:])]
+        stations = [float(s.z) for s in getattr(geo, "stations", ())] if geo is not None else []
+        lo, hi = ends[0], ends[-1]
+        zs = [*ends, *mids, *(z for z in stations if lo < z < hi)]
+        return tuple(sorted({round(z, 12): z for z in zs}.values()))
 
 
 def drop_stations(stacks: Iterable[PlyStack], z_min: float = -math.inf,

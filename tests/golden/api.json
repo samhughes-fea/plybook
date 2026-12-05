@@ -3,6 +3,13 @@
   "kind": "_CallableGenericAlias",
   "signature": "(*args, **kwargs)"
  },
+ "plybook.DropRule": {
+  "kind": "class",
+  "members": {
+   "sides": ""
+  },
+  "signature": "(ramp_ratio: 'float' = 20.0, plies_per_step: 'int' = 1, edges: 'str' = 'both', widest: 'str' = 'outside', min_width: 'float' = 0.0, mesh_lines: 'str' = 'span') -> None"
+ },
  "plybook.KEY_SEPARATOR": {
   "kind": "str",
   "signature": ""
@@ -41,11 +48,35 @@
   "kind": "class",
   "members": {
    "drop_stations": "(self, z_min: 'float' = -inf, z_max: 'float' = inf) -> 'tuple[float, ...]'",
-   "extents": "(self, book: 'PlyBook', hosts: 'Sequence[str]', t_range: 'tuple[Any, Any]' = (0.0, 1.0), position: 'float' = 0.0) -> 'tuple[Any, ...]'",
+   "extents": "(self, book: 'PlyBook', hosts: 'Sequence[str]', t_range: 'tuple[Any, Any]' = (0.0, 1.0), position: 'float' = 0.0, rule: 'DropRule | None' = None, geo: 'Any' = None, zs: 'Sequence[float] | None' = None) -> 'tuple[Any, ...]'",
    "keys_at": "(self, book: 'PlyBook', z: 'float') -> 'tuple[tuple[str, ...], tuple[float, ...]]'",
-   "rows": "(self, book: 'PlyBook') -> 'tuple[PlyRow, ...]'"
+   "rows": "(self, book: 'PlyBook') -> 'tuple[PlyRow, ...]'",
+   "samples": "(self, book: 'PlyBook', geo: 'Any' = None) -> 'tuple[float, ...]'"
   },
   "signature": "(groups: 'Iterable[PlyGroup]', name: 'str' = '') -> 'None'"
+ },
+ "plybook.SpanDropRow": {
+  "kind": "class",
+  "members": {},
+  "signature": "(z: 'float', keys: 'tuple[str, ...]', spacing: 'float', required: 'float') -> None"
+ },
+ "plybook.Stagger": {
+  "kind": "class",
+  "members": {
+   "inset": "(self, k: 'int', z: 'float', width: 'float | None' = None) -> 'float'",
+   "nominal": "(self, z: 'float') -> 'float'",
+   "stagger": "(self, z: 'float', width: 'float | None' = None) -> 'float'",
+   "step_thickness": "(self, z: 'float') -> 'float'",
+   "steps": "(self, z: 'Any') -> 'np.ndarray'"
+  },
+  "signature": "(rows: 'Sequence[Any]', rule: 'DropRule') -> 'None'"
+ },
+ "plybook.StaggerRow": {
+  "kind": "class",
+  "members": {
+   "steeper": ""
+  },
+  "signature": "(z: 'float', host: 'str', steps: 'float', width: 'float', nominal_ratio: 'float', effective_ratio: 'float') -> None"
  },
  "plybook.book_from_materials": {
   "kind": "function",
@@ -62,5 +93,13 @@
  "plybook.ply_name": {
   "kind": "function",
   "signature": "(key: 'str') -> 'str'"
+ },
+ "plybook.span_drop_report": {
+  "kind": "function",
+  "signature": "(rows: 'Sequence[Any]', rule: 'DropRule') -> 'list[SpanDropRow]'"
+ },
+ "plybook.stagger_report": {
+  "kind": "function",
+  "signature": "(stagger: 'Stagger', host: 'str', zs: 'Sequence[float]', width: 'Callable[[float], float]') -> 'list[StaggerRow]'"
  }
 }
