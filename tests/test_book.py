@@ -62,3 +62,59 @@ def test_abd_of_a_symmetric_stack_has_no_coupling(book):
 
     abd = integrate_abd(lam)
     assert np.allclose(abd[:3, 3:], 0.0, atol=1e-9 * np.abs(abd[:3, :3]).max())
+
+
+def test_kernel_order_is_the_laminate_bottom_to_top(cards):
+    """(R1.7): 0 deg inside and 90 deg outside gives B11 = t^2 (Q22 - Q11) / 2 < 0."""
+    from laminate_constitutive_model import integrate_abd
+
+    t = 0.001
+    book = PlyBook([PlyDefinition("zero", cards["T300/5208"], 0.0),
+                    PlyDefinition("ninety", cards["T300/5208"], 90.0)])
+    q11 = integrate_abd(book.laminate(("zero",), (t,)))[0, 0] / t
+    q22 = integrate_abd(book.laminate(("ninety",), (t,)))[0, 0] / t
+    b11 = integrate_abd(book.laminate(("zero", "ninety"), (t, t)))[0, 3]
+    assert b11 == pytest.approx(0.5 * t * t * (q22 - q11), rel=1e-12)
+    assert b11 < 0.0
+    flipped = integrate_abd(book.laminate(("ninety", "zero"), (t, t)))[0, 3]
+    assert flipped == pytest.approx(-b11, rel=1e-12)
+
+
+def test_angle_sign_about_the_element_normal(cards):
+    """+45 and -45 plies have A16 of opposite sign; a balanced pair has none."""
+    from laminate_constitutive_model import integrate_abd
+
+    book = PlyBook([PlyDefinition("plus", cards["T300/5208"], 45.0),
+                    PlyDefinition("minus", cards["T300/5208"], lambda z: -45.0)])
+    plus = integrate_abd(book.laminate(("plus",), (0.001,)))
+    minus = integrate_abd(book.laminate(("minus",), (0.001,)))
+    assert plus[0, 2] > 0.0
+    assert minus[0, 2] == pytest.approx(-plus[0, 2], rel=1e-12)
+    pair = integrate_abd(book.laminate(("plus", "minus"), (0.001, 0.001)))
+    assert abs(pair[0, 2]) < 1e-12 * pair[0, 0]
+
+
+def test_leaving_out_a_mass_only_ply_closes_the_stack(book, cards):
+    """R1 limits: the bond's thickness leaves the laminate but stays in the areal mass."""
+    keys, ts = ("triax", "bond", "triax"), (0.001, 0.002, 0.001)
+    full = book.laminate(keys, ts)
+    structural = book.laminate(keys, ts, structural_only=True)
+    assert full.thickness == pytest.approx(0.004)
+    assert structural.thickness == pytest.approx(0.002)
+    rho = cards["E-glass/epoxy"].density
+    assert book.mass_per_area(keys, ts) == pytest.approx(rho * 0.004, rel=1e-12)
+
+
+def test_ply_count_tolerance_is_relative_to_the_count(book):
+    """(R2.3): within 5 % of N; from N = 10 every thickness rounds to an accepted count."""
+    tp = book["uc"].ply_thickness
+    assert book.ply_count("uc", 3.1 * tp) == 3
+    with pytest.raises(ValueError, match="plies of"):
+        book.ply_count("uc", 3.4 * tp)
+    assert book.ply_count("uc", 10.49 * tp) == 10
+    assert book.ply_count("uc", 20.6 * tp) == 21
+    assert book.ply_count("uc", 0.97 * tp) == 1
+    with pytest.raises(ValueError, match="plies of"):
+        book.ply_count("uc", 0.5 * tp)
+    with pytest.raises(ValueError, match="no ply_thickness"):
+        book.ply_count("twisted", 0.001)

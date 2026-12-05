@@ -14,5 +14,10 @@ repository is released there before the next step here depends on it.
 | P5 | plybook | Laminate maps and callbacks for shell-fem (`laminate_of`), anisotropic-section-model and 1d-fem (`laminates`); ply table and drop reports | P4 | To do |
 | P6 | orchestrator | Build PCOMPs from kernel layers and plybook laminates; delete its own layup and stack code | P5 released | To do |
 
+Each step that adds a computation adds its derivation to the R manual and its evidence
+to the V manual in the same pull request. P2 is covered by [R1](r/R1_binding.md) and
+[R2](r/R2_ply_count_and_mass.md), checked in [V1](v/V1_binding.md) and
+[V2](v/V2_ply_count_and_mass.md).
+
 Not here: mesh tags, material axes and the buoyancy and added-mass centres also
 leave the orchestrator, but to the kernel and 1d-fem.
