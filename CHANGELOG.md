@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05
+
 ### Added
 
 - The R and V manuals: R0 notation and bibliography, R1 binding layer keys to a
@@ -20,19 +22,14 @@ All notable changes to this project are listed here. The format follows
   `PlyBook` reads as its ply. `PlyStack.extents` hands the stack to the geometry kernel
   as one `LayerExtent` per ply and host, so the partition mesher puts a station at every
   ply drop and no element straddles one; `drop_stations` lists them. The arc stagger
-  across the wall is not in this part (#11).
+  across the wall is not in this part. `PlyStack.extents` imports the kernel's
+  `LayerExtent`, which no kernel release has yet: install the kernel from its `main`
+  until it does (#11).
 - The shared development standard: plybook is a tool in layer 3 of the suite. Synced
   workflows (PR title and authorship, labels, the shared tests, CodeQL, release), issue
   forms, Dependabot, community files and the shared `AGENTS.md` block; the
   documentation audit (manifest 2027-q2); `CITATION.cff`, `RELEASING.md`, README
   badges; docstring coverage, doctests and a link check in `docs.yml` (#2).
-
-### Changed
-
-- Shared standard re-pinned: AGENTS rule 14 (log a bug when you find it) and the `conventional / bug-log` check; this repository's own rules now number from 15 (#12).
-- Public text names no private repository: the orchestrator and the data
-  repositories are described generically (#2).
-
 - The repository: scope, rules, decision 0001 (plybook owns the ply book; the kernel
   places the bands), the plan for moving the ply book in from the orchestrator, the import
   boundary test and CI.
@@ -47,11 +44,14 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- Shared standard re-pinned: AGENTS rule 14 (log a bug when you find it) and the `conventional / bug-log` check; this repository's own rules now number from 15 (#12).
+- Public text names no private repository: the orchestrator and the data
+  repositories are described generically (#2).
 - SCOPE.md says plybook never reads a database: the orchestrator loads blade definitions,
-  layer tables and material cards and populates plybook with them or data derived from them.
+  layer tables and material cards and populates plybook with them or data derived from them (#7).
 - SCOPE.md states plybook's remaining edges: it holds no blade or material data, design-ply
   materials come with a blade's definition, the orchestrator chooses the ply book and material
-  source of a run, and no solver or section tool imports plybook. The README status is current.
+  source of a run, and no solver or section tool imports plybook. The README status is current (#6).
 
 ### Documentation
 
