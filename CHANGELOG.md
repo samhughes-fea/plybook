@@ -11,6 +11,8 @@ All notable changes to this project are listed here. The format follows
 - The R and V manuals: R0 notation and bibliography, R1 binding layer keys to a
   laminate, R2 ply count and areal mass, with V1 and V2 and four tests that check the
   stack order, the angle sign, the closed-up stack and the ply-count tolerance (#9).
+- A public-API snapshot: `tests/golden/api.json` holds every public name and signature, `tests/test_api_snapshot.py` fails when one is removed or changed without a deprecation, and `python scripts/snapshots.py --update` rewrites it after a deliberate change (#14).
+- A typing table in D1 (the whole package at mypy level 3); `disallow_incomplete_defs` is now set, as level 3 asks (#14).
 - The D manual has a bug log, D6, as the shared standard asks (#10).
 - Ply groups and their drop schedule (plan P3, first part): `PlyGroup` lays `n_start`
   plies of one book ply and drops them evenly, inner plies first, to `n_end`; `PlyStack`
@@ -51,3 +53,6 @@ All notable changes to this project are listed here. The format follows
   materials come with a blade's definition, the orchestrator chooses the ply book and material
   source of a run, and no solver or section tool imports plybook. The README status is current.
 
+### Documentation
+
+- `ARCHITECTURE.md` at the root draws the modules, the data flow from book to laminate and the import rules, as the guidelines' architecture standard asks; D3 includes it. U2 says what is public and holds the "Currently deprecated" table (none at present). The docs build renders Mermaid diagrams (`sphinxcontrib-mermaid` in the docs extra) (#15).
