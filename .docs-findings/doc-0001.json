@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0001",
+  "module": "src/plybook/book.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "plybook.book",
+          "plybook.book.PlyDefinition.angle_at"
+        ],
+        "coverage": 0.455,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/plybook/book.py, max_tokens=8000)",
+    "bundle_hash": "sha256:56eaab1bc04fdfefd6d66e36e4fec9c219283e0e49ba5f735963058451fe6993",
+    "tokens": 1249,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}
