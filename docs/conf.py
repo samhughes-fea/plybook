@@ -5,7 +5,8 @@ Build: ``pip install -e ".[docs]"`` then
 
 The manual follows the shared documentation standard
 (https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/documentation.md):
-U use, R reference theory, V validation and D development. ``docs/api/`` documents the package's ``__all__`` with
+U use, R reference theory, V validation and D development.
+``docs/api/`` documents the package's ``__all__`` with
 autodoc, so the reference is the docstrings. ``docs.yml`` publishes the site to
 GitHub Pages from ``main``.
 """
