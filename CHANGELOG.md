@@ -6,13 +6,16 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-05
-
 ### Added
 
 - The R and V manuals: R0 notation and bibliography, R1 binding layer keys to a
   laminate, R2 ply count and areal mass, with V1 and V2 and four tests that check the
   stack order, the angle sign, the closed-up stack and the ply-count tolerance (#9).
+
+## [0.1.0] - 2026-12-05
+
+### Added
+
 - A public-API snapshot: `tests/golden/api.json` holds every public name and signature, `tests/test_api_snapshot.py` fails when one is removed or changed without a deprecation, and `python scripts/snapshots.py --update` rewrites it after a deliberate change (#14).
 - A typing table in D1 (the whole package at mypy level 3); `disallow_incomplete_defs` is now set, as level 3 asks (#14).
 - The D manual has a bug log, D6, as the shared standard asks (#10).
