@@ -6,6 +6,7 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+- The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. (#PR)
 ### Added
 
 - The shared development standard: plybook is a tool in layer 3 of the suite. Synced
