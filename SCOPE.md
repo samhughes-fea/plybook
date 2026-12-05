@@ -32,15 +32,22 @@ geometry kernel names.
 
 ## Out of scope
 
+plybook holds no blade or material data and no results: every blade, layer table and
+material card is an input, and the files stay in the databases they came from.
+
+
 | Topic | Where it belongs |
 | --- | --- |
 | Where a ply lies on the blade, in metres: arc bands placed on sections, span windows, ramps, mesh lines at drops | [implicit-geometry-kernel](https://github.com/samhughes-fea/implicit-geometry-kernel) |
 | Ply and laminate constitutive behaviour: Q, ABD, through-thickness theories, failure | [laminate-constitutive-model](https://github.com/samhughes-fea/laminate-constitutive-model) |
 | Measured coupon data and fitted material cards | a materials database (passed in as data) |
+| The design-ply materials that come with a published blade | that blade's definition in a blade database (passed in as data) |
 | Blade definitions, including their windIO layer tables | a blade database (passed in as data) |
 | Shell models, element ply assignment on meshes that are not the kernel's | [shell-fem](https://github.com/samhughes-fea/shell-fem) (its own `Layup`) |
 | Section stiffness and beam models | [anisotropic-section-model](https://github.com/samhughes-fea/anisotropic-section-model), [1d-fem](https://github.com/samhughes-fea/1d-fem) |
 | Solver cards (PCOMP, Z0, THETA) | the orchestrator, which writes the decks |
+| Which ply book and which material source a run uses | the orchestrator, which composes the run |
+| Importing plybook from a solver or section tool | never: shell-fem, anisotropic-section-model and 1d-fem take plybook's laminates through the maps and callbacks they already accept |
 
 ## Deciding whether something belongs here
 

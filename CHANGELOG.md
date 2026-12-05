@@ -30,3 +30,10 @@ All notable changes to this project are listed here. The format follows
   thicknesses, z)` turns an element's keys and thicknesses, inside first, into a
   laminate-constitutive-model `Laminate` in the same order; `ply_count` and `mass_per_area`
   report plies and areal mass; `book_from_materials` makes one ply per card (#1).
+
+### Changed
+
+- SCOPE.md states plybook's remaining edges: it holds no blade or material data, design-ply
+  materials come with a blade's definition, the orchestrator chooses the ply book and material
+  source of a run, and no solver or section tool imports plybook. The README status is current.
+
