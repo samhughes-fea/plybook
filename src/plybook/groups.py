@@ -130,7 +130,8 @@ class PlyStack:
         count: dict[str, int] = {}
         out = []
         for g in self.groups:
-            book[g.ply]  # a ply the book does not define raises here
+            if g.ply not in book:
+                raise KeyError(f"group ply {g.ply!r} is not in the book; plies: {', '.join(book)}")
             t = g.ply_thickness(book)
             for window in g.windows():
                 count[g.ply] = count.get(g.ply, 0) + 1

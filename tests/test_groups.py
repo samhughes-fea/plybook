@@ -48,8 +48,9 @@ def test_layer_keys_number_each_ply_and_the_book_reads_them(book):
     assert [r.thickness for r in rows] == [0.0012, 0.0012, 0.001, 0.001, 0.001]
     assert ply_name("uc#3") == "uc" and ply_name("uc") == "uc" and layer_key("uc", 2) == "uc#2"
     assert book["uc#3"] is book["uc"]
+    assert "glass#1" not in book and "uc#7" in book
     with pytest.raises(KeyError):
-        book["glass#1"]
+        PlyStack([PlyGroup("glass", 1, 0.0, 1.0)]).rows(book)
     lam = book.laminate(*stack.keys_at(book, 1.0))
     assert [p.name for p in lam.plies] == ["triax#1", "triax#2", "uc#1", "uc#2", "uc#3"]
     keys, _ = stack.keys_at(book, 8.0)
