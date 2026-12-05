@@ -33,6 +33,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- SCOPE.md says plybook never reads a database: the orchestrator loads blade definitions,
+  layer tables and material cards and populates plybook with them or data derived from them.
 - SCOPE.md states plybook's remaining edges: it holds no blade or material data, design-ply
   materials come with a blade's definition, the orchestrator chooses the ply book and material
   source of a run, and no solver or section tool imports plybook. The README status is current.
