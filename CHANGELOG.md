@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- The D manual has a bug log, D6, as the shared standard asks (#10).
 - The shared development standard: plybook is a tool in layer 3 of the suite. Synced
   workflows (PR title and authorship, labels, the shared tests, CodeQL, release), issue
   forms, Dependabot, community files and the shared `AGENTS.md` block; the
