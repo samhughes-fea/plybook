@@ -27,8 +27,9 @@ ply book (plybook)  --ply extents-->  kernel places them in metres
   Laminate per element / wall  -->  shell-fem, anisotropic-section-model, 1d-fem
 ```
 
-**Status: new.** The package has no public API yet. The code moves in from the
-orchestrator where it was first written, in the steps listed in [docs/plan.md](docs/plan.md).
+**Status: early.** `PlyDefinition` and `PlyBook` turn the layer keys and thicknesses the
+kernel reports into laminates. Drop rules, the windIO reader and the laminate maps move in
+from the orchestrator in the steps listed in [docs/plan.md](docs/plan.md).
 
 - What belongs here and what does not: [SCOPE.md](SCOPE.md)
 - Rules for changing it: [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md)
