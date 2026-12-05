@@ -81,10 +81,15 @@ class PlyBook(Mapping[str, PlyDefinition]):
             self._plies[p.name] = p
 
     def __getitem__(self, key: str) -> PlyDefinition:
-        try:
-            return self._plies[key]
-        except KeyError:
-            raise KeyError(f"no ply {key!r} in the book; plies: {', '.join(self._plies)}") from None
+        """The ply ``key`` names: a book name, or a stack's numbered layer key ``"<ply>#<n>"``."""
+        found = self._plies.get(key)
+        if found is None:
+            head, sep, tail = key.rpartition("#")
+            if sep and head and tail.isdigit():
+                found = self._plies.get(head)
+        if found is None:
+            raise KeyError(f"no ply {key!r} in the book; plies: {', '.join(self._plies)}")
+        return found
 
     def __iter__(self) -> Iterator[str]:
         return iter(self._plies)

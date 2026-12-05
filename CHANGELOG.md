@@ -8,6 +8,14 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- Ply groups and their drop schedule (plan P3, first part): `PlyGroup` lays `n_start`
+  plies of one book ply and drops them evenly, inner plies first, to `n_end`; `PlyStack`
+  holds groups inside first and gives each ply a numbered layer key (`"uc#3"`), which
+  `PlyBook` reads as its ply. `PlyStack.extents` hands the stack to the geometry kernel
+  as one `LayerExtent` per ply and host, so the partition mesher puts a station at every
+  ply drop and no element straddles one; `drop_stations` lists them. The arc stagger
+  across the wall is not in this part (#11).
+
 - The shared development standard: plybook is a tool in layer 3 of the suite. Synced
   workflows (PR title and authorship, labels, the shared tests, CodeQL, release), issue
   forms, Dependabot, community files and the shared `AGENTS.md` block; the
