@@ -24,7 +24,9 @@ flowchart LR
    span; `PlyStack` orders the groups, inside first. `PlyStack.extents` turns the stack
    into the kernel's `LayerExtent` objects, one per ply, keyed `"<ply>#<n>"`
    (`layer_key`), and `drop_stations` gives the span positions where the kernel puts a
-   mesh station.
+   mesh station. With a `DropRule` the plies are also staggered across the wall: each
+   ply's edges go to the kernel as `Inset`s in metres from the host's edges, tightened
+   where the host (its width read from the kernel's `host_width`) is too narrow.
 3. **Place.** The kernel places the extents on its sections and mesh and reports, per
    element or wall, the ordered layer keys and thicknesses. That geometry is the
    kernel's, not plybook's ([0001](docs/decisions/0001-ply-book-not-band-shapes.md)).
@@ -37,21 +39,22 @@ flowchart LR
 | Module | Role | Depends on |
 |--------|------|------------|
 | `book` | `PlyDefinition`, `PlyBook`, `AngleLaw`, `book_from_materials`; the laminate of an element, ply counts, mass per area. | laminate-constitutive-model |
-| `groups` | `PlyGroup`, `PlyStack`, `PlyRow`, layer keys (`layer_key`, `ply_name`, `KEY_SEPARATOR`), `drop_stations`, extents for the kernel. | `book`; the geometry kernel inside `PlyStack.extents` only |
+| `groups` | `PlyGroup`, `PlyStack`, `PlyRow`, layer keys (`layer_key`, `ply_name`, `KEY_SEPARATOR`), `drop_stations`, extents for the kernel. | `book`, `drops`; the geometry kernel inside `PlyStack.extents` only |
+| `drops` | `DropRule`, `Stagger` (each ply's step and the stagger along the span), `stagger_report`, `span_drop_report`, `staggered_t_range`. | the geometry kernel inside `staggered_t_range` only |
 
 The package's `__init__.py` re-exports every public name (its `__all__`); import from
 `plybook`, not from a module.
 
 ## Layering rules
 
-- Inside the package, `groups` imports `book`; `book` imports nothing of plybook.
+- Inside the package, `groups` imports `book` and `drops`; `book` and `drops` import nothing of plybook.
 - Across the suite, plybook may import NumPy, the standard library,
   laminate-constitutive-model and the geometry kernel. It never imports shell-fem,
   anisotropic-section-model, 1d-fem, bem or rotor-dynamics: they take its laminates
   through the maps and callbacks they already accept.
   `tests/test_import_boundary.py` checks every import, including ones inside
   functions.
-- The geometry kernel is imported lazily, inside `PlyStack.extents`, so building a
+- The geometry kernel is imported lazily, inside `PlyStack.extents` and `drops.staggered_t_range`, so building a
   book and binding laminates need no kernel at import time.
 - plybook holds no blade or material data and opens no database: the caller passes
   the data in.
@@ -64,3 +67,4 @@ The package's `__init__.py` re-exports every public name (its `__all__`); import
 | Element or wall laminates | `book.py`, `PlyBook.laminate` |
 | Drop schedules and layer keys | `groups.py`, `PlyGroup` and `PlyStack` |
 | What the kernel receives | `groups.py`, `PlyStack.extents` |
+| Stagger across the wall, ramp ratio, minimum width | `drops.py`, `DropRule` and `Stagger` |

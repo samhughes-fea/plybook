@@ -1,0 +1,257 @@
+"""Drop rules: how a stack's plies are staggered across a wall and spaced along the span.
+
+A :class:`DropRule` says how plies that end are laid so the laminate tapers at
+a given slope instead of stepping:
+
+* **Across the wall.** The plies of a stack are counted from the face that
+  keeps the widest ply (``widest``), in steps of ``plies_per_step``. Step ``i``
+  stops ``ramp_ratio`` times the thickness of the steps before it short of each
+  ramped edge (``edges``): a ``1:ramp_ratio`` slope on the laminate surface.
+  Where the wall is too narrow for that, the stagger tightens to share out the
+  width left after ``min_width`` evenly, ``(W - min_width) / (2 (n + 1))``
+  per step with both edges ramped and ``(W - min_width) / (n + 1)`` with one,
+  where ``W`` is the host's width and ``n`` the number of steps present (made
+  continuous between drops, so a drop never widens the plies that remain). The
+  narrowest ply then keeps at least ``min_width``, and the steeper slope is
+  reported (:func:`stagger_report`).
+* **Along the span.** Two drops of one stack closer than ``ramp_ratio`` times
+  the dropped thickness overlap their ramps; :func:`span_drop_report` lists
+  them.
+
+The rule gives each ply's edges in metres from the host's edges
+(:class:`~implicit_geometry_kernel.structure.Inset`); the geometry kernel
+places them on the blade and reads the host's width (decision 0001). With
+``mesh_lines="span"`` (the default) the kernel puts no mesh line at each ply
+edge but spreads a ply its edge crosses over the element at its covered share.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+#: Ramped edges a :class:`DropRule` may name.
+EDGES = ("both", "start", "end")
+#: Faces that may keep the widest ply.
+WIDEST = ("outside", "inside")
+
+
+@dataclass(frozen=True)
+class DropRule:
+    """How plies are staggered across a wall and spaced along the span.
+
+    Attributes
+    ----------
+    ramp_ratio:
+        Ramp length over the thickness it drops (20 is a 1:20 ply-drop ramp).
+    plies_per_step:
+        Plies that stop together at one step of the stagger.
+    edges:
+        ``"both"`` ramps both edges of the host (a cap tapering to each side),
+        ``"start"`` or ``"end"`` only that edge (the other is flush).
+    widest:
+        The face that keeps the widest ply: ``"outside"`` (the default, plies
+        laid on the skin and narrowing inwards) or ``"inside"``.
+    min_width:
+        Metres the narrowest ply keeps where the stagger has to tighten.
+    mesh_lines:
+        Passed to the kernel's layer extents: ``"span"`` (default) puts mesh
+        stations at the drops only and spreads a ply over the element its edge
+        crosses; ``"all"`` also puts a mesh line at every ply edge.
+    """
+
+    ramp_ratio: float = 20.0
+    plies_per_step: int = 1
+    edges: str = "both"
+    widest: str = "outside"
+    min_width: float = 0.0
+    mesh_lines: str = "span"
+
+    def __post_init__(self) -> None:
+        if not (math.isfinite(self.ramp_ratio) and self.ramp_ratio > 0.0):
+            raise ValueError("ramp_ratio must be positive and finite")
+        if int(self.plies_per_step) != self.plies_per_step or self.plies_per_step < 1:
+            raise ValueError("plies_per_step must be a whole number of at least 1")
+        if self.edges not in EDGES:
+            raise ValueError(f"edges must be one of {EDGES}, got {self.edges!r}")
+        if self.widest not in WIDEST:
+            raise ValueError(f"widest must be one of {WIDEST}, got {self.widest!r}")
+        if not (math.isfinite(self.min_width) and self.min_width >= 0.0):
+            raise ValueError("min_width must be zero or positive")
+        if self.mesh_lines not in ("span", "all"):
+            raise ValueError(f'mesh_lines must be "span" or "all", got {self.mesh_lines!r}')
+
+    @property
+    def sides(self) -> int:
+        """Ramped edges: 2 for ``"both"``, else 1."""
+        return 2 if self.edges == "both" else 1
+
+
+@dataclass(frozen=True)
+class StaggerRow:
+    """The stagger at one span station: its steps, the host width and the slope it reaches."""
+
+    z: float
+    host: str
+    steps: float
+    width: float
+    nominal_ratio: float
+    effective_ratio: float
+
+    @property
+    def steeper(self) -> bool:
+        """True where the stagger had to tighten below the rule's ramp ratio."""
+        return self.effective_ratio < self.nominal_ratio * (1.0 - 1e-9)
+
+
+@dataclass(frozen=True)
+class SpanDropRow:
+    """Two neighbouring span drops of one stack closer than the rule's ramp allows."""
+
+    z: float
+    keys: tuple[str, ...]
+    spacing: float
+    required: float
+
+
+class Stagger:
+    """A rule applied to a stack's rows: each ply's step and the stagger along the span.
+
+    Parameters
+    ----------
+    rows:
+        The stack's rows, inside first (:meth:`plybook.PlyStack.rows`).
+    rule:
+        The drop rule.
+    """
+
+    def __init__(self, rows: Sequence[Any], rule: DropRule) -> None:
+        self.rows = tuple(rows)
+        self.rule = rule
+        order = list(range(len(self.rows)))
+        if rule.widest == "outside":
+            order.reverse()
+        # A ply's rank counts the plies on the widest side of it that are
+        # present over its span window (a drop schedule ends inner plies first,
+        # so the plies outside it run past it and the rank holds along the span).
+        rank = [0] * len(self.rows)
+        for pos, k in enumerate(order):
+            mid = 0.5 * sum(self.rows[k].z_range)
+            rank[k] = sum(1 for j in order[:pos] if self.rows[j].z_range[0] <= mid < self.rows[j].z_range[1])
+        self.step = tuple(r // rule.plies_per_step for r in rank)
+        starts = np.array([r.z_range[0] for r in self.rows], float)
+        ends = np.array([r.z_range[1] for r in self.rows], float)
+        self._start, self._end = starts, ends
+        self._t = np.array([r.thickness for r in self.rows], float)
+        knots = np.unique(np.concatenate([starts, ends]))
+        mids = 0.5 * (knots[1:] + knots[:-1]) if knots.size > 1 else knots
+        self._n_z = mids
+        self._n_val = np.array([self._steps_present(z) for z in mids], float)
+
+    def _active(self, z: float) -> np.ndarray:
+        return (self._start <= z) & (z < self._end)
+
+    def _steps_present(self, z: float) -> float:
+        on = self._active(z)
+        return float(len({s for s, a in zip(self.step, on) if a}))
+
+    def steps(self, z: Any) -> np.ndarray:
+        """Number of steps present, continuous along the span (linear between drop-interval midpoints)."""
+        return np.interp(np.asarray(z, float), self._n_z, self._n_val)
+
+    def step_thickness(self, z: float) -> float:
+        """Mean thickness of one step of the plies present at ``z`` (metres; windows closed, so a ply counts at its own end)."""
+        on = (self._start <= z) & (z <= self._end)
+        n = int(on.sum())
+        return float(self._t[on].mean()) * self.rule.plies_per_step if n else 0.0
+
+    def nominal(self, z: float) -> float:
+        """The stagger in metres at the rule's ramp ratio."""
+        return self.rule.ramp_ratio * self.step_thickness(z)
+
+    def stagger(self, z: float, width: float | None = None) -> float:
+        """The stagger in metres at ``z`` on a host ``width`` metres wide (``None``: never tightened)."""
+        s = self.nominal(z)
+        if width is None:
+            return s
+        room = (float(width) - self.rule.min_width) / (self.rule.sides * (float(self.steps(z)) + 1.0))
+        return min(s, max(room, 0.0))
+
+    def inset(self, k: int, z: float, width: float | None = None) -> float:
+        """Metres from each ramped edge at which ply ``k`` (index in ``rows``) stops."""
+        return self.step[k] * self.stagger(z, width)
+
+
+def _table(zs: Sequence[float], values: Sequence[float]) -> Any:
+    from implicit_geometry_kernel.structure import TableLaw
+
+    v = [float(x) for x in values]
+    return v[0] if np.allclose(v, v[0], rtol=0.0, atol=1e-15) else TableLaw(list(zs), v)
+
+
+def staggered_t_range(stagger: Stagger, k: int, t_range: tuple[Any, Any], zs: Sequence[float],
+                      width: Callable[[float], float] | None = None) -> tuple[Any, Any]:
+    """The ``t`` window of ply ``k`` with the rule's insets, as kernel ``Inset`` ends.
+
+    ``t_range`` is the band the stack covers on its host (``(0, 1)`` for the
+    whole host); each ramped end becomes ``Inset(end, metres)`` with the
+    metres sampled at ``zs`` (a table law where they change). ``width`` gives
+    the host's width at ``z`` (metres) for the stagger to tighten; ``None``
+    leaves it at the rule's ramp ratio.
+    """
+    from implicit_geometry_kernel.structure import Inset
+
+    if stagger.step[k] == 0:
+        return t_range
+    rule = stagger.rule
+    z = [float(v) for v in zs]
+    d = _table(z, [stagger.inset(k, zi, None if width is None else width(zi)) for zi in z])
+    lo, hi = t_range
+    if rule.edges in ("both", "start"):
+        lo = Inset("start", d) if lo == 0.0 else Inset(lo, d)
+    if rule.edges in ("both", "end"):
+        hi = Inset("end", d) if hi == 1.0 else Inset(hi, -1.0 * d)
+    return lo, hi
+
+
+def stagger_report(stagger: Stagger, host: str, zs: Sequence[float],
+                   width: Callable[[float], float]) -> list[StaggerRow]:
+    """The stagger at each of ``zs`` on ``host``: steps, width and the slope it reaches."""
+    rows = []
+    for z in zs:
+        st = stagger.step_thickness(float(z))
+        if st <= 0.0:
+            continue
+        w = float(width(float(z)))
+        s = stagger.stagger(float(z), w)
+        rows.append(StaggerRow(float(z), host, float(stagger.steps(float(z))), w,
+                               stagger.rule.ramp_ratio, s / st))
+    return rows
+
+
+def span_drop_report(rows: Sequence[Any], rule: DropRule) -> list[SpanDropRow]:
+    """Neighbouring span drops closer than ``ramp_ratio`` times the thickness they drop.
+
+    Plies that end at one span position drop together; the gap to the next
+    drop must hold a ramp of the dropped thickness at the rule's ratio.
+    """
+    by_end: dict[float, list[Any]] = {}
+    z_tip = max(r.z_range[1] for r in rows)
+    for r in rows:
+        if r.z_range[1] < z_tip:
+            by_end.setdefault(round(r.z_range[1], 12), []).append(r)
+    ends = sorted(by_end)
+    out = []
+    for a, b in zip(ends, ends[1:]):
+        need = rule.ramp_ratio * sum(r.thickness for r in by_end[b])
+        if b - a < need * (1.0 - 1e-12):
+            out.append(SpanDropRow(b, tuple(r.key for r in by_end[b]), b - a, need))
+    return out
+
+
+__all__ = ["DropRule", "EDGES", "SpanDropRow", "Stagger", "StaggerRow", "WIDEST", "span_drop_report",
+           "stagger_report", "staggered_t_range"]
