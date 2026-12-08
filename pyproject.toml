@@ -27,7 +27,7 @@ classifiers = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "build>=1.0", "twine>=5", "interrogate>=1.7"]
-docs = ["sphinx>=7", "myst-parser>=3", "sphinxcontrib-mermaid>=0.9", "furo", "sphinx-copybutton"]
+docs = ["sphinx>=7", "myst-parser>=3", "sphinxcontrib-mermaid>=0.9", "furo", "sphinx-copybutton", "sphinxcontrib-bibtex>=2.6"]
 
 [project.urls]
 Homepage = "https://github.com/samhughes-fea/plybook"
