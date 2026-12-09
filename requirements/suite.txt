@@ -1,7 +1,6 @@
-# The suite packages plybook imports, pinned by release tag (RELEASING.md). Neither is
-# on PyPI, so CI, the docs build and a local checkout install them from this file
-# before plybook itself.
+# The suite packages plybook needs: the constitutive model (plies, laminates) and,
+# through geometry.txt, the geometry kernel. Neither is on PyPI yet, so each is pinned
+# on GitHub at a release that meets the floor pyproject.toml declares. One home for
+# these pins: install this file, never copy them.
 laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0
-implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.9
-# The kernel's section geometry needs Shapely, which it does not declare.
-shapely
+-r geometry.txt

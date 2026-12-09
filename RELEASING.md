@@ -14,7 +14,7 @@ This repository's specifics:
   `## [X.Y.Z] - YYYY-MM-DD`, and sets `version` and `date-released` in
   `CITATION.cff`.
 - plybook needs laminate-constitutive-model and implicit-geometry-kernel by tag (the
-  pins are in `requirements/suite.txt`), so a change it needs there is released there
+  pins are in `requirements/`), so a change it needs there is released there
   first. The tools and
   the orchestrator that use plybook pin it by tag, so release here before them.
 - PyPI: not published.

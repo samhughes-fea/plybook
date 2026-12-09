@@ -26,6 +26,9 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
+# The kernel is a required dependency since 0.9.9; this extra stays so installs that
+# name it keep working. Neither is on PyPI yet: requirements/ pins them on GitHub.
+geometry = ["implicit-geometry-kernel>=0.9.9"]
 dev = ["pytest>=7", "build>=1.0", "twine>=5", "interrogate>=1.7"]
 docs = ["sphinx>=7", "myst-parser>=3", "sphinxcontrib-mermaid>=0.9", "furo", "sphinx-copybutton", "sphinxcontrib-bibtex>=2.6"]
 
@@ -77,3 +80,9 @@ verbose = 1
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = ["--strict-markers"]
+markers = [
+    "slow: over about 5 s; left out of the pull request fast lane",
+    "private_data: needs a checkout of a private database repository; skipped without it",
+    "external: needs an external program; skipped when it is not installed",
+]

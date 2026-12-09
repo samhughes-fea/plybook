@@ -28,9 +28,8 @@ ply book (plybook)  --ply extents-->  kernel places them in metres
 ```
 
 **Status: early.** `PlyDefinition` and `PlyBook` turn the layer keys and thicknesses the
-kernel reports into laminates; ply groups and drop rules hand the kernel each ply's extent.
-The book built from a windIO layer table and the laminate maps move in from the
-orchestrator in the steps listed in [docs/plan.md](docs/plan.md).
+kernel reports into laminates. Drop rules, the book built from a windIO layer table and the laminate maps move in
+from the orchestrator in the steps listed in [docs/plan.md](docs/plan.md).
 
 - What belongs here and what does not: [SCOPE.md](SCOPE.md)
 - Rules for changing it: [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -39,8 +38,13 @@ orchestrator in the steps listed in [docs/plan.md](docs/plan.md).
 
 ## Install
 
+plybook is not on PyPI yet, and neither are the two suite packages it builds on,
+laminate-constitutive-model and implicit-geometry-kernel, so their pins live in
+`requirements/` (`suite.txt` installs both). The kernel loads the system GEOS library
+(`apt install libgeos-dev`). From a clone:
+
 ```bash
-pip install -r requirements/suite.txt  # laminate-constitutive-model and the geometry kernel, by tag
+pip install -r requirements/suite.txt
 pip install -e ".[dev]"
 ```
 

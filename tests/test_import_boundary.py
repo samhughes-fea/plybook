@@ -42,3 +42,21 @@ def test_imports_no_tool_above_it():
 def test_imports_only_its_declared_dependencies():
     allowed = ALLOWED_SUITE | THIRD_PARTY | set(sys.stdlib_module_names) | {"plybook"}
     assert _found(lambda top: top not in allowed) == []
+
+
+def test_every_suite_import_is_a_declared_dependency():
+    """A suite package src/ imports is in pyproject.toml, as a dependency or an extra.
+
+    Without this, ``pip install plybook`` succeeds and the first call that needs the
+    undeclared package fails.
+    """
+    import tomllib
+
+    project = tomllib.loads((SRC.parent / "pyproject.toml").read_text())["project"]
+    specs = list(project["dependencies"])
+    for extra in project.get("optional-dependencies", {}).values():
+        specs += extra
+    declared = {s.split(";")[0].split("@")[0].split("[")[0].split(">")[0].split("=")[0].split("<")[0]
+                .strip().replace("-", "_") for s in specs}
+    used = {target.split(".")[0] for p in ROOT.rglob("*.py") for target, _ in _imports(p)}
+    assert sorted((used & ALLOWED_SUITE) - declared) == []

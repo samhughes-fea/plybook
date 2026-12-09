@@ -8,7 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
-- implicit-geometry-kernel is a declared dependency, `>=0.9.9`, the first release with layer extents and metric layer edges; a plain install no longer fails at `PlyStack.extents`. Both suite packages are pinned by tag in `requirements/suite.txt`, which CI and the docs build install (was: the kernel pinned by commit in `tests.yml`). The plan's P1 and P3 states are current (#25).
+- implicit-geometry-kernel is a required dependency, `>=0.9.9`, the first kernel release with layer extents and metric layer edges (was: the `geometry` extra at `>=0.9.8`, which stays and now adds nothing). `requirements/geometry.txt` pins the `v0.9.9` tag (was a commit) and `requirements/suite.txt` includes it, so CI and the docs build install both suite packages from one file. The plan's P1 and P3 states are current (#25).
+- The geometry kernel, which `PlyStack.extents` and the drop rules import, is now declared: the `geometry` extra, pinned once in `requirements/geometry.txt`; the constitutive model's pin moves to `requirements/suite.txt`. A test checks that every suite package `src/` imports is a declared dependency or extra (#28).
+- The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. (#8)
 - Shared workflows re-pinned to guidelines 795bd94: the bug-log check also takes a bug log split into a folder of area pages (#20).
 
 ### Added
@@ -17,6 +19,10 @@ All notable changes to this project are listed here. The format follows
 - The R and V manuals: R0 notation and bibliography, R1 binding layer keys to a
   laminate, R2 ply count and areal mass, with V1 and V2 and four tests that check the
   stack order, the angle sign, the closed-up stack and the ply-count tolerance (#9).
+
+### Documentation
+
+- Decision 0002: plan P4's golden stacks are exported once from the orchestrator and committed as JSON fixtures under `tests/golden/`, from public reference blades only, so plybook's tests read no database (#26).
 
 ## [0.1.0] - 2026-12-05
 
