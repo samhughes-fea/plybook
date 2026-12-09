@@ -9,6 +9,7 @@ by every repository are in the
 | No. | Decision | Date |
 |-----|----------|------|
 | [0001](0001-ply-book-not-band-shapes.md) | plybook owns the ply book; the kernel places the bands | 2026-12-04 |
+| [0002](0002-golden-stacks-as-committed-fixtures.md) | P4's golden stacks are committed fixtures exported from the orchestrator | 2026-12-09 |
 
 ```{toctree}
 :hidden:

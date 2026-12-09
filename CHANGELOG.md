@@ -18,6 +18,10 @@ All notable changes to this project are listed here. The format follows
   laminate, R2 ply count and areal mass, with V1 and V2 and four tests that check the
   stack order, the angle sign, the closed-up stack and the ply-count tolerance (#9).
 
+### Documentation
+
+- Decision 0002: plan P4's golden stacks are exported once from the orchestrator and committed as JSON fixtures under `tests/golden/`, from public reference blades only, so plybook's tests read no database (#26).
+
 ## [0.1.0] - 2026-12-05
 
 ### Added
