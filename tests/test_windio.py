@@ -94,3 +94,10 @@ def test_cards_passed_in_replace_the_file_and_cover_materials_it_cannot_make():
     with pytest.raises(ValueError, match="duplicate"):
         book_from_windio([UD], [_layer("x", "ud"), _layer("x", "ud")])
     assert math.isclose(book.mass_per_area(["cap", "coat"], [0.001, 0.001]), db.density * 0.001 + 1.235)
+
+
+def test_a_missing_constant_is_named():
+    with pytest.raises(ValueError, match=r"windIO material 'm' has no 'nu'"):
+        material_card({"name": "m", "orth": 0, "rho": 1.0, "E": 1.0e9})
+    with pytest.raises(ValueError, match=r"windIO material 'm' has no 'rho'"):
+        material_card({"name": "m", "orth": 0, "E": 1.0e9, "nu": 0.3})

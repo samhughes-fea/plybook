@@ -8,6 +8,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- An opt-in check of the windIO book on the open blades of a blade database checkout (`tests/test_windio_reference_blades.py`, marker `private_data`; reads `REFERENCE_BLADES_DIR` or `reference_blades/`, skips without it). It checks behaviour only and commits no value from the files: every material becomes a card or is refused by name, and every layer gets a ply under its name. Decision 0003 supersedes 0002: no golden stacks are committed here, and the comparison with the orchestrator's stacks is the orchestrator's global check. Plan P4 is done (#32, #33).
+
 - A ply book from the material and fibre-orientation half of a windIO blade (plan P4,
   first half; R3, V3). `material_card(entry)` turns a windIO material into a
   laminate-constitutive-model card: orthotropic constants in windIO's order, isotropic ones
@@ -21,6 +23,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- `material_card` names the missing key when a windIO material lacks one (`has no 'nu'`, `has no 'rho'`), and `rho` is checked with the other constants (#32, #33).
 - implicit-geometry-kernel is a required dependency, `>=0.9.9`, the first kernel release with layer extents and metric layer edges (was: the `geometry` extra at `>=0.9.8`, which stays and now adds nothing). `requirements/geometry.txt` pins the `v0.9.9` tag (was a commit) and `requirements/suite.txt` includes it, so CI and the docs build install both suite packages from one file. The plan's P1 and P3 states are current (#25).
 - The geometry kernel, which `PlyStack.extents` and the drop rules import, is now declared: the `geometry` extra, pinned once in `requirements/geometry.txt`; the constitutive model's pin moves to `requirements/suite.txt`. A test checks that every suite package `src/` imports is a declared dependency or extra (#28).
 - The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. (#8)

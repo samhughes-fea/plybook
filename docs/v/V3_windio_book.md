@@ -19,15 +19,19 @@ with skin, cap, web and coating layers is read into a book and bound to a lamina
 | Isotropic $G$ from (R3.2) when not given; the file's $G$ when given | to rounding; exact |
 | Strengths with $S$ missing, all zero, or none | no strengths on the card |
 | Strengths all published | the nine strengths, entry for entry |
-| A material with no modulus, two moduli for an orthotropic one, no $\nu$ | refused, naming the material |
+| A material with no modulus, two moduli for an orthotropic one, no $\nu$ | refused, naming the material and the missing key |
 | One ply per layer, named as the layer; one card per material; `ply_t` | as given |
 | Angle varying along the span, without and with $s(z)$ | refused; (R3.3) at two spans |
 | Cards passed in, an unknown material, a duplicate layer | used; refused; refused |
 
 ## Limits
 
-No published blade is read here: the golden stacks of two public blades are the
-second half of plan step P4 ([decision 0002](../decisions/0002-golden-stacks-as-committed-fixtures.md)).
+CI reads no published blade. The opt-in test `tests/test_windio_reference_blades.py`
+(marker `private_data`) reads the open blades of a blade database checkout and checks
+behaviour only: every material becomes a card or is refused by name, and every layer
+gets a ply under its name. It commits and asserts no values from those files
+([decision 0003](../decisions/0003-public-blade-checks-opt-in.md)); comparing the stacks
+with the orchestrator's is the orchestrator's global check.
 
 ## In CI
 
