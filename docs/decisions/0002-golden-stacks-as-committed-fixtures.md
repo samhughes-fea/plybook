@@ -1,6 +1,6 @@
 # 0002. P4's golden stacks are committed fixtures exported from the orchestrator
 
-*Decided by the maintainer on 2026-12-09.*
+*Decided by the maintainer on 2026-12-09. Superseded the same day by [0003](0003-public-blade-checks-opt-in.md).*
 
 **Decision.** The golden stacks that plan step P4 checks plybook against are exported
 once from the orchestrator's current stacks and committed here as JSON fixtures under

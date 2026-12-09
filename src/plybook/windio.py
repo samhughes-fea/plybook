@@ -106,9 +106,12 @@ def material_card(entry: Mapping[str, Any]) -> MaterialCard:
                 elastic = ElasticProperties3D(e, e, e, nu, nu, nu, g, g, g)
             else:
                 elastic = ElasticProperties3D.isotropic(e, nu)
-    except (KeyError, ValueError) as exc:
+        density = float(entry["rho"])
+    except KeyError as exc:
+        raise ValueError(f"windIO material {name!r} has no {exc.args[0]!r}") from exc
+    except ValueError as exc:
         raise ValueError(f"windIO material {name!r}: {exc}") from exc
-    return MaterialCard(name, elastic, _strength(entry, orth), density=float(entry["rho"]),
+    return MaterialCard(name, elastic, _strength(entry, orth), density=density,
                         description=str(entry.get("description", "")))
 
 
