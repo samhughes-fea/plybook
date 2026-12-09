@@ -7,6 +7,16 @@ pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/
 pip install "plybook @ git+https://github.com/samhughes-fea/plybook"
 ```
 
+Ply extents and drop edges in metres (`PlyStack.extents`, the drop rules' `Inset`
+edges) are geometry kernel objects, so those calls also need
+implicit-geometry-kernel: the `geometry` extra. The kernel is not on PyPI yet, so
+install it from the pin in `requirements/geometry.txt` (it loads the system GEOS
+library, `apt install libgeos-dev`):
+
+```bash
+pip install -r requirements/geometry.txt
+```
+
 For development, with the tests and the documentation tools:
 
 ```bash
