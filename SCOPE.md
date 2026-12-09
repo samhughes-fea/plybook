@@ -18,10 +18,10 @@ geometry kernel names.
   first, on which face), ramp ratio, plies dropped per step, minimum ply width,
   balance and symmetry checks. The result is a set of named ply extents (span
   window, arc window, thickness, stack position) handed to the kernel to place.
-- Readers of published layups: the material and fibre-orientation half of a
-  windIO `layers` table, and parametric ply groups. The geometric half of the same
-  table (arc anchors, thickness) is read by the kernel, layer by layer, under the
-  same names.
+- Building a book from published layups: the material and fibre-orientation half
+  of a windIO `layers` table, handed in by the caller as data already loaded, and
+  parametric ply groups. The geometric half of the same table (arc anchors,
+  thickness) goes to the kernel, layer by layer, under the same names.
 - Binding: the ordered layer keys and thicknesses the kernel reports per shell
   element (`ShellMesh.layers`, `layer_thicknesses`) or per section wall become a
   laminate-constitutive-model `Laminate`, with a check that the thicknesses agree.
@@ -32,17 +32,19 @@ geometry kernel names.
 
 ## Out of scope
 
-plybook holds no blade or material data and no results: every blade, layer table and
-material card is an input, and the files stay in the databases they came from.
+plybook never reads a database. It holds no blade or material data and no results, and
+it opens no database checkout or file of one: the orchestrator loads blade definitions,
+layer tables and material cards from the databases and populates plybook with that data,
+or with data derived from it.
 
 
 | Topic | Where it belongs |
 | --- | --- |
 | Where a ply lies on the blade, in metres: arc bands placed on sections, span windows, ramps, mesh lines at drops | [implicit-geometry-kernel](https://github.com/samhughes-fea/implicit-geometry-kernel) |
 | Ply and laminate constitutive behaviour: Q, ABD, through-thickness theories, failure | [laminate-constitutive-model](https://github.com/samhughes-fea/laminate-constitutive-model) |
-| Measured coupon data and fitted material cards | a materials database (passed in as data) |
-| The design-ply materials that come with a published blade | that blade's definition in a blade database (passed in as data) |
-| Blade definitions, including their windIO layer tables | a blade database (passed in as data) |
+| Measured coupon data and fitted material cards | a materials database, loaded by the orchestrator and handed in |
+| The design-ply materials that come with a published blade | that blade's definition in a blade database, loaded by the orchestrator and handed in |
+| Blade definitions, including their windIO layer tables | a blade database, loaded by the orchestrator and handed in |
 | Shell models, element ply assignment on meshes that are not the kernel's | [shell-fem](https://github.com/samhughes-fea/shell-fem) (its own `Layup`) |
 | Section stiffness and beam models | [anisotropic-section-model](https://github.com/samhughes-fea/anisotropic-section-model), [1d-fem](https://github.com/samhughes-fea/1d-fem) |
 | Solver cards (PCOMP, Z0, THETA) | the orchestrator, which writes the decks |

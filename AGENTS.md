@@ -33,6 +33,18 @@ for each rule, is in the [development guidelines](https://github.com/samhughes-f
 13. **Commit as the owner.** Set git's author to the repository owner and add no
     co-author trailer, session link or generated-by line
     ([commits](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/commits.md#authorship)).
+14. **Log a bug when you find it.** Before fixing a defect, add its entry to the
+    D manual's bug log: next ID, status **Open**, symptom, evidence, issue. The
+    fixing pull request carries the `bug` label, adds a test that fails before
+    the fix, and moves the entry to **Fixed** with its verification and PR; the
+    `conventional / bug-log` check fails a `bug` pull request that leaves the
+    bug log unchanged ([documentation](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/documentation.md#bug-and-feature-logs)).
+15. **Open an issue first.** Every pull request answers an issue: open it (with
+    the issue form) before the work if none exists, and put `Closes #N`, or
+    `Refs #N` for part of the work, in the pull request body. The
+    `conventional / issue` check fails a body that links no issue; only
+    Dependabot's and the sync's pull requests are exempt
+    ([workflow](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/workflow.md#1-issue)).
 
 This repository's plan doc is `docs/plan.md`.
 <!-- guidelines:end -->
@@ -45,18 +57,18 @@ agents alike. [SCOPE.md](SCOPE.md) says what belongs here;
 
 These are this repository's own rules, numbered on from the shared ones above.
 
-14. **Plies, not places.** plybook says which plies exist, what each is made of
+16. **Plies, not places.** plybook says which plies exist, what each is made of
     and in what order. Where a ply lies on the blade, in metres, is placed by
     implicit-geometry-kernel from the extents plybook hands it
     ([decision 0001](docs/decisions/0001-ply-book-not-band-shapes.md)). plybook never
     builds a section, a loft or a mesh of its own.
-15. **No constitutive code.** Ply and laminate behaviour (Q, ABD, failure) is
+17. **No constitutive code.** Ply and laminate behaviour (Q, ABD, failure) is
     laminate-constitutive-model's; plybook builds its `Laminate` objects and
     never computes a stiffness.
-16. **Imports point down.** `src/` may import NumPy, the standard library,
+18. **Imports point down.** `src/` may import NumPy, the standard library,
     laminate-constitutive-model and implicit-geometry-kernel, nothing else from the
     suite. shell-fem, anisotropic-section-model and 1d-fem take plybook's laminates
     through the laminate maps and callbacks they already accept, so they never
     import plybook. `tests/test_import_boundary.py` checks every import.
-17. **Release before the consumers.** The orchestrator pins this package by tag, so
+19. **Release before the consumers.** The orchestrator pins this package by tag, so
     a change it needs is released here first ([RELEASING.md](RELEASING.md)).

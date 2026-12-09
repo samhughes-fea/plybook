@@ -27,12 +27,12 @@ jobs:
   tests:
     # A label other than full-ci starts no new run.
     if: github.event.action != 'labeled' || github.event.label.name == 'full-ci'
-    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-tests.yml@5d7d888bdd1fcffcb06874bae637726dede64d8f # pinned by the sync
+    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-tests.yml@795bd94387a9a73124373c38e35a1d20a91aee47 # pinned by the sync
     with:
       package: "plybook"
       python: '["3.11", "3.12", "3.13"]'
       system-packages: ""
-      setup: "pip install \"laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0\""
+      setup: "pip install \"laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0\" \"implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@c47c7d571b4489bda434da056981ca33db10794e\" shapely"
       install: "pip install -e \".[dev]\""
       coverage: true
       core-install-skip: ""
