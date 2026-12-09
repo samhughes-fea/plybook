@@ -6,6 +6,18 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A ply book from the material and fibre-orientation half of a windIO blade (plan P4,
+  first half; R3, V3). `material_card(entry)` turns a windIO material into a
+  laminate-constitutive-model card: orthotropic constants in windIO's order, isotropic ones
+  with the file's `G` or the isotropic relation, and strengths only when every in-plane one
+  is published and positive (none is filled in). `book_from_windio(materials, layers)` makes
+  one ply per layer, named as the kernel keys the layer, with its fibre angle in degrees
+  (mapped along the span by `s_of_z` where it varies), its material's `ply_t`, cards passed
+  in for materials the file cannot make, and mass-only plies by name. Needs
+  laminate-constitutive-model's cards without strengths.
+
 ### Changed
 
 - implicit-geometry-kernel is a required dependency, `>=0.9.9`, the first kernel release with layer extents and metric layer edges (was: the `geometry` extra at `>=0.9.8`, which stays and now adds nothing). `requirements/geometry.txt` pins the `v0.9.9` tag (was a commit) and `requirements/suite.txt` includes it, so CI and the docs build install both suite packages from one file. The plan's P1 and P3 states are current (#25).
