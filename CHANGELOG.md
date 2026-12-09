@@ -19,7 +19,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Documentation
 
-- Decision 0002: plan P4's golden stacks are exported once from the orchestrator and committed as JSON fixtures under `tests/golden/`, from public reference blades only, so plybook's tests read no database (#27).
+- Decision 0002: plan P4's golden stacks are exported once from the orchestrator and committed as JSON fixtures under `tests/golden/`, from public reference blades only, so plybook's tests read no database (#26).
 
 ## [0.1.0] - 2026-12-05
 
