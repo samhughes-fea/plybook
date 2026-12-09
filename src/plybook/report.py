@@ -71,7 +71,8 @@ def ply_table(book: PlyBook, layers: Sequence[Sequence[str]], thicknesses: Seque
             if not (math.isfinite(a) and a >= 0.0):
                 raise ValueError(f"element {i}: area {areas[i]!r} is not finite and non-negative")
         for key, t in zip(keys, ts):
-            book[key]  # raises KeyError for an unknown key
+            if key not in book:
+                raise KeyError(f"no ply {ply_name(key)!r} in the book for layer {key!r}")
             t = float(t)
             row = acc.setdefault(key, [0, math.inf, -math.inf, 0.0, 0.0])
             row[0] += 1
