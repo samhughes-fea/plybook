@@ -1,7 +1,8 @@
-# The geometry kernel, for the `geometry` extra: PlyStack.extents builds the kernel's
-# LayerExtent objects, and the drop rules give ply edges as its Inset and TableLaw and
-# tighten them with its host_width. Not on PyPI yet, so it is pinned on GitHub. Those
-# names (kernel decisions 0028 and 0031) are on kernel main after v0.9.8 and not yet in
-# a release, so this pins the commit CI tests against; move it to the next kernel tag once released.
-# The kernel loads the system GEOS library (apt install libgeos-dev).
-implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@c47c7d571b4489bda434da056981ca33db10794e
+# The geometry kernel: PlyStack.extents builds its LayerExtent objects, and the drop
+# rules give ply edges as its Inset and TableLaw and tighten them with its host_width
+# (kernel decisions 0028 and 0031, first released in v0.9.9). A required dependency;
+# not on PyPI yet, so it is pinned on GitHub at a release that meets the floor
+# pyproject.toml declares. suite.txt includes this file.
+# The kernel loads the system GEOS library (apt install libgeos-dev); Shapely brings it.
+implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.9
+shapely

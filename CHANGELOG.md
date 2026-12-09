@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- implicit-geometry-kernel is a required dependency, `>=0.9.9`, the first kernel release with layer extents and metric layer edges (was: the `geometry` extra at `>=0.9.8`, which stays and now adds nothing). `requirements/geometry.txt` pins the `v0.9.9` tag (was a commit) and `requirements/suite.txt` includes it, so CI and the docs build install both suite packages from one file. The plan's P1 and P3 states are current (#25).
 - The geometry kernel, which `PlyStack.extents` and the drop rules import, is now declared: the `geometry` extra, pinned once in `requirements/geometry.txt`; the constitutive model's pin moves to `requirements/suite.txt`. A test checks that every suite package `src/` imports is a declared dependency or extra (#28).
 - The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. (#8)
 - Shared workflows re-pinned to guidelines 795bd94: the bug-log check also takes a bug log split into a folder of area pages (#20).

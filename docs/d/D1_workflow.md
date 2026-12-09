@@ -14,7 +14,8 @@ python scripts/snapshots.py   # the public-API snapshot (--update after a delibe
 `.github/workflows/tests.yml` calls the suite's shared test workflow
 ([ci](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/ci.md)): lint, the type check, the
 tests on Python 3.11 to 3.13 and a clean wheel install. Its values (Python versions,
-the laminate-constitutive-model pin) are plybook's entry in the guidelines' `repos.yml`.
+the install step) are plybook's entry in the guidelines' `repos.yml`; the suite pins
+themselves live here, in `requirements/suite.txt`.
 
 ## Documentation
 

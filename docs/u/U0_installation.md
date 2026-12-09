@@ -1,27 +1,26 @@
 # U0 · Installation
 
-plybook needs Python 3.11 or later, NumPy and laminate-constitutive-model.
+plybook needs Python 3.11 or later, NumPy, laminate-constitutive-model and
+implicit-geometry-kernel (0.9.9 or later: `PlyStack.extents` and the drop rules build
+the kernel's layer extents and metric edges). Neither suite package is on PyPI yet, so
+install them from their tags first. The kernel loads the system GEOS library
+(`apt install libgeos-dev`).
 
 ```bash
 pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0"
+pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.9" shapely
 pip install "plybook @ git+https://github.com/samhughes-fea/plybook"
 ```
 
-Ply extents and drop edges in metres (`PlyStack.extents`, the drop rules' `Inset`
-edges) are geometry kernel objects, so those calls also need
-implicit-geometry-kernel: the `geometry` extra. The kernel is not on PyPI yet, so
-install it from the pin in `requirements/geometry.txt` (it loads the system GEOS
-library, `apt install libgeos-dev`):
-
-```bash
-pip install -r requirements/geometry.txt
-```
+The `geometry` extra of 0.1.0 still exists and now asks for nothing beyond the
+required dependencies.
 
 For development, with the tests and the documentation tools:
 
 ```bash
 git clone https://github.com/samhughes-fea/plybook
 cd plybook
+pip install -r requirements/suite.txt
 pip install -e ".[dev,docs]"
 pytest -q
 ```
