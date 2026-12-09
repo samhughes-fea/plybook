@@ -20,6 +20,7 @@ kernel's.
 | [R0](R0_notation.md) | Notation, abbreviations and bibliography | – | – |
 | [R1](R1_binding.md) | From layer keys to a laminate | `PlyDefinition`, `PlyBook.laminate` | [V1](../v/V1_binding.md) |
 | [R2](R2_ply_count_and_mass.md) | Ply count and areal mass | `PlyBook.ply_count`, `PlyBook.mass_per_area` | [V2](../v/V2_ply_count_and_mass.md) |
+| [R3](R3_windio_book.md) | A ply book from a windIO table | `material_card`, `book_from_windio` | [V3](../v/V3_windio_book.md) |
 
 ```{toctree}
 :maxdepth: 1
@@ -28,4 +29,5 @@ kernel's.
 R0_notation
 R1_binding
 R2_ply_count_and_mass
+R3_windio_book
 ```

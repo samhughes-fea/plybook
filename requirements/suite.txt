@@ -2,5 +2,5 @@
 # through geometry.txt, the geometry kernel. Neither is on PyPI yet, so each is pinned
 # on GitHub at a release that meets the floor pyproject.toml declares. One home for
 # these pins: install this file, never copy them.
-laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0
+laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.8.0
 -r geometry.txt
