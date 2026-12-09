@@ -1,7 +1,7 @@
-"""Opt-in: the windIO book on the open blades of a reference-blades checkout (decision 0003).
+"""Opt-in: the windIO book on the open blades of a blade database checkout (decision 0003).
 
 Reads the checkout through ``REFERENCE_BLADES_DIR`` or ``reference_blades/`` in this
-repository's root, as the reference-blades RULES.md lookup says, and skips without it.
+repository's root, as the database's lookup rules say, and skips without it.
 It checks behaviour only and asserts no value from the files: nothing computed from
 them is committed here (shared rule G-0026). It names no blade; the catalogue does.
 """
@@ -48,7 +48,7 @@ FILES = _open_windio_files()
 
 pytestmark = [
     pytest.mark.private_data,
-    pytest.mark.skipif(not FILES, reason="needs a reference-blades checkout: set REFERENCE_BLADES_DIR "
+    pytest.mark.skipif(not FILES, reason="needs the blade database checkout: set REFERENCE_BLADES_DIR "
                                          "or clone it to reference_blades/"),
 ]
 

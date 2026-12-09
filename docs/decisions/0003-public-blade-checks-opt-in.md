@@ -10,7 +10,7 @@ and skips when neither is there. The comparison of plybook's book plus the kerne
 layer extents against the orchestrator's current stacks, which plan step P4 called
 the golden stacks, is part of the orchestrator's global verification and validation.
 
-**Why.** The shared rule G-0026 makes reference-blades the only home of blade data:
+**Why.** The shared rule G-0026 makes the reference blade database the only home of blade data:
 a tool reads a checkout at run time, compares with published numbers there, and never
 commits numbers, golden values, tables or figures computed from database files. A
 fixture exported from a public blade, as 0002 planned, is such a copy. Comparing two
@@ -28,5 +28,5 @@ orchestrator would also invert the import direction.
   the book is refused naming the material. It names no blade.
 - Synthetic fixtures stay allowed: `tests/golden/wall_stagger.json` and the entries in
   `tests/test_windio.py` are made-up inputs, not database data.
-- Data problems the opt-in test finds in a blade file are reported to reference-blades
+- Data problems the opt-in test finds in a blade file are reported to the blade database
   and fixed there, not worked around here.

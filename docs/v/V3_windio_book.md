@@ -27,7 +27,7 @@ with skin, cap, web and coating layers is read into a book and bound to a lamina
 ## Limits
 
 CI reads no published blade. The opt-in test `tests/test_windio_reference_blades.py`
-(marker `private_data`) reads the open blades of a reference-blades checkout and checks
+(marker `private_data`) reads the open blades of a blade database checkout and checks
 behaviour only: every material becomes a card or is refused by name, and every layer
 gets a ply under its name. It commits and asserts no values from those files
 ([decision 0003](../decisions/0003-public-blade-checks-opt-in.md)); comparing the stacks

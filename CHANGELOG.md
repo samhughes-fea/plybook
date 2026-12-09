@@ -8,7 +8,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
-- An opt-in check of the windIO book on the open blades of a reference-blades checkout (`tests/test_windio_reference_blades.py`, marker `private_data`; reads `REFERENCE_BLADES_DIR` or `reference_blades/`, skips without it). It checks behaviour only and commits no value from the files: every material becomes a card or is refused by name, and every layer gets a ply under its name. Decision 0003 supersedes 0002: no golden stacks are committed here, and the comparison with the orchestrator's stacks is the orchestrator's global check. Plan P4 is done (#32, #33).
+- An opt-in check of the windIO book on the open blades of a blade database checkout (`tests/test_windio_reference_blades.py`, marker `private_data`; reads `REFERENCE_BLADES_DIR` or `reference_blades/`, skips without it). It checks behaviour only and commits no value from the files: every material becomes a card or is refused by name, and every layer gets a ply under its name. Decision 0003 supersedes 0002: no golden stacks are committed here, and the comparison with the orchestrator's stacks is the orchestrator's global check. Plan P4 is done (#32, #33).
 
 - A ply book from the material and fibre-orientation half of a windIO blade (plan P4,
   first half; R3, V3). `material_card(entry)` turns a windIO material into a
