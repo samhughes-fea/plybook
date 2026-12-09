@@ -7,7 +7,7 @@ install them from their tags first. The kernel loads the system GEOS library
 (`apt install libgeos-dev`).
 
 ```bash
-pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0"
+pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.8.0"
 pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.9" shapely
 pip install "plybook @ git+https://github.com/samhughes-fea/plybook"
 ```

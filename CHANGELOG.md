@@ -15,8 +15,9 @@ All notable changes to this project are listed here. The format follows
   is published and positive (none is filled in). `book_from_windio(materials, layers)` makes
   one ply per layer, named as the kernel keys the layer, with its fibre angle in degrees
   (mapped along the span by `s_of_z` where it varies), its material's `ply_t`, cards passed
-  in for materials the file cannot make, and mass-only plies by name. Needs
-  laminate-constitutive-model's cards without strengths.
+  in for materials the file cannot make, and mass-only plies by name.
+  laminate-constitutive-model moves to `>=0.8.0` (`requirements/suite.txt` pins `v0.8.0`),
+  the first release whose cards may carry no strengths.
 
 ### Changed
 
