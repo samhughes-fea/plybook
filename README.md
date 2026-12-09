@@ -28,8 +28,9 @@ ply book (plybook)  --ply extents-->  kernel places them in metres
 ```
 
 **Status: early.** `PlyDefinition` and `PlyBook` turn the layer keys and thicknesses the
-kernel reports into laminates. Drop rules, the book built from a windIO layer table and the laminate maps move in
-from the orchestrator in the steps listed in [docs/plan.md](docs/plan.md).
+kernel reports into laminates; ply groups and drop rules hand the kernel each ply's extent.
+The book built from a windIO layer table and the laminate maps move in from the
+orchestrator in the steps listed in [docs/plan.md](docs/plan.md).
 
 - What belongs here and what does not: [SCOPE.md](SCOPE.md)
 - Rules for changing it: [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -39,7 +40,7 @@ from the orchestrator in the steps listed in [docs/plan.md](docs/plan.md).
 ## Install
 
 ```bash
-pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0"
+pip install -r requirements/suite.txt  # laminate-constitutive-model and the geometry kernel, by tag
 pip install -e ".[dev]"
 ```
 

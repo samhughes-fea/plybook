@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- implicit-geometry-kernel is a declared dependency, `>=0.9.9`, the first release with layer extents and metric layer edges; a plain install no longer fails at `PlyStack.extents`. Both suite packages are pinned by tag in `requirements/suite.txt`, which CI and the docs build install (was: the kernel pinned by commit in `tests.yml`). The plan's P1 and P3 states are current (#25).
 - Shared workflows re-pinned to guidelines 795bd94: the bug-log check also takes a bug log split into a folder of area pages (#20).
 
 ### Added

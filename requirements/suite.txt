@@ -1,0 +1,7 @@
+# The suite packages plybook imports, pinned by release tag (RELEASING.md). Neither is
+# on PyPI, so CI, the docs build and a local checkout install them from this file
+# before plybook itself.
+laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0
+implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.9
+# The kernel's section geometry needs Shapely, which it does not declare.
+shapely

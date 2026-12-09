@@ -10,7 +10,7 @@ pull request with a Conventional Commit title, one concern per pull request, and
 CI runs the same checks (`tests.yml`):
 
 ```bash
-pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0"
+pip install -r requirements/suite.txt  # laminate-constitutive-model and the kernel, by tag
 pip install -e ".[dev]"
 pip install -r requirements/lint.txt
 ruff check .                    # lint (pinned ruff)
