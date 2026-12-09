@@ -4,7 +4,7 @@
 
 **Decision.** plybook commits no stacks, fixtures or other numbers computed from a
 reference blade, public or private. Its check on public blades is an opt-in test,
-marked `private_data`, that reads the reference-blades checkout through
+marked `private_data`, that reads the blade database checkout through
 `REFERENCE_BLADES_DIR` (or `reference_blades/` in this repository's root, git-ignored)
 and skips when neither is there. The comparison of plybook's book plus the kernel's
 layer extents against the orchestrator's current stacks, which plan step P4 called
