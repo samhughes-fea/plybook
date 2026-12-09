@@ -38,8 +38,15 @@ from the orchestrator in the steps listed in [docs/plan.md](docs/plan.md).
 
 ## Install
 
+plybook is not on PyPI yet, and neither are the two suite packages it builds on, so
+their pins live in `requirements/`: `suite.txt` (laminate-constitutive-model, always
+needed) and `geometry.txt` (implicit-geometry-kernel, needed only for ply extents and
+drop edges in metres: the `geometry` extra). The kernel loads the system GEOS library
+(`apt install libgeos-dev`). From a clone:
+
 ```bash
-pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0"
+pip install -r requirements/suite.txt
+pip install -r requirements/geometry.txt   # only for PlyStack.extents and the drop rules' edges
 pip install -e ".[dev]"
 ```
 

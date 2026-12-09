@@ -1,0 +1,4 @@
+# The suite package plybook always needs: the constitutive model (plies, laminates).
+# Not on PyPI yet, so it is pinned on GitHub, at a release that meets the floor
+# pyproject.toml declares. One home for this pin: install this file, never copy it.
+laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0
