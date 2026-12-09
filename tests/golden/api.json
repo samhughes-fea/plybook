@@ -55,6 +55,11 @@
   },
   "signature": "(groups: 'Iterable[PlyGroup]', name: 'str' = '') -> 'None'"
  },
+ "plybook.PlyTableRow": {
+  "kind": "class",
+  "members": {},
+  "signature": "(key: 'str', ply: 'str', material: 'str', structural: 'bool', elements: 'int', min_thickness: 'float', max_thickness: 'float', area: 'float', volume: 'float', mass: 'float') -> None"
+ },
  "plybook.SpanDropRow": {
   "kind": "class",
   "members": {},
@@ -105,6 +110,10 @@
  "plybook.ply_name": {
   "kind": "function",
   "signature": "(key: 'str') -> 'str'"
+ },
+ "plybook.ply_table": {
+  "kind": "function",
+  "signature": "(book: 'PlyBook', layers: 'Sequence[Sequence[str]]', thicknesses: 'Sequence[Sequence[float]]', areas: 'Sequence[float] | None' = None) -> 'list[PlyTableRow]'"
  },
  "plybook.span_drop_report": {
   "kind": "function",

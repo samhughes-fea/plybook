@@ -2,13 +2,14 @@
 
 from plybook.book import AngleLaw, PlyBook, PlyDefinition, book_from_materials
 from plybook.drops import DropRule, SpanDropRow, Stagger, StaggerRow, span_drop_report, stagger_report
+from plybook.report import PlyTableRow, ply_table
 from plybook.groups import KEY_SEPARATOR, PlyGroup, PlyRow, PlyStack, drop_stations, layer_key, ply_name
 from plybook.windio import SpanMap, book_from_windio, material_card
 
 __version__ = "0.1.0"
 
 __all__ = [
-    "AngleLaw", "DropRule", "KEY_SEPARATOR", "PlyBook", "PlyDefinition", "PlyGroup", "PlyRow", "PlyStack",
+    "AngleLaw", "DropRule", "KEY_SEPARATOR", "PlyBook", "PlyDefinition", "PlyGroup", "PlyRow", "PlyStack", "PlyTableRow",
     "SpanDropRow", "SpanMap", "Stagger", "StaggerRow", "book_from_materials", "book_from_windio", "drop_stations",
-    "layer_key", "material_card", "ply_name", "span_drop_report", "stagger_report",
+    "layer_key", "material_card", "ply_name", "ply_table", "span_drop_report", "stagger_report",
 ]

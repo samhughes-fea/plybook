@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- `ply_table(book, layers, thicknesses, areas=None)` (`PlyTableRow`): one row per layer key over a mesh's elements or a cut's segments, with its book ply, material, element count, thinnest and thickest share and, given areas, its area, volume and mass (plan P5). New U3 page: `PlyBook.laminate` is the `laminate_for(keys, thicknesses, z)` callable shell-fem's `build_layered` and the section model's `from_layered_cut` take, and 1d-fem's `breaks` takes `drop_stations`; `tests/test_consumers.py` runs the book through them where they are installed (#34).
 - An opt-in check of the windIO book on the open blades of a blade database checkout (`tests/test_windio_reference_blades.py`, marker `private_data`; reads `REFERENCE_BLADES_DIR` or `reference_blades/`, skips without it). It checks behaviour only and commits no value from the files: every material becomes a card or is refused by name, and every layer gets a ply under its name. Decision 0003 supersedes 0002: no golden stacks are committed here, and the comparison with the orchestrator's stacks is the orchestrator's global check. Plan P4 is done (#32, #33).
 
 - A ply book from the material and fibre-orientation half of a windIO blade (plan P4,
