@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
 ### Added
 
 - `ply_table(book, layers, thicknesses, areas=None)` (`PlyTableRow`): one row per layer key over a mesh's elements or a cut's segments, with its book ply, material, element count, thinnest and thickest share and, given areas, its area, volume and mass (plan P5). New U3 page: `PlyBook.laminate` is the `laminate_for(keys, thicknesses, z)` callable shell-fem's `build_layered` and the section model's `from_layered_cut` take, and 1d-fem's `breaks` takes `drop_stations`; `tests/test_consumers.py` runs the book through them where they are installed (#34).
@@ -21,6 +23,10 @@ All notable changes to this project are listed here. The format follows
   in for materials the file cannot make, and mass-only plies by name.
   laminate-constitutive-model moves to `>=0.8.0` (`requirements/suite.txt` pins `v0.8.0`),
   the first release whose cards may carry no strengths (#30, #31).
+- Drop rules (plan P3): `DropRule(ramp_ratio, plies_per_step, edges, widest, min_width, mesh_lines)` staggers a stack's plies across the wall. Counted from the face that keeps the widest ply, step `i` stops `ramp_ratio` times the thickness of the steps before it short of each ramped edge; where the host is too narrow the stagger tightens to `(W - min_width) / (2 (n + 1))` per step (one edge: `/ (n + 1)`), `n` the steps present made continuous between drops, so the narrowest ply keeps `min_width`. `PlyStack.extents(book, hosts, rule=, geo=, zs=)` gives each ply's edges as kernel `Inset`s in metres (tightened through the kernel's `host_width` when `geo` is given) and the rule's `mesh_lines` (`"span"` by default: stations at the drops, partial plies spread over the element their edge crosses). `Stagger`, `stagger_report` (where the slope steepens) and `span_drop_report` (neighbouring span drops closer than the ramp) report the rule. Golden numbers: the orchestrator's wall-laminate stagger on a 10-to-4-ply cap, narrow and wide, to 1e-12 (`tests/golden/wall_stagger.json`). Needs the kernel with decision 0031 (#16).
+- The R and V manuals: R0 notation and bibliography, R1 binding layer keys to a
+  laminate, R2 ply count and areal mass, with V1 and V2 and four tests that check the
+  stack order, the angle sign, the closed-up stack and the ply-count tolerance (#9).
 
 ### Changed
 
@@ -29,13 +35,6 @@ All notable changes to this project are listed here. The format follows
 - The geometry kernel, which `PlyStack.extents` and the drop rules import, is now declared: the `geometry` extra, pinned once in `requirements/geometry.txt`; the constitutive model's pin moves to `requirements/suite.txt`. A test checks that every suite package `src/` imports is a declared dependency or extra (#28).
 - The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. (#8)
 - Shared workflows re-pinned to guidelines 795bd94: the bug-log check also takes a bug log split into a folder of area pages (#20).
-
-### Added
-
-- Drop rules (plan P3): `DropRule(ramp_ratio, plies_per_step, edges, widest, min_width, mesh_lines)` staggers a stack's plies across the wall. Counted from the face that keeps the widest ply, step `i` stops `ramp_ratio` times the thickness of the steps before it short of each ramped edge; where the host is too narrow the stagger tightens to `(W - min_width) / (2 (n + 1))` per step (one edge: `/ (n + 1)`), `n` the steps present made continuous between drops, so the narrowest ply keeps `min_width`. `PlyStack.extents(book, hosts, rule=, geo=, zs=)` gives each ply's edges as kernel `Inset`s in metres (tightened through the kernel's `host_width` when `geo` is given) and the rule's `mesh_lines` (`"span"` by default: stations at the drops, partial plies spread over the element their edge crosses). `Stagger`, `stagger_report` (where the slope steepens) and `span_drop_report` (neighbouring span drops closer than the ramp) report the rule. Golden numbers: the orchestrator's wall-laminate stagger on a 10-to-4-ply cap, narrow and wide, to 1e-12 (`tests/golden/wall_stagger.json`). Needs the kernel with decision 0031 (#16).
-- The R and V manuals: R0 notation and bibliography, R1 binding layer keys to a
-  laminate, R2 ply count and areal mass, with V1 and V2 and four tests that check the
-  stack order, the angle sign, the closed-up stack and the ply-count tolerance (#9).
 
 ### Documentation
 
