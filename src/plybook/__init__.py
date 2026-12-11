@@ -6,7 +6,7 @@ from plybook.report import PlyTableRow, ply_table
 from plybook.groups import KEY_SEPARATOR, PlyGroup, PlyRow, PlyStack, drop_stations, layer_key, ply_name
 from plybook.windio import SpanMap, book_from_windio, material_card
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "AngleLaw", "DropRule", "KEY_SEPARATOR", "PlyBook", "PlyDefinition", "PlyGroup", "PlyRow", "PlyStack", "PlyTableRow",

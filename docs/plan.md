@@ -23,4 +23,4 @@ get one with the arc stagger.
 Not here: mesh tags, material axes and the buoyancy and added-mass centres also
 leave the orchestrator, but to the kernel and 1d-fem.
 
-Releases: 0.1.0 (2026-12-05) ships P2 and the span schedule of P3.
+Releases: 0.1.0 (2026-12-05) ships P2 and the span schedule of P3; 0.2.0 (2026-12-11) ships the drop rules of P3, the windIO book of P4 and the ply table.
