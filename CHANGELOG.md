@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- CI installs the kernel at v0.9.11, which includes `blade.cut_layer_assignment` (v0.9.10) and is the release the orchestrator requires. The floor stays at 0.9.9. The test blades pass `trailing_edge="pinch"`, today's default, ahead of the kernel's change of default in 0.9.12, so no mesh or golden number moves (#43).
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
