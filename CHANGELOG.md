@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Plan steps P7 to P10 for the section model's generalised section, and decision 0004 with the maintainer's five choices behind them: angle rules evaluated by the kernel and passed to `laminate_for(..., angles=)`, drops named by the kernel's drop stations, per-segment laminates in the section model's solid engine, the design-variable map here, and non-monoclinic ply stiffnesses refused in `PlyDefinition`. The plan's P1, P3, P4 and P5 states are brought up to date (#41).
+
 ### Changed
 
 - CI installs the kernel at v0.9.11, which includes `blade.cut_layer_assignment` (v0.9.10) and is the release the orchestrator requires. The floor stays at 0.9.9. The test blades pass `trailing_edge="pinch"`, today's default, ahead of the kernel's change of default in 0.9.12, so no mesh or golden number moves (#43).
