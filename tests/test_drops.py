@@ -113,7 +113,7 @@ def geo():
         Station(5.0, 0.6, Airfoil.naca4("2418"), twist=0.0, pitch_axis=0.3),
     ]
     return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.02,
-                         shear_web_thickness=0.004, pitch_axis=0.3)
+                         shear_web_thickness=0.004, pitch_axis=0.3, trailing_edge="pinch")
 
 
 def test_a_staggered_cap_meshes_and_keeps_its_plies_volume(book, geo):
