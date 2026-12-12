@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0014",
+  "module": "src/plybook",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/plybook)",
+      "result": {
+        "cohesion": 0.083,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/drops.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/groups.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/drops.py",
+            "b": "src/plybook/groups.py",
+            "jaccard": 0.5
+          },
+          {
+            "a": "src/plybook/drops.py",
+            "b": "src/plybook/report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/drops.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/groups.py",
+            "b": "src/plybook/report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/groups.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/report.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/plybook, max_tokens=8000)",
+    "bundle_hash": "sha256:ec96b454977d8021d11e98e74668f35bdbbe52bac3ea08c83b0401f7aa4b54da",
+    "tokens": 3916
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

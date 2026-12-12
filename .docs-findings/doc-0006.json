@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0006",
+  "module": "docs/api/index.md",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/api/index.md)",
+      "result": {
+        "doc": "docs/api/index.md",
+        "broken": [
+          {
+            "ref": "plybook.__all__",
+            "line": 3
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/api/index.md#L3"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src, max_tokens=8000)",
+    "bundle_hash": "sha256:5de386e5a1d679582c10d023781bad0f6125c307ade555db2b6b4a1df8c30483",
+    "tokens": 794
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

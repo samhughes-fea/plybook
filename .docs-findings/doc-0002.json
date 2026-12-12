@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0002",
+  "module": "src/plybook/drops.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "plybook.drops",
+          "plybook.drops.DropRule.sides",
+          "plybook.drops.SpanDropRow",
+          "plybook.drops.Stagger.inset",
+          "plybook.drops.Stagger.nominal",
+          "plybook.drops.Stagger.stagger",
+          "plybook.drops.Stagger.step_thickness",
+          "plybook.drops.Stagger.steps",
+          "plybook.drops.StaggerRow",
+          "plybook.drops.StaggerRow.steeper",
+          "plybook.drops.staggered_t_range"
+        ],
+        "coverage": 0.409,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/plybook/drops.py, max_tokens=8000)",
+    "bundle_hash": "sha256:11191ad5cfd83ab64e5bf9f349210c6a3c8b18ca657a958fe5ae390936d755f5",
+    "tokens": 1571,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}
