@@ -89,7 +89,7 @@ def test_the_kernel_meshes_a_station_at_every_drop_and_the_book_reads_its_layers
     geo = kernel.BladeGeometry([
         kernel.Station(0.0, 1.0, kernel.Airfoil.naca4("2424"), twist=0.0, pitch_axis=0.3),
         kernel.Station(5.0, 0.6, kernel.Airfoil.naca4("2418"), twist=0.0, pitch_axis=0.3),
-    ], "2D-F-LC-0R", 0.004, spar_cap_thickness=0.02, shear_web_thickness=0.004, pitch_axis=0.3)
+    ], "2D-F-LC-0R", 0.004, spar_cap_thickness=0.02, shear_web_thickness=0.004, pitch_axis=0.3, trailing_edge="pinch")
     host = "spar_cap_suction_surface"
     stack = PlyStack([PlyGroup("triax", 2, 0.0, 5.0), PlyGroup("uc", 4, 0.0, 5.0, n_end=1)])
     ex = stack.extents(book, [host])
