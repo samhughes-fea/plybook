@@ -9,6 +9,7 @@ All notable changes to this project are listed here. The format follows
 ### Added
 
 - Plan steps P7 to P10 for the section model's generalised section, and decision 0004 with the maintainer's five choices behind them: angle rules evaluated by the kernel and passed to `laminate_for(..., angles=)`, drops named by the kernel's drop stations, per-segment laminates in the section model's solid engine, the design-variable map here, and non-monoclinic ply stiffnesses refused in `PlyDefinition`. The plan's P1, P3, P4 and P5 states are brought up to date (#41).
+- R4 and V4: the derivation of the drop schedule, the stagger and the span-drop check, and their evidence. New `tests/test_drop_keys.py` checks that every drop key reaches the kernel's mesh and cut layer reports at its station and that the kernel's `drop_stations` are plybook's, with and without a drop rule (plan P7). It found implicit-geometry-kernel #288 (#45).
 
 ### Changed
 
