@@ -40,6 +40,21 @@ here in the same change.
 | $\epsilon_\mathrm{r}$ | Relative tolerance on the ply count | – | (R2.3) |
 | $\rho_k$ | Density of the material of layer $k$ | kg/m³ | R2 |
 | $m_A$ | Areal mass of a stack | kg/m² | (R2.4) |
+| $z_\mathrm s, z_\mathrm e$ | Span window of a ply group; $z_{\mathrm s,k}, z_{\mathrm e,k}$ of row $k$ | m | [R4](R4_ply_groups_and_drop_rules.md) |
+| $N_0, N_1$ | Plies of a group at the start of its window and at its end | – | R4 |
+| $d$ | Drops in a group, $N_0 - N_1$ | – | R4 |
+| $\Delta$ | Spacing of a group's drops | m | (R4.1) |
+| $\mathcal Z$ | Drop stations of a stack | m | (R4.3) |
+| $R$ | Ramp ratio of a drop rule: ramp length over the thickness it drops | – | R4 |
+| $p$ | Plies per step of a drop rule | – | R4 |
+| $c$ | Ramped edges of a host, 1 or 2 | – | R4 |
+| $\sigma_k$ | Step of row $k$ in the stagger, counted from the widest face | – | (R4.4) |
+| $t_\mathrm{st}$ | Thickness of one step | m | (R4.5) |
+| $s_0, s_W, s$ | Nominal stagger, the most the host allows, and the stagger | m | (R4.6)–(R4.8) |
+| $W$ | Width of the host, from the kernel | m | R4 |
+| $w_\mathrm{min}$ | Width the narrowest ply keeps | m | R4 |
+| $\delta_k$ | Distance row $k$ stops in from each ramped edge | m | (R4.9) |
+| $R_\mathrm{eff}$ | Slope the stagger reaches, $s / t_\mathrm{st}$ | – | R4 |
 
 ## Abbreviations
 
