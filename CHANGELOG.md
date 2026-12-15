@@ -13,7 +13,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
-- The consumer and drop-key tests and U3 take a cut's layers from the kernel's section jet (`blade.probe(field, s).layer_assignment(extents)`) instead of `cut_layer_assignment`, which the kernel deprecated in 0.9.13 and removes in 0.9.14. The kernel pin and floor move to v0.9.12, the first release with the jet. No API change (#PLYPR).
+- The consumer and drop-key tests and U3 take a cut's layers from the kernel's section jet (`blade.probe(field, s).layer_assignment(extents)`) instead of `cut_layer_assignment`, which the kernel deprecated in 0.9.13 and removes in 0.9.14. The kernel pin and floor move to v0.9.12, the first release with the jet. No API change (#49).
 - CI installs the kernel at v0.9.11, which includes `blade.cut_layer_assignment` (v0.9.10) and is the release the orchestrator requires. The floor stays at 0.9.9. The test blades pass `trailing_edge="pinch"`, today's default, ahead of the kernel's change of default in 0.9.12, so no mesh or golden number moves (#43).
 
 ## [0.2.0] - 2026-12-11
