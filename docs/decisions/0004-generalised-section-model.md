@@ -1,6 +1,7 @@
 # 0004. How the ply book serves the generalised section model
 
-*Decided by the maintainer on 2026-12-12 (issue #40).*
+*Decided by the maintainer on 2026-12-12 (issue #40). Choice 4's exclusion of the ply count
+is superseded by [0005](0005-ply-book-sets-thickness.md).*
 
 **Decision.** The section model's generalised section takes its plies from the ply book
 through the hooks the tools already accept, under five choices:

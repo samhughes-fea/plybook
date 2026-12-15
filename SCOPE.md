@@ -18,10 +18,14 @@ geometry kernel names.
   first, on which face), ramp ratio, plies dropped per step, minimum ply width,
   balance and symmetry checks. The result is a set of named ply extents (span
   window, arc window, thickness, stack position) handed to the kernel to place.
-- Building a book from published layups: the material and fibre-orientation half
-  of a windIO `layers` table, handed in by the caller as data already loaded, and
-  parametric ply groups. The geometric half of the same table (arc anchors,
-  thickness) goes to the kernel, layer by layer, under the same names.
+- Layer thickness: every layer thickness the kernel places comes from here, as whole
+  plies of a book ply and the span window of each
+  ([decision 0005](docs/decisions/0005-ply-book-sets-thickness.md)). The kernel places
+  the bands and sums the plies; it does not decide a thickness.
+- Building a book from published layups: the material, fibre-orientation and thickness
+  of each layer of a windIO `layers` table, handed in by the caller as data already
+  loaded, with the thickness turned into whole plies; and parametric ply groups. The
+  arc anchors of the same table go to the kernel, layer by layer, under the same names.
 - Binding: the ordered layer keys and thicknesses the kernel reports per shell
   element (`ShellMesh.layers`, `layer_thicknesses`) or per section wall become a
   laminate-constitutive-model `Laminate`, with a check that the thicknesses agree.
