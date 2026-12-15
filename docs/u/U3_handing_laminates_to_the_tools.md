@@ -16,7 +16,7 @@ book plies) to each tool.
 | Tool | Call | What it does with the laminate |
 |---|---|---|
 | shell-fem | `BladeBuilder.from_shell_mesh(mesh, geo).build_layered(book.laminate, kinematics)` | one laminate per shell element, offset by the mesh eccentricity |
-| anisotropic-section-model | `ThinWalledSection.from_layered_cut(cut, cut_layer_assignment(cut, geo, extents), book.laminate)` | one laminate per wall segment; skins and caps keep their outer face on the outer mould line |
+| anisotropic-section-model | `ThinWalledSection.from_layered_cut(jet.cut, jet.layer_assignment(extents), book.laminate)`, with `jet = blade.probe(field, s)` the kernel's section jet | one laminate per wall segment; skins and caps keep their outer face on the outer mould line |
 | 1d-fem | `blade_beam_job(..., breaks=drop_stations(stacks, z0, z1))` | a beam node at every ply drop, so no element straddles a change of laminate |
 
 The mesh must carry the extents: `apply_layer_extents(shell_mesh(geo, h=..., sub_partitions=extents), geo, extents)`.
