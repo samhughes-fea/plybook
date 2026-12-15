@@ -5,5 +5,5 @@
 # not on PyPI yet, so it is pinned on GitHub at a release that meets the floor
 # pyproject.toml declares. suite.txt includes this file.
 # The kernel loads the system GEOS library (apt install libgeos-dev); Shapely brings it.
-implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.13
+implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.14
 shapely
