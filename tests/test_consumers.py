@@ -97,11 +97,12 @@ def test_the_section_model_takes_the_book_per_segment(geo, book, extents):
     asm = pytest.importorskip("anisotropic_section_model")
     if not hasattr(asm.ThinWalledSection, "from_layered_cut"):
         pytest.skip("needs anisotropic-section-model with from_layered_cut")
-    from implicit_geometry_kernel.blade import cut_layer_assignment
+    from implicit_geometry_kernel.blade import BladeField, probe
 
-    cut = geo.section_at(0.5)
-    a = cut_layer_assignment(cut, geo, extents)
+    jet = probe(BladeField(geo, refine=False), 0.5)  # straight axis: s = z
+    cut = jet.cut
+    a = jet.layer_assignment(extents)
     assert a.covered.any()
     section = asm.ThinWalledSection.from_layered_cut(cut, a, _wall_keys(book))
-    bare = asm.ThinWalledSection.from_layered_cut(cut, cut_layer_assignment(cut, geo, []), _wall_keys(book))
+    bare = asm.ThinWalledSection.from_layered_cut(cut, jet.layer_assignment([]), _wall_keys(book))
     assert section.EA != pytest.approx(bare.EA, rel=1e-3)

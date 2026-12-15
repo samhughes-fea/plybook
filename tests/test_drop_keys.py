@@ -12,7 +12,7 @@ import pytest
 from laminate_constitutive_model import create_default_library
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade import cut_layer_assignment
+from implicit_geometry_kernel.blade import BladeField, probe
 from implicit_geometry_kernel.mesh import apply_layer_extents, shell_mesh
 from implicit_geometry_kernel.structure import drop_stations as kernel_drop_stations
 from plybook import DropRule, PlyBook, PlyDefinition, PlyGroup, PlyStack, drop_stations
@@ -27,6 +27,11 @@ def geo():
                 Station(3.0, 0.7, Airfoil.naca4("2418"), pitch_axis=0.3)]
     return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.02, shear_web_thickness=0.004,
                          pitch_axis=0.3, trailing_edge="pinch")
+
+
+@pytest.fixture(scope="module")
+def field(geo):
+    return BladeField(geo, refine=False)
 
 
 @pytest.fixture(scope="module")
@@ -51,19 +56,19 @@ def _ends(stack, book):
     return stops, starts
 
 
-def _cut_keys(geo, extents, z):
+def _cut_keys(field, extents, z):
     # The kernel resolves Inset ends before it drops the extents that miss the cut, and
     # raises on an Inset extent whose span window misses it (implicit-geometry-kernel
     # #288), so those are left out here. Extents without insets all go to the kernel, so
     # the unstaggered case checks the kernel's own filtering.
     here = [e for e in extents
             if not e.has_insets or e.z_range is None or e.z_range[0] - 1e-12 <= z <= e.z_range[1] + 1e-12]
-    a = cut_layer_assignment(geo.section_at(z), geo, here)
+    a = probe(field, z).layer_assignment(here)  # straight axis: s = z
     return {k for keys in a.layers for k in keys}
 
 
 @pytest.mark.parametrize("rule", [None, DropRule(ramp_ratio=20.0)], ids=["no-rule", "staggered"])
-def test_every_drop_key_reaches_the_kernel_reports_at_its_station(geo, book, stack, rule):
+def test_every_drop_key_reaches_the_kernel_reports_at_its_station(geo, field, book, stack, rule):
     extents = stack.extents(book, (HOST,), rule=rule, geo=geo if rule else None)
     names = {e.layer for e in extents}
     stops, starts = _ends(stack, book)
@@ -75,11 +80,11 @@ def test_every_drop_key_reaches_the_kernel_reports_at_its_station(geo, book, sta
     # Section cuts either side of each station.
     for z, key in stops:
         assert key in names
-        assert key in _cut_keys(geo, extents, z - GAP), f"{key} missing on the root side of its drop at {z:g}"
-        assert key not in _cut_keys(geo, extents, z + GAP), f"{key} still present past its drop at {z:g}"
+        assert key in _cut_keys(field, extents, z - GAP), f"{key} missing on the root side of its drop at {z:g}"
+        assert key not in _cut_keys(field, extents, z + GAP), f"{key} still present past its drop at {z:g}"
     for z, key in starts:
-        assert key not in _cut_keys(geo, extents, z - GAP), f"{key} present before its start at {z:g}"
-        assert key in _cut_keys(geo, extents, z + GAP), f"{key} missing after its start at {z:g}"
+        assert key not in _cut_keys(field, extents, z - GAP), f"{key} present before its start at {z:g}"
+        assert key in _cut_keys(field, extents, z + GAP), f"{key} missing after its start at {z:g}"
 
     # The shell mesh: a station at every drop, and each element owns its stack from its bay root.
     mesh = apply_layer_extents(shell_mesh(geo, h=0.3, sub_partitions=extents), geo, extents)
