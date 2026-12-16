@@ -87,6 +87,20 @@
   },
   "signature": "(z: 'float', host: 'str', steps: 'float', width: 'float', nominal_ratio: 'float', effective_ratio: 'float') -> None"
  },
+ "plybook.WholePlies": {
+  "kind": "class",
+  "members": {
+   "row": "(self, layer: 'str') -> 'WholePlyRow'"
+  },
+  "signature": "(extents: 'tuple[Any, ...]', report: 'tuple[WholePlyRow, ...]') -> None"
+ },
+ "plybook.WholePlyRow": {
+  "kind": "class",
+  "members": {
+   "continuous": ""
+  },
+  "signature": "(layer: 'str', ply_thickness: 'float | None', max_plies: 'int', max_difference: 'float', thickness_ratio: 'float', vanishes: 'bool') -> None"
+ },
  "plybook.book_from_materials": {
   "kind": "function",
   "signature": "(cards: 'Mapping[str, MaterialCard]', angles: 'Mapping[str, float | AngleLaw] | None' = None, **common: 'object') -> 'PlyBook'"
@@ -122,5 +136,9 @@
  "plybook.stagger_report": {
   "kind": "function",
   "signature": "(stagger: 'Stagger', host: 'str', zs: 'Sequence[float]', width: 'Callable[[float], float]') -> 'list[StaggerRow]'"
+ },
+ "plybook.whole_ply_extents": {
+  "kind": "function",
+  "signature": "(extents: 'Sequence[Any]', book: 'PlyBook', *, rule: 'DropRule | None' = None, geo: 'Any' = None, zs: 'Sequence[float] | None' = None) -> 'WholePlies'"
  }
 }

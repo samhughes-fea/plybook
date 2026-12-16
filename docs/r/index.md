@@ -22,6 +22,7 @@ kernel's.
 | [R2](R2_ply_count_and_mass.md) | Ply count and areal mass | `PlyBook.ply_count`, `PlyBook.mass_per_area` | [V2](../v/V2_ply_count_and_mass.md) |
 | [R3](R3_windio_book.md) | A ply book from a windIO table | `material_card`, `book_from_windio` | [V3](../v/V3_windio_book.md) |
 | [R4](R4_ply_groups_and_drop_rules.md) | Ply groups, drop schedules and the stagger | `PlyGroup`, `PlyStack`, `drop_stations`, `DropRule`, `Stagger`, `stagger_report`, `span_drop_report` | [V4](../v/V4_ply_groups_and_drop_rules.md) |
+| [R5](R5_whole_plies.md) | windIO layer thickness as whole plies | `whole_ply_extents`, `WholePlies`, `WholePlyRow` | [V5](../v/V5_whole_plies.md) |
 
 ```{toctree}
 :maxdepth: 1
@@ -32,4 +33,5 @@ R1_binding
 R2_ply_count_and_mass
 R3_windio_book
 R4_ply_groups_and_drop_rules
+R5_whole_plies
 ```
