@@ -3,7 +3,7 @@
 A windIO 2.x blade lists its ``materials`` and, under the blade's structure, its
 ``layers``: each layer names a material, a thickness along the span and a fibre
 orientation. The geometric half of a layer (its arc anchors and thickness) is
-placed by the geometry kernel (``blade.windio_layer_extents``), which keys each
+placed by the geometry kernel (``blade.layer_extents_from_windio``), which keys each
 extent by the layer's name. This module reads the other half into a
 :class:`~plybook.PlyBook` under the same names, so the kernel's layer keys bind
 to it directly.

@@ -8,7 +8,7 @@ positions, continuous and vanishing layers, and the kernel placing the result.
 
 ## Method
 
-Kernel layer extents in the shape `blade.windio_layer_extents` returns, with a table-law
+Kernel layer extents in the shape `blade.layer_extents_from_windio` returns, with a table-law
 thickness, are counted against hand-worked answers. The whole-ply extents are then
 placed on a two-station NACA 24xx kernel blade, without and with a drop rule, and the
 kernel's drop stations and shell mesh layers are read back.

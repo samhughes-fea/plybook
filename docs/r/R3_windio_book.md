@@ -5,7 +5,7 @@
 A windIO 2.x blade lists its `materials` and, under the blade's structure, its
 `layers`. Each layer names a material, a thickness along the span and a fibre
 orientation. The geometry kernel places the geometric half of each layer and keys it
-by the layer's name (`blade.windio_layer_extents`). Build the other half, the ply
+by the layer's name (`blade.layer_extents_from_windio`). Build the other half, the ply
 book, under the same names, so the kernel's layer keys bind to it with
 [R1](R1_binding.md).
 
