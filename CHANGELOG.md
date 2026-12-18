@@ -19,6 +19,7 @@ All notable changes to this project are listed here. The format follows
 
 - Docs: the scope page's links to the decision records resolve inside the site (`:relative-docs:` on the include of `SCOPE.md`); myst-parser 5.2.1 reports them as broken links otherwise (#57).
 - Docstrings and the R3, R5 and V5 pages name the kernel's windIO layer reader `blade.layer_extents_from_windio`, its name from kernel 0.9.15 (`blade.windio_layer_extents` goes in 0.9.16) (#59).
+- Geometry kernel pin moved to v0.9.16, which carries the fibre rule types (kernel decision 0051). The tests of `PlyDefinition(fibre=)` now run in CI; they skipped on v0.9.15 (#PRNUM).
 - Geometry kernel pin moved to v0.9.15, which makes `trailing_edge="medial"` the default of `BladeGeometry` and deprecates the renamed and internal names of its API freeze (gone in 0.9.16). Every `BladeGeometry(...)` here already names its trailing edge. (#57).
 - Geometry kernel pin moved to v0.9.14, which removes `section_normal_at` and `cut_layer_assignment` (nothing here calls them) (#53).
 - The geometry kernel is pinned at its v0.9.13 release (`requirements/geometry.txt`; was v0.9.12). 0.9.13 adds the section jet's regions and wall-gauge rates and deprecates `section_normal_at` and `cut_layer_assignment` (removed in 0.9.14), which this package does not call. The floor is unchanged (#51).

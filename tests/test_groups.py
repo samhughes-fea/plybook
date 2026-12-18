@@ -110,7 +110,7 @@ def test_the_kernel_meshes_a_station_at_every_drop_and_the_book_reads_its_layers
 def _fibre_rules():
     structure = pytest.importorskip("implicit_geometry_kernel.structure", reason="needs the kernel's layer extents")
     if not hasattr(structure, "AlongDirection"):
-        pytest.skip("needs the kernel's fibre rules (kernel decision 0051, after v0.9.15)")
+        pytest.skip("needs the kernel's fibre rules (kernel decision 0051, v0.9.16)")
     return structure
 
 
