@@ -17,7 +17,7 @@
  "plybook.PlyBook": {
   "kind": "class",
   "members": {
-   "laminate": "(self, keys: 'Sequence[str]', thicknesses: 'Sequence[float]', z: 'float' = 0.0, *, structural_only: 'bool' = False, name: 'str' = '', offset: 'float' = 0.0) -> 'Laminate'",
+   "laminate": "(self, keys: 'Sequence[str]', thicknesses: 'Sequence[float]', z: 'float' = 0.0, *, structural_only: 'bool' = False, name: 'str' = '', offset: 'float' = 0.0, angles: 'Sequence[float] | None' = None) -> 'Laminate'",
    "mass_per_area": "(self, keys: 'Sequence[str]', thicknesses: 'Sequence[float]') -> 'float'",
    "ply_count": "(self, key: 'str', thickness: 'float', rtol: 'float' = 0.05) -> 'int'"
   },
