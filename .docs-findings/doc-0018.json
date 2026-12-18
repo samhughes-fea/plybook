@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0018",
+  "module": "src/plybook",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/plybook)",
+      "result": {
+        "cohesion": 0.09,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/drops.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/groups.py",
+            "jaccard": 0.4
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/whole_plies.py",
+            "jaccard": 0.16666666666666666
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/drops.py",
+            "b": "src/plybook/groups.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/plybook/drops.py",
+            "b": "src/plybook/report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/drops.py",
+            "b": "src/plybook/whole_plies.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/drops.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/groups.py",
+            "b": "src/plybook/report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/groups.py",
+            "b": "src/plybook/whole_plies.py",
+            "jaccard": 0.2
+          },
+          {
+            "a": "src/plybook/groups.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/report.py",
+            "b": "src/plybook/whole_plies.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/report.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/whole_plies.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0.25
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/plybook, max_tokens=8000)",
+    "bundle_hash": "sha256:9574e83610881334b7eccf2ed92dcd2e2a5f8e547c7f125b93b52d8c50d6e3ee",
+    "tokens": 4678
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}
