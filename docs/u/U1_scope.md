@@ -2,4 +2,5 @@
 
 ```{include} ../../SCOPE.md
 :start-after: "# Scope"
+:relative-docs: docs/
 ```
