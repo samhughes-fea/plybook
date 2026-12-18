@@ -128,3 +128,17 @@ def test_the_kernel_places_the_plies_and_meshes_a_station_at_every_drop(geo, boo
             assert all(math.isclose(t, TP, rel_tol=1e-12) for t in uc)
             assert len(uc) == len({k for k in keys if k.startswith("uc#")})
     assert seen > 0
+
+
+def test_whole_plies_and_continuous_layers_carry_their_plys_fibre_rule():
+    from implicit_geometry_kernel import structure
+
+    if not hasattr(structure, "AlongDirection"):
+        pytest.skip("needs the kernel's fibre rules (kernel decision 0051, after v0.9.15)")
+    lib = create_default_library()
+    rule = structure.AlongDirection((0.0, 0.0, 1.0), 0.1)
+    book = PlyBook([PlyDefinition("uc", lib.get("T300/5208"), 0.0, ply_thickness=TP, fibre=rule),
+                    PlyDefinition("foam", lib.get("E-glass/epoxy"), 0.0, fibre=rule)])
+    foam = LayerExtent("foam@" + HOST, HOST, (0.1, 0.9), 0.01, (0.0, 2.6), position=1.0, layer="foam")
+    out = whole_ply_extents([_cap(), foam], book)
+    assert out.extents and all(e.fibre is rule for e in out.extents)

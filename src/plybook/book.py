@@ -18,6 +18,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from laminate_constitutive_model import Laminate, MaterialCard, Ply
 
@@ -44,6 +45,14 @@ class PlyDefinition:
     ply_thickness:
         Nominal cured thickness of one ply in metres, or ``None``; used to
         count plies in a layer (:meth:`PlyBook.ply_count`).
+    fibre:
+        A fibre rule of the geometry kernel (``structure.AlongDirection`` or
+        ``structure.GeodesicFrom``, kernel decision 0051), or ``None``. The
+        book does not evaluate it (decision 0004, choice 1): the ply's extents
+        carry it to the kernel (:meth:`PlyStack.extents`,
+        :func:`whole_ply_extents`), the kernel reports the angle per element
+        and :meth:`PlyBook.laminate` binds it through ``angles=``. ``angle``
+        stays the ply's angle wherever the kernel reports none.
     """
 
     name: str
@@ -51,6 +60,7 @@ class PlyDefinition:
     angle: float | AngleLaw = 0.0
     structural: bool = True
     ply_thickness: float | None = None
+    fibre: Any = None
 
     def __post_init__(self) -> None:
         if not self.name:
@@ -59,6 +69,9 @@ class PlyDefinition:
             raise TypeError(f"ply {self.name!r}: material must be a MaterialCard")
         if self.ply_thickness is not None and not (math.isfinite(self.ply_thickness) and self.ply_thickness > 0.0):
             raise ValueError(f"ply {self.name!r}: ply_thickness must be positive and finite")
+        if self.fibre is not None and not isinstance(getattr(self.fibre, "kind", None), str):
+            raise TypeError(f"ply {self.name!r}: fibre must be a kernel fibre rule (structure.AlongDirection "
+                            f"or structure.GeodesicFrom), got {type(self.fibre).__name__}")
 
     def angle_at(self, z: float) -> float:
         """Fibre angle in degrees at span ``z``."""
@@ -67,6 +80,10 @@ class PlyDefinition:
         if not math.isfinite(a):
             raise ValueError(f"ply {self.name!r}: angle is not finite at z={z:g}")
         return a
+
+    def _extent_options(self) -> dict[str, Any]:
+        """Keyword arguments this ply adds to its kernel ``LayerExtent``: ``fibre=`` when it has a rule."""
+        return {} if self.fibre is None else {"fibre": self.fibre}
 
 
 class PlyBook(Mapping[str, PlyDefinition]):

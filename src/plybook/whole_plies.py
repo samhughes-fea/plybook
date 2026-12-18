@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -196,7 +196,7 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         st = stats.setdefault(e.layer, {"t": d.ply_thickness, "k": 0, "diff": 0.0, "file": 0.0, "ply": 0.0,
                                         "vanish": False})
         if d.ply_thickness is None:
-            out.append(e)
+            out.append(e if d.fibre is None else replace(e, fibre=d.fibre))
             continue
         if e.z_range is None:
             raise ValueError(f"layer extent {e.name!r}: needs a span window to count its plies along")
@@ -226,7 +226,7 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
             out.append(LayerExtent(
                 f"{e.name}#{k}" + (f".{j}" if j else ""), e.host, t_range, tp, w,
                 position=e.position + 0.5 * (kmax - k) / kmax, layer=r.key,
-                mesh_lines=rule.mesh_lines if rule is not None else e.mesh_lines))
+                mesh_lines=rule.mesh_lines if rule is not None else e.mesh_lines, **d._extent_options()))
     report = tuple(
         WholePlyRow(layer, s["t"], s["k"], s["diff"], (s["ply"] / s["file"]) if s["t"] is not None and s["file"] > 0
                     else 1.0, s["vanish"])

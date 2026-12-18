@@ -180,7 +180,7 @@ class PlyStack:
         if rule is None:
             return tuple(
                 LayerExtent(f"{host}:{r.key}", host, t_range, r.thickness, r.z_range,
-                            position=float(position) + k, layer=r.key)
+                            position=float(position) + k, layer=r.key, **book[r.ply]._extent_options())
                 for host in hosts for k, r in enumerate(rows))
         stagger = Stagger(rows, rule)
         samples = self.samples(book, geo) if zs is None else tuple(float(z) for z in zs)
@@ -196,7 +196,8 @@ class PlyStack:
                 out.append(LayerExtent(f"{host}:{r.key}", host,
                                        staggered_t_range(stagger, k, t_range, inside, width),
                                        r.thickness, r.z_range, position=float(position) + k,
-                                       layer=r.key, mesh_lines=rule.mesh_lines))
+                                       layer=r.key, mesh_lines=rule.mesh_lines,
+                                       **book[r.ply]._extent_options()))
         return tuple(out)
 
     def samples(self, book: PlyBook, geo: Any = None) -> tuple[float, ...]:
