@@ -134,7 +134,7 @@ def test_whole_plies_and_continuous_layers_carry_their_plys_fibre_rule():
     from implicit_geometry_kernel import structure
 
     if not hasattr(structure, "AlongDirection"):
-        pytest.skip("needs the kernel's fibre rules (kernel decision 0051, after v0.9.15)")
+        pytest.skip("needs the kernel's fibre rules (kernel decision 0051, v0.9.16)")
     lib = create_default_library()
     rule = structure.AlongDirection((0.0, 0.0, 1.0), 0.1)
     book = PlyBook([PlyDefinition("uc", lib.get("T300/5208"), 0.0, ply_thickness=TP, fibre=rule),
