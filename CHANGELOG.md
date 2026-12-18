@@ -15,6 +15,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- Docs: the scope page's links to the decision records resolve inside the site (`:relative-docs:` on the include of `SCOPE.md`); myst-parser 5.2.1 reports them as broken links otherwise (#57).
+- Geometry kernel pin moved to v0.9.15, which makes `trailing_edge="medial"` the default of `BladeGeometry` and deprecates the renamed and internal names of its API freeze (gone in 0.9.16). Every `BladeGeometry(...)` here already names its trailing edge. (#57).
 - Geometry kernel pin moved to v0.9.14, which removes `section_normal_at` and `cut_layer_assignment` (nothing here calls them) (#53).
 - The geometry kernel is pinned at its v0.9.13 release (`requirements/geometry.txt`; was v0.9.12). 0.9.13 adds the section jet's regions and wall-gauge rates and deprecates `section_normal_at` and `cut_layer_assignment` (removed in 0.9.14), which this package does not call. The floor is unchanged (#51).
 - The consumer and drop-key tests and U3 take a cut's layers from the kernel's section jet (`blade.probe(field, s).layer_assignment(extents)`) instead of `cut_layer_assignment`, which the kernel deprecated in 0.9.13 and removes in 0.9.14. The kernel pin and floor move to v0.9.12, the first release with the jet. No API change (#49).
