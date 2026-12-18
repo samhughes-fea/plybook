@@ -3,7 +3,7 @@
 ## 1. Problem
 
 The geometry kernel places each layer of a windIO table as layer extents
-(`blade.windio_layer_extents`). Each extent has a band on a host, a span window, a stack
+(`blade.layer_extents_from_windio`). Each extent has a band on a host, a span window, a stack
 position, the layer's key and the file's thickness $T(z)$, a continuous law of span.
 [Decision 0005](../decisions/0005-ply-book-sets-thickness.md) says every thickness the
 kernel places comes from the ply book. Turn each extent into whole plies of its book

@@ -1,7 +1,7 @@
 """windIO layer thickness as whole plies (plan P11, decision 0005).
 
 The geometry kernel places each layer of a windIO table as layer extents
-(``blade.windio_layer_extents``): a band on a host, a span window, a stack position,
+(``blade.layer_extents_from_windio``): a band on a host, a span window, a stack position,
 the layer's key and the file's thickness, a continuous law of span. Decision 0005 says
 every thickness comes from the ply book. :func:`whole_ply_extents` turns each extent
 whose book ply has a ``ply_thickness`` into one extent per whole ply:
@@ -156,7 +156,7 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
     Parameters
     ----------
     extents:
-        The kernel's layer extents of a windIO table (``blade.windio_layer_extents``),
+        The kernel's layer extents of a windIO table (``blade.layer_extents_from_windio``),
         each keyed by its layer's name, which must name a ply of ``book``.
     book:
         The ply book, normally ``book_from_windio`` of the same table; a ply's
