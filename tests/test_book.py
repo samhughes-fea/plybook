@@ -118,3 +118,26 @@ def test_ply_count_tolerance_is_relative_to_the_count(book):
         book.ply_count("uc", 0.5 * tp)
     with pytest.raises(ValueError, match="no ply_thickness"):
         book.ply_count("twisted", 0.001)
+
+
+def test_the_kernels_angles_bind_where_a_rule_gave_one(book):
+    """Decision 0004 choice 1: the kernel's angle (rad) binds; NaN keeps the ply's own angle."""
+    nan = float("nan")
+    lam = book.laminate(("uc", "triax", "twisted"), (0.001, 0.00094, 0.001), 2.0,
+                        angles=(np.radians(12.5), nan, -0.2))
+    assert [p.angle for p in lam.plies] == pytest.approx([12.5, 45.0, np.degrees(-0.2)])
+    plain = book.laminate(("uc", "twisted"), (0.001, 0.001), 2.0, angles=(nan, nan))
+    assert [p.angle for p in plain.plies] == pytest.approx([0.0, 20.0])
+
+
+def test_kernel_angles_stay_aligned_when_mass_only_plies_go(book):
+    lam = book.laminate(("bond", "uc"), (0.0005, 0.001), angles=(0.3, 0.1), structural_only=True)
+    assert [p.name for p in lam.plies] == ["uc"]
+    assert lam.plies[0].angle == pytest.approx(np.degrees(0.1))
+
+
+def test_kernel_angles_must_match_the_keys(book):
+    with pytest.raises(ValueError, match="angles"):
+        book.laminate(("uc", "triax"), (0.001, 0.00094), angles=(0.1,))
+    with pytest.raises(ValueError, match="not finite"):
+        book.laminate(("uc",), (0.001,), angles=(float("inf"),))

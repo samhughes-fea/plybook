@@ -98,7 +98,8 @@ class PlyBook(Mapping[str, PlyDefinition]):
         return len(self._plies)
 
     def laminate(self, keys: Sequence[str], thicknesses: Sequence[float], z: float = 0.0, *,
-                 structural_only: bool = False, name: str = "", offset: float = 0.0) -> Laminate:
+                 structural_only: bool = False, name: str = "", offset: float = 0.0,
+                 angles: Sequence[float] | None = None) -> Laminate:
         """The laminate of one element or wall from the kernel's layer keys and thicknesses.
 
         ``keys`` and ``thicknesses`` (metres) are in the kernel's order, inside
@@ -106,25 +107,39 @@ class PlyBook(Mapping[str, PlyDefinition]):
         element's owning station). With ``structural_only`` the plies that only
         add mass are left out. ``offset`` is passed to the laminate.
 
+        ``angles`` are the fibre angles the geometry kernel reports for these
+        layers (``ShellMesh.layer_angles``, kernel decision 0051, decision 0004
+        choice 1): one per key, in radians about the element normal from E's
+        ``e1``, NaN where the layer has no fibre rule. A finite angle is bound as
+        it is, converted to degrees; a NaN keeps the ply's own angle at ``z``. With
+        ``angles`` left out every ply takes its own angle, as before. shell-fem's
+        ``build_layered`` passes them as this keyword.
+
         Raises
         ------
         KeyError
             A key the book does not define.
         ValueError
-            Keys and thicknesses of different lengths, a thickness that is not
-            positive and finite, or no plies left.
+            Keys and thicknesses (or angles) of different lengths, a thickness
+            that is not positive and finite, an infinite angle, or no plies left.
         """
         if len(keys) != len(thicknesses):
             raise ValueError(f"{len(keys)} layer keys but {len(thicknesses)} thicknesses")
+        given = [math.nan] * len(keys) if angles is None else [float(a) for a in angles]
+        if len(given) != len(keys):
+            raise ValueError(f"{len(keys)} layer keys but {len(given)} angles")
         plies = []
-        for key, t in zip(keys, thicknesses):
+        for key, t, rule_angle in zip(keys, thicknesses, given):
             d = self[key]
             t = float(t)
             if not (math.isfinite(t) and t > 0.0):
                 raise ValueError(f"layer {key!r}: thickness {t!r} is not positive and finite")
             if structural_only and not d.structural:
                 continue
-            plies.append(Ply(d.material, t, d.angle_at(z), name=key))
+            if math.isinf(rule_angle):
+                raise ValueError(f"layer {key!r}: the kernel's angle {rule_angle!r} is not finite")
+            angle = d.angle_at(z) if math.isnan(rule_angle) else math.degrees(rule_angle)
+            plies.append(Ply(d.material, t, angle, name=key))
         if not plies:
             raise ValueError("no plies in the laminate")
         return Laminate(plies, name=name, offset=offset)
