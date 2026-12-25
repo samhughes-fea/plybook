@@ -17,6 +17,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- CI: moves the shared test workflow to guidelines 2df95cc (decision G-0030, samhughes-fea/repository-guidelines#78), which carries the geometry kernel's CI speed-ups: one maths thread per pytest worker, better balanced workers, Python 3.11 before a merge and the other versions nightly, coverage on full runs only. (#68)
 - Docs: the scope page's links to the decision records resolve inside the site (`:relative-docs:` on the include of `SCOPE.md`); myst-parser 5.2.1 reports them as broken links otherwise (#57).
 - Docstrings and the R3, R5 and V5 pages name the kernel's windIO layer reader `blade.layer_extents_from_windio`, its name from kernel 0.9.15 (`blade.windio_layer_extents` goes in 0.9.16) (#59).
 - Geometry kernel pin moved to v0.9.17, whose shell mesh takes the laminate frame E from the blade's reference axis tangent (kernel decision 0044): on a prebent or swept blade the `e1` that ply angles are measured from follows the axis; a straight blade is unchanged (#66).
