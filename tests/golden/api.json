@@ -28,7 +28,7 @@
   "members": {
    "angle_at": "(self, z: 'float') -> 'float'"
   },
-  "signature": "(name: 'str', material: 'MaterialCard', angle: 'float | AngleLaw' = 0.0, structural: 'bool' = True, ply_thickness: 'float | None' = None) -> None"
+  "signature": "(name: 'str', material: 'MaterialCard', angle: 'float | AngleLaw' = 0.0, structural: 'bool' = True, ply_thickness: 'float | None' = None, fibre: 'Any' = None) -> None"
  },
  "plybook.PlyGroup": {
   "kind": "class",
@@ -139,6 +139,6 @@
  },
  "plybook.whole_ply_extents": {
   "kind": "function",
-  "signature": "(extents: 'Sequence[Any]', book: 'PlyBook', *, rule: 'DropRule | None' = None, geo: 'Any' = None, zs: 'Sequence[float] | None' = None) -> 'WholePlies'"
+  "signature": "(extents: 'Sequence[Any]', book: 'PlyBook', *, rule: 'DropRule | None' = None, geo: 'Any' = None, zs: 'Sequence[float] | None' = None, per_ply: 'bool' = True) -> 'WholePlies'"
  }
 }

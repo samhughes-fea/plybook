@@ -81,6 +81,13 @@ position above. Report one `WholePlyRow` per layer: $t_p$, $K$, the largest
 $|n t_p - T|$ on the refined grid, $r$, and whether the layer vanishes somewhere
 ($0 < T < t_p / 2$).
 
+With `per_ply=False` the layer keeps its own key and one extent per span run where
+$n(z) \ge 1$, whose thickness is the step law $n(z)\,t_p$. The law is a kernel `TableLaw`
+with two knots one floating-point step apart at each crossing, so it is never between two
+counts; at the crossing itself it gives the count before it. Only the ends of the runs are
+drop stations. The plies, and so the report, are the same: use it when a stack has more
+plies than the mesh or the solver's cards should carry one by one.
+
 ## 5. Limits
 
 - A ply's span window is decided by the count alone. Span spacing of the drops is
