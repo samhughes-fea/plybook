@@ -58,6 +58,10 @@ here in the same change.
 | $w_\mathrm{min}$ | Width the narrowest ply keeps | m | R4 |
 | $\delta_k$ | Distance row $k$ stops in from each ramped edge | m | (R4.9) |
 | $R_\mathrm{eff}$ | Slope the stagger reaches, $s / t_\mathrm{st}$ | – | R4 |
+| $x$ | A design variable of a ply group | m or deg | [R6](R6_design_variable_map.md) |
+| $T$ | Size of a ply group, $N_0$ times the thickness of one ply (in R5, a windIO layer's thickness) | m | R6 |
+| $\phi_{ik}$ | Share of element $i$'s width that layer $k$ covers, from the kernel | – | R6 |
+| $\tau_{ik}$ | Thickness of layer $k$ in element $i$, $\phi_{ik}\,t_k$ | m | R6 |
 
 ## Abbreviations
 

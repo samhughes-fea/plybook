@@ -2,7 +2,7 @@
 
 A :class:`PlyGroup` is ``n_start`` plies of one book ply laid from ``z_start``,
 dropped one at a time at evenly spaced span positions until ``n_end`` remain,
-which run to ``z_end``. Inside the group the inner plies drop first, so the
+which run to ``z_end``. The spacing fills the window unless ``drop_spacing`` sets it. Inside the group the inner plies drop first, so the
 outermost ply runs longest and each drop is on the inner face. A
 :class:`PlyStack` is groups in the kernel's order, inside first.
 
@@ -64,6 +64,10 @@ class PlyGroup:
         ``n_start - n_end`` drops are evenly spaced strictly inside the window.
     thickness:
         Thickness of one ply in metres; default the book's ``ply_thickness``.
+    drop_spacing:
+        Metres from ``z_start`` to the first drop and from each drop to the next.
+        Default ``(z_end - z_start) / (drops + 1)``, which fills the window. Every
+        drop must lie before ``z_end``.
     """
 
     ply: str
@@ -72,6 +76,7 @@ class PlyGroup:
     z_end: float
     n_end: int | None = None
     thickness: float | None = None
+    drop_spacing: float | None = None
 
     def __post_init__(self) -> None:
         if not self.ply:
@@ -85,16 +90,31 @@ class PlyGroup:
             raise ValueError(f"group {self.ply!r}: needs finite z_start < z_end")
         if self.thickness is not None and not (math.isfinite(self.thickness) and self.thickness > 0.0):
             raise ValueError(f"group {self.ply!r}: thickness must be positive and finite")
+        if self.drop_spacing is not None:
+            if not (math.isfinite(self.drop_spacing) and self.drop_spacing > 0.0):
+                raise ValueError(f"group {self.ply!r}: drop_spacing must be positive and finite")
+            if not self.drops:
+                raise ValueError(f"group {self.ply!r}: drop_spacing given but no ply drops (n_end = n_start)")
+            if self.z_start + self.drops * self.drop_spacing >= self.z_end:
+                raise ValueError(f"group {self.ply!r}: {self.drops} drops {self.drop_spacing:g} m apart from "
+                                 f"{self.z_start:g} m do not fit before z_end = {self.z_end:g} m")
 
     @property
     def drops(self) -> int:
         """Number of plies dropped inside the window."""
         return self.n_start - (self.n_start if self.n_end is None else self.n_end)
 
+    @property
+    def spacing(self) -> float:
+        """Metres between drops: ``drop_spacing``, else the even spacing that fills the window."""
+        if self.drop_spacing is not None:
+            return float(self.drop_spacing)
+        return (self.z_end - self.z_start) / (self.drops + 1)
+
     def windows(self) -> tuple[tuple[float, float], ...]:
         """Span window of each ply, inside first: the inner plies end first."""
         n = self.drops
-        step = (self.z_end - self.z_start) / (n + 1)
+        step = self.spacing
         ends = [self.z_start + step * (k + 1) for k in range(n)]
         ends += [self.z_end] * (self.n_start - n)
         return tuple((float(self.z_start), float(e)) for e in sorted(ends))

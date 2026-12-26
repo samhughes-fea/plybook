@@ -4,6 +4,40 @@
    "kind": "type",
    "value": "collections.Callable[[float], float]"
   },
+  "plybook.DESIGN_KINDS": {
+   "kind": "constant",
+   "value": "('start', 'end', 'drop_spacing', 'angle', 'thickness')"
+  },
+  "plybook.DesignMap": {
+   "kind": "class",
+   "signature": "(stack: 'PlyStack', book: 'PlyBook', rule: 'DropRule | None' = None, geo: 'Any' = None) -> 'None'",
+   "members": {
+    "inset_rate": "(self, variable: 'DesignVariable', key: 'str', z: 'float', width: 'float | None' = None) -> 'float'",
+    "layer_rates": "(self, variable: 'DesignVariable', layers: 'Sequence[Sequence[str]]', layer_shares: 'Sequence[Sequence[float]]', z: 'float | Sequence[float]', *, hosts: 'Sequence[str] | None' = None, on: 'Sequence[str] | None' = None, angles: 'Sequence[Sequence[float]] | None' = None, laminate_ids: 'Sequence[int] | None' = None) -> 'tuple[LayupRate, ...]'",
+    "moved": "(self, variable: 'DesignVariable', value: 'float') -> 'DesignMap'",
+    "station_rates": "(self, variable: 'DesignVariable') -> 'tuple[StationRate, ...]'",
+    "value": "(self, variable: 'DesignVariable') -> 'float'",
+    "variables": "property -> tuple[DesignVariable, ...]"
+   },
+   "attributes": [
+    "book",
+    "geo",
+    "rows",
+    "rule",
+    "stack"
+   ]
+  },
+  "plybook.DesignVariable": {
+   "kind": "class",
+   "signature": "(group: 'int', kind: 'str') -> None",
+   "members": {
+    "label": "property -> str"
+   },
+   "attributes": [
+    "group",
+    "kind"
+   ]
+  },
   "plybook.DropRule": {
    "kind": "class",
    "signature": "(ramp_ratio: 'float' = 20.0, plies_per_step: 'int' = 1, edges: 'str' = 'both', widest: 'str' = 'outside', min_width: 'float' = 0.0, mesh_lines: 'str' = 'span') -> None",
@@ -22,6 +56,19 @@
   "plybook.KEY_SEPARATOR": {
    "kind": "constant",
    "value": "'#'"
+  },
+  "plybook.LayupRate": {
+   "kind": "class",
+   "signature": "(laminate_id: 'int', ply: 'int', kind: 'str', rate: 'float') -> None",
+   "members": {
+    "label": "property -> str"
+   },
+   "attributes": [
+    "kind",
+    "laminate_id",
+    "ply",
+    "rate"
+   ]
   },
   "plybook.PlyBook": {
    "kind": "class",
@@ -59,13 +106,15 @@
   },
   "plybook.PlyGroup": {
    "kind": "class",
-   "signature": "(ply: 'str', n_start: 'int', z_start: 'float', z_end: 'float', n_end: 'int | None' = None, thickness: 'float | None' = None) -> None",
+   "signature": "(ply: 'str', n_start: 'int', z_start: 'float', z_end: 'float', n_end: 'int | None' = None, thickness: 'float | None' = None, drop_spacing: 'float | None' = None) -> None",
    "members": {
     "drops": "property -> int",
     "ply_thickness": "(self, book: 'PlyBook') -> 'float'",
+    "spacing": "property -> float",
     "windows": "(self) -> 'tuple[tuple[float, float], ...]'"
    },
    "attributes": [
+    "drop_spacing",
     "n_end",
     "n_start",
     "ply",
@@ -115,6 +164,31 @@
     "volume"
    ]
   },
+  "plybook.RoundedGroup": {
+   "kind": "class",
+   "signature": "(group: 'int', ply: 'str', ply_thickness: 'float | None', n_start: 'int', n_end: 'int', max_difference: 'float', thickness_ratio: 'float', vanishes: 'bool') -> None",
+   "members": {
+    "continuous": "property -> bool"
+   },
+   "attributes": [
+    "group",
+    "max_difference",
+    "n_end",
+    "n_start",
+    "ply",
+    "ply_thickness",
+    "thickness_ratio",
+    "vanishes"
+   ]
+  },
+  "plybook.RoundedStack": {
+   "kind": "class",
+   "signature": "(stack: 'PlyStack', report: 'tuple[RoundedGroup, ...]') -> None",
+   "attributes": [
+    "report",
+    "stack"
+   ]
+  },
   "plybook.SpanDropRow": {
    "kind": "class",
    "signature": "(z: 'float', keys: 'tuple[str, ...]', spacing: 'float', required: 'float') -> None",
@@ -134,6 +208,7 @@
    "signature": "(rows: 'Sequence[Any]', rule: 'DropRule') -> 'None'",
    "members": {
     "inset": "(self, k: 'int', z: 'float', width: 'float | None' = None) -> 'float'",
+    "inset_rate": "(self, k: 'int', z: 'float', width: 'float | None' = None, *, thickness: 'ArrayLike', start: 'ArrayLike', end: 'ArrayLike') -> 'float'",
     "nominal": "(self, z: 'float') -> 'float'",
     "stagger": "(self, z: 'float', width: 'float | None' = None) -> 'float'",
     "step_thickness": "(self, z: 'float') -> 'float'",
@@ -157,6 +232,16 @@
     "nominal_ratio",
     "steps",
     "width",
+    "z"
+   ]
+  },
+  "plybook.StationRate": {
+   "kind": "class",
+   "signature": "(z: 'float', rate: 'float', started: 'tuple[str, ...]', stopped: 'tuple[str, ...]') -> None",
+   "attributes": [
+    "rate",
+    "started",
+    "stopped",
     "z"
    ]
   },
@@ -213,6 +298,10 @@
   "plybook.ply_table": {
    "kind": "function",
    "signature": "(book: 'PlyBook', layers: 'Sequence[Sequence[str]]', thicknesses: 'Sequence[Sequence[float]]', areas: 'Sequence[float] | None' = None) -> 'list[PlyTableRow]'"
+  },
+  "plybook.round_to_whole_plies": {
+   "kind": "function",
+   "signature": "(stack: 'PlyStack', book: 'PlyBook') -> 'RoundedStack'"
   },
   "plybook.span_drop_report": {
    "kind": "function",

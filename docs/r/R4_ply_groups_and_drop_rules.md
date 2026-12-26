@@ -15,7 +15,8 @@ blade is the kernel's ([decision 0001](../decisions/0001-ply-book-not-band-shape
 
 1. A group holds $N_0$ plies at $z_\mathrm s$, and $N_1 \le N_0$ of them run on to
    $z_\mathrm e > z_\mathrm s$. Its $d = N_0 - N_1$ drops are evenly spaced strictly
-   inside the window.
+   inside the window, at the spacing that fills it (R4.1) or at one the group sets
+   (`drop_spacing`), with $z_\mathrm s + d\,\Delta < z_\mathrm e$.
 2. Inside a group the inner plies drop first: the outermost ply runs longest and every
    drop is on the inner face.
 3. A stack is a sequence of groups in the kernel's order, inside first. Its rows are
