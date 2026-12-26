@@ -142,3 +142,33 @@ def test_whole_plies_and_continuous_layers_carry_their_plys_fibre_rule():
     foam = LayerExtent("foam@" + HOST, HOST, (0.1, 0.9), 0.01, (0.0, 2.6), position=1.0, layer="foam")
     out = whole_ply_extents([_cap(), foam], book)
     assert out.extents and all(e.fibre is rule for e in out.extents)
+
+
+@pytest.mark.parametrize("thickness, z", [((0.0042, 0.0042, 0.0013), (0.0, 1.0, 2.6)),
+                                          ((0.002, 0.0001, 0.003), (0.0, 1.0, 2.0)),
+                                          ((0.002, 0.002), (0.0, 2.0))])
+def test_a_layer_as_one_stepped_extent_has_the_same_plies(book, thickness, z):
+    split = whole_ply_extents([_cap(thickness, z)], book)
+    whole = whole_ply_extents([_cap(thickness, z)], book, per_ply=False)
+    assert {e.layer for e in whole.extents} == {"uc"} and whole.report == split.report
+    assert not check_layer_extents(whole.extents)
+
+    def total(extents, at):
+        return sum(float(e.thickness_at(0.5, at)) for e in extents if e.z_range[0] <= at <= e.z_range[1])
+
+    for k in range(1, 200):
+        at = z[-1] * (k + 0.37) / 201
+        assert total(whole.extents, at) == pytest.approx(total(split.extents, at), abs=1e-12)
+    # only the ends of the layer are drop stations, and it is never there with no ply
+    ends = {round(v, 9) for e in split.extents if e.layer == "uc#1" for v in e.z_range}
+    assert {round(v, 9) for e in whole.extents for v in e.z_range} == ends
+
+
+def test_stepped_extents_reach_the_mesh_as_whole_plies_and_refuse_a_rule(geo, book):
+    extents = whole_ply_extents([_cap()], book, per_ply=False).extents
+    mesh = apply_layer_extents(shell_mesh(geo, h=0.2, method="partition", sub_partitions=extents), geo, extents)
+    counts = {round(t / TP, 9) for keys, ts in zip(mesh.layers, mesh.layer_thicknesses)
+              for key, t in zip(keys, ts) if key == "uc"}
+    assert counts == {1.0, 2.0, 3.0, 4.0}
+    with pytest.raises(ValueError, match="per_ply"):
+        whole_ply_extents([_cap()], book, rule=DropRule(20.0), per_ply=False)

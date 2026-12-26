@@ -16,6 +16,10 @@ whose book ply has a ``ply_thickness`` into one extent per whole ply:
   drop on the inner face, as in a :class:`~plybook.PlyGroup`;
 * with a :class:`~plybook.DropRule`, the plies are also staggered across the wall.
 
+With ``per_ply=False`` the same plies are handed over layer by layer: each layer keeps its
+own key and its thickness is the step law ``n(z) t_ply``. A stack of many thin plies then
+gives an element one key per layer, and only the layer's own ends are drop stations.
+
 A layer whose book ply has no ``ply_thickness`` (a core, a bond line) keeps the file's
 continuous thickness. :attr:`WholePlies.report` lists, layer by layer, how far the whole
 plies are from the file's thickness, and which layers were kept continuous. Derivation:
@@ -149,9 +153,39 @@ def _ply_windows(z: np.ndarray, c: np.ndarray) -> tuple[int, dict[int, list[tupl
     return kmax, windows, grid, cg
 
 
+def _stepped(e: Any, tp: float, grid: np.ndarray, z: np.ndarray, c: np.ndarray, fibre: dict[str, Any]) -> list[Any]:
+    """``e`` with the thickness ``n(z) t_ply``: one extent per span run that has a ply.
+
+    A step is two knots of a table law one floating-point step apart, so the count on
+    either side of a drop is exact; at the drop itself it is the count before it.
+    """
+    from implicit_geometry_kernel.structure import TableLaw
+
+    n = np.floor(np.interp(0.5 * (grid[1:] + grid[:-1]), z, c) + 0.5)
+    runs: list[tuple[list[float], list[float]]] = []
+    for a, b, count in zip(grid[:-1], grid[1:], n):
+        if count < 1:
+            continue
+        if runs and runs[-1][0][-1] == a:
+            knots, values = runs[-1]
+            if values[-1] == count * tp:  # no drop here: move the end on
+                knots[-1] = float(b)
+                continue
+            start = float(np.nextafter(a, np.inf))
+            if start >= b:
+                continue
+            knots += [start, float(b)]
+            values += [count * tp] * 2
+        else:
+            runs.append(([float(a), float(b)], [count * tp] * 2))
+    return [replace(e, name=e.name + (f".{j}" if j else ""), thickness=TableLaw(knots, values),
+                    z_range=(knots[0], knots[-1]), **fibre)
+            for j, (knots, values) in enumerate(runs)]
+
+
 def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule | None = None, geo: Any = None,
-                      zs: Sequence[float] | None = None) -> WholePlies:
-    """One kernel layer extent per whole ply of each windIO layer extent (plan P11, decision 0005).
+                      zs: Sequence[float] | None = None, per_ply: bool = True) -> WholePlies:
+    """The whole plies of each windIO layer extent, as kernel layer extents (plan P11, decision 0005).
 
     Parameters
     ----------
@@ -171,6 +205,10 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
     zs:
         Span samples for a thickness law that has no knots of its own; default an
         even grid of :data:`DEFAULT_SAMPLES` per extent.
+    per_ply:
+        ``True`` (default): one extent per ply. ``False``: one extent per layer (and per
+        span run, where the layer stops and starts again) under the layer's own key, its
+        thickness the step law ``n(z) t_ply``. The plies and the report are the same.
 
     Returns
     -------
@@ -185,10 +223,13 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
     KeyError
         A layer key the book does not define.
     ValueError
-        An extent with no span window, or a thickness that varies across its band.
+        An extent with no span window, a thickness that varies across its band, or a
+        ``rule`` with ``per_ply=False`` (a stagger gives each ply its own band).
     """
     from implicit_geometry_kernel.structure import LayerExtent
 
+    if rule is not None and not per_ply:
+        raise ValueError("a drop rule staggers the plies of a layer: it needs per_ply=True")
     out: list[Any] = []
     stats: dict[str, dict[str, Any]] = {}
     for e in extents:
@@ -209,6 +250,9 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         st["file"] += float(np.sum(0.5 * (t[1:] + t[:-1]) * np.diff(z)))
         st["ply"] += tp * sum(b - a for runs in windows.values() for a, b in runs)
         st["vanish"] = st["vanish"] or bool(np.any((cg > 0.0) & (cg < 0.5)))
+        if not per_ply:
+            out.extend(_stepped(e, tp, grid, z, t / tp, d._extent_options()))
+            continue
         # Inside first: the plies that drop first (highest k) are innermost.
         plies = [(k, j, w) for k in range(kmax, 0, -1) for j, w in enumerate(windows[k])]
         rows = [PlyRow(layer_key(e.layer, k), e.layer, tp, w) for k, _, w in plies]
