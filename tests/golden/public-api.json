@@ -1,0 +1,231 @@
+{
+ "public": {
+  "plybook.AngleLaw": {
+   "kind": "type",
+   "value": "collections.Callable[[float], float]"
+  },
+  "plybook.DropRule": {
+   "kind": "class",
+   "signature": "(ramp_ratio: 'float' = 20.0, plies_per_step: 'int' = 1, edges: 'str' = 'both', widest: 'str' = 'outside', min_width: 'float' = 0.0, mesh_lines: 'str' = 'span') -> None",
+   "members": {
+    "sides": "property -> int"
+   },
+   "attributes": [
+    "edges",
+    "mesh_lines",
+    "min_width",
+    "plies_per_step",
+    "ramp_ratio",
+    "widest"
+   ]
+  },
+  "plybook.KEY_SEPARATOR": {
+   "kind": "constant",
+   "value": "'#'"
+  },
+  "plybook.PlyBook": {
+   "kind": "class",
+   "bases": [
+    "collections.Mapping",
+    "collections.Collection",
+    "collections.Sized",
+    "collections.Iterable",
+    "collections.Container"
+   ],
+   "signature": "(plies: 'Iterable[PlyDefinition]', name: 'str' = '') -> 'None'",
+   "members": {
+    "laminate": "(self, keys: 'Sequence[str]', thicknesses: 'Sequence[float]', z: 'float' = 0.0, *, structural_only: 'bool' = False, name: 'str' = '', offset: 'float' = 0.0, angles: 'Sequence[float] | None' = None) -> 'Laminate'",
+    "mass_per_area": "(self, keys: 'Sequence[str]', thicknesses: 'Sequence[float]') -> 'float'",
+    "ply_count": "(self, key: 'str', thickness: 'float', rtol: 'float' = 0.05) -> 'int'"
+   },
+   "attributes": [
+    "name"
+   ]
+  },
+  "plybook.PlyDefinition": {
+   "kind": "class",
+   "signature": "(name: 'str', material: 'MaterialCard', angle: 'float | AngleLaw' = 0.0, structural: 'bool' = True, ply_thickness: 'float | None' = None, fibre: 'Any' = None) -> None",
+   "members": {
+    "angle_at": "(self, z: 'float') -> 'float'"
+   },
+   "attributes": [
+    "angle",
+    "fibre",
+    "material",
+    "name",
+    "ply_thickness",
+    "structural"
+   ]
+  },
+  "plybook.PlyGroup": {
+   "kind": "class",
+   "signature": "(ply: 'str', n_start: 'int', z_start: 'float', z_end: 'float', n_end: 'int | None' = None, thickness: 'float | None' = None) -> None",
+   "members": {
+    "drops": "property -> int",
+    "ply_thickness": "(self, book: 'PlyBook') -> 'float'",
+    "windows": "(self) -> 'tuple[tuple[float, float], ...]'"
+   },
+   "attributes": [
+    "n_end",
+    "n_start",
+    "ply",
+    "thickness",
+    "z_end",
+    "z_start"
+   ]
+  },
+  "plybook.PlyRow": {
+   "kind": "class",
+   "signature": "(key: 'str', ply: 'str', thickness: 'float', z_range: 'tuple[float, float]') -> None",
+   "attributes": [
+    "key",
+    "ply",
+    "thickness",
+    "z_range"
+   ]
+  },
+  "plybook.PlyStack": {
+   "kind": "class",
+   "signature": "(groups: 'Iterable[PlyGroup]', name: 'str' = '') -> 'None'",
+   "members": {
+    "drop_stations": "(self, z_min: 'float' = -inf, z_max: 'float' = inf) -> 'tuple[float, ...]'",
+    "extents": "(self, book: 'PlyBook', hosts: 'Sequence[str]', t_range: 'tuple[Any, Any]' = (0.0, 1.0), position: 'float' = 0.0, rule: 'DropRule | None' = None, geo: 'Any' = None, zs: 'Sequence[float] | None' = None) -> 'tuple[Any, ...]'",
+    "keys_at": "(self, book: 'PlyBook', z: 'float') -> 'tuple[tuple[str, ...], tuple[float, ...]]'",
+    "rows": "(self, book: 'PlyBook') -> 'tuple[PlyRow, ...]'",
+    "samples": "(self, book: 'PlyBook', geo: 'Any' = None) -> 'tuple[float, ...]'"
+   },
+   "attributes": [
+    "groups",
+    "name"
+   ]
+  },
+  "plybook.PlyTableRow": {
+   "kind": "class",
+   "signature": "(key: 'str', ply: 'str', material: 'str', structural: 'bool', elements: 'int', min_thickness: 'float', max_thickness: 'float', area: 'float', volume: 'float', mass: 'float') -> None",
+   "attributes": [
+    "area",
+    "elements",
+    "key",
+    "mass",
+    "material",
+    "max_thickness",
+    "min_thickness",
+    "ply",
+    "structural",
+    "volume"
+   ]
+  },
+  "plybook.SpanDropRow": {
+   "kind": "class",
+   "signature": "(z: 'float', keys: 'tuple[str, ...]', spacing: 'float', required: 'float') -> None",
+   "attributes": [
+    "keys",
+    "required",
+    "spacing",
+    "z"
+   ]
+  },
+  "plybook.SpanMap": {
+   "kind": "type",
+   "value": "collections.Callable[[float], float]"
+  },
+  "plybook.Stagger": {
+   "kind": "class",
+   "signature": "(rows: 'Sequence[Any]', rule: 'DropRule') -> 'None'",
+   "members": {
+    "inset": "(self, k: 'int', z: 'float', width: 'float | None' = None) -> 'float'",
+    "nominal": "(self, z: 'float') -> 'float'",
+    "stagger": "(self, z: 'float', width: 'float | None' = None) -> 'float'",
+    "step_thickness": "(self, z: 'float') -> 'float'",
+    "steps": "(self, z: 'Any') -> 'np.ndarray'"
+   },
+   "attributes": [
+    "rows",
+    "rule",
+    "step"
+   ]
+  },
+  "plybook.StaggerRow": {
+   "kind": "class",
+   "signature": "(z: 'float', host: 'str', steps: 'float', width: 'float', nominal_ratio: 'float', effective_ratio: 'float') -> None",
+   "members": {
+    "steeper": "property -> bool"
+   },
+   "attributes": [
+    "effective_ratio",
+    "host",
+    "nominal_ratio",
+    "steps",
+    "width",
+    "z"
+   ]
+  },
+  "plybook.WholePlies": {
+   "kind": "class",
+   "signature": "(extents: 'tuple[Any, ...]', report: 'tuple[WholePlyRow, ...]') -> None",
+   "members": {
+    "row": "(self, layer: 'str') -> 'WholePlyRow'"
+   },
+   "attributes": [
+    "extents",
+    "report"
+   ]
+  },
+  "plybook.WholePlyRow": {
+   "kind": "class",
+   "signature": "(layer: 'str', ply_thickness: 'float | None', max_plies: 'int', max_difference: 'float', thickness_ratio: 'float', vanishes: 'bool') -> None",
+   "members": {
+    "continuous": "property -> bool"
+   },
+   "attributes": [
+    "layer",
+    "max_difference",
+    "max_plies",
+    "ply_thickness",
+    "thickness_ratio",
+    "vanishes"
+   ]
+  },
+  "plybook.book_from_materials": {
+   "kind": "function",
+   "signature": "(cards: 'Mapping[str, MaterialCard]', angles: 'Mapping[str, float | AngleLaw] | None' = None, **common: 'object') -> 'PlyBook'"
+  },
+  "plybook.book_from_windio": {
+   "kind": "function",
+   "signature": "(materials: 'Sequence[Mapping[str, Any]]', layers: 'Sequence[Mapping[str, Any]]', *, s_of_z: 'SpanMap | None' = None, cards: 'Mapping[str, MaterialCard] | None' = None, non_structural: 'Collection[str]' = (), name: 'str' = '') -> 'PlyBook'"
+  },
+  "plybook.drop_stations": {
+   "kind": "function",
+   "signature": "(stacks: 'Iterable[PlyStack]', z_min: 'float' = -inf, z_max: 'float' = inf) -> 'tuple[float, ...]'"
+  },
+  "plybook.layer_key": {
+   "kind": "function",
+   "signature": "(ply: 'str', number: 'int') -> 'str'"
+  },
+  "plybook.material_card": {
+   "kind": "function",
+   "signature": "(entry: 'Mapping[str, Any]') -> 'MaterialCard'"
+  },
+  "plybook.ply_name": {
+   "kind": "function",
+   "signature": "(key: 'str') -> 'str'"
+  },
+  "plybook.ply_table": {
+   "kind": "function",
+   "signature": "(book: 'PlyBook', layers: 'Sequence[Sequence[str]]', thicknesses: 'Sequence[Sequence[float]]', areas: 'Sequence[float] | None' = None) -> 'list[PlyTableRow]'"
+  },
+  "plybook.span_drop_report": {
+   "kind": "function",
+   "signature": "(rows: 'Sequence[Any]', rule: 'DropRule') -> 'list[SpanDropRow]'"
+  },
+  "plybook.stagger_report": {
+   "kind": "function",
+   "signature": "(stagger: 'Stagger', host: 'str', zs: 'Sequence[float]', width: 'Callable[[float], float]') -> 'list[StaggerRow]'"
+  },
+  "plybook.whole_ply_extents": {
+   "kind": "function",
+   "signature": "(extents: 'Sequence[Any]', book: 'PlyBook', *, rule: 'DropRule | None' = None, geo: 'Any' = None, zs: 'Sequence[float] | None' = None, per_ply: 'bool' = True) -> 'WholePlies'"
+  }
+ },
+ "inner": {}
+}
