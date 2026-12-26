@@ -31,6 +31,11 @@ geometry kernel names.
   laminate-constitutive-model `Laminate`, with a check that the thicknesses agree.
 - Laminate maps and callbacks in the shapes shell-fem, anisotropic-section-model
   and 1d-fem already accept.
+- The design-variable map: how each layer's thickness and angle, and each drop station,
+  change with a ply group's start, end, drop spacing, angle and size, and the rounding of
+  a design to whole plies
+  ([decision 0005](docs/decisions/0005-ply-book-sets-thickness.md)). The optimiser that
+  uses it is not here.
 - Ply book reports: ply table (area, mass, element count), drop locations and
   design-rule checks.
 

@@ -30,3 +30,28 @@ layer key with its book ply, material, the number of elements it lies in, its
 thinnest and thickest share, and, given each element's area, its area, volume and
 mass. Pass a mesh's `layers` and `layer_thicknesses`, or a cut's
 `CutLayerAssignment.layers` and `layer_thicknesses` with segment areas.
+
+## Design derivatives
+
+`DesignMap(stack, book)` links a tool's ply derivatives to the parameters design moves: a
+ply group's start, end, drop spacing, angle and size. For the section model at one cut:
+
+```python
+m = DesignMap(stack, book)
+a = jet.layer_assignment(stack.extents(book, hosts))
+section = ThinWalledSection.from_layered_cut(jet.cut, a, book.laminate)
+ids = [w.laminate_id for w in section.geometry.walls]
+for v in m.variables:
+    dK = sum(r.rate * section_derivative(section.analysis, LayupParameter(r.laminate_id, r.ply, r.kind)).stiffness
+             for r in m.layer_rates(v, a.layers, a.layer_shares, jet.cut.z, hosts=a.hosts, on=hosts, laminate_ids=ids))
+```
+
+A start, an end or a drop spacing changes no layer at a fixed cut. It moves drop stations:
+`m.station_rates(v)` gives each one's rate, and a span integral gains the rate times the jump
+of its integrand there. The section model's thickness derivative holds the laminate's offset;
+on skins and caps, whose stack keeps its outer face, the tool adds the offset's own part.
+A stack staggered by a `DropRule` works for the variables that move no edge across the wall;
+the others wait for the geometry kernel ([R6](../r/R6_design_variable_map.md), section 6).
+
+`round_to_whole_plies(stack, book)` turns the finished design into whole plies of the book and
+reports the difference group by group.
