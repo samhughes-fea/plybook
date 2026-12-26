@@ -14,7 +14,7 @@ from laminate_constitutive_model import create_default_library
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.mesh import apply_layer_extents, shell_mesh
-from plybook import PlyBook, PlyDefinition, PlyGroup, PlyStack, ply_table
+from plybook import DesignMap, DesignVariable, PlyBook, PlyDefinition, PlyGroup, PlyStack, ply_table
 
 HOST = "spar_cap_suction_surface"
 
@@ -106,3 +106,34 @@ def test_the_section_model_takes_the_book_per_segment(geo, book, extents):
     section = asm.ThinWalledSection.from_layered_cut(cut, a, _wall_keys(book))
     bare = asm.ThinWalledSection.from_layered_cut(cut, jet.layer_assignment([]), _wall_keys(book))
     assert section.EA != pytest.approx(bare.EA, rel=1e-3)
+
+
+@pytest.mark.parametrize("kind,step", [("thickness", 1e-5), ("angle", 1e-1)])
+def test_the_section_models_ply_derivatives_chain_onto_the_design_map(geo, book, kind, step):
+    """V6: on a web, whose stack stays centred, the chained derivative is that of the rebuilt section."""
+    asm = pytest.importorskip("anisotropic_section_model")
+    sensitivity = pytest.importorskip("anisotropic_section_model.thin_walled.layup_sensitivity")
+    from implicit_geometry_kernel.blade import BladeField, probe
+
+    jet = probe(BladeField(geo, refine=False), 0.7)  # straight axis: s = z
+    web = jet.cut.shell_graph().webs[0].name
+
+    def section(m):
+        a = jet.layer_assignment(m.stack.extents(m.book, (web,), (0.13, 0.88)))
+        return a, asm.ThinWalledSection.from_layered_cut(jet.cut, a, _wall_keys(m.book), wall_bending="restrained")
+
+    m, v = DesignMap(PlyStack([PlyGroup("uc", 4, 0.0, 2.4, n_end=1)]), book), DesignVariable(0, kind)
+    a, s = section(m)
+    ids = [w.laminate_id for w in s.geometry.walls]
+    chained = np.zeros((6, 6))
+    for r in m.layer_rates(v, a.layers, a.layer_shares, jet.cut.z, laminate_ids=ids):
+        param = sensitivity.LayupParameter(r.laminate_id, r.ply, r.kind)
+        assert param.label == r.label
+        chained += r.rate * np.asarray(sensitivity.section_derivative(s.analysis, param).stiffness)
+    up, down = (section(m.moved(v, m.value(v) + sign * step))[1] for sign in (1, -1))
+    diff = (_frame_b_stiffness(asm, up) - _frame_b_stiffness(asm, down)) / (2 * step)
+    assert np.abs(chained - diff).max() < 1e-3 * np.abs(diff).max()
+
+
+def _frame_b_stiffness(asm, section):
+    return np.asarray(asm.section_analysis.SectionAnalysis.from_thin_walled(section.analysis).stiffness)

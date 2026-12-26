@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 #: Ramped edges a :class:`DropRule` may name.
 EDGES = ("both", "start", "end")
@@ -184,6 +185,55 @@ class Stagger:
     def inset(self, k: int, z: float, width: float | None = None) -> float:
         """Metres from each ramped edge at which ply ``k`` (index in ``rows``) stops."""
         return self.step[k] * self.stagger(z, width)
+
+    def _steps_rate(self, z: float, start: np.ndarray, end: np.ndarray) -> float:
+        """Rate of :meth:`steps` at fixed ``z`` as the window ends move at ``start`` and ``end`` (R6.8)."""
+        z_ends = np.concatenate([self._start, self._end])
+        rates = np.concatenate([start, end])
+        knots, inverse = np.unique(z_ends, return_inverse=True)
+        i = int(np.searchsorted(self._n_z, z, side="right")) - 1  # z lies between midpoints i and i + 1
+        inside = 0 <= i < self._n_z.size - 1
+        used = range(max(i, 0), min(i + 3, knots.size))
+        moved = {q: rates[inverse == q] for q in used}
+        if any(np.ptp(r) > 1e-12 for r in moved.values()):
+            at = ", ".join(f"{knots[q]:g}" for q, r in moved.items() if np.ptp(r) > 1e-12)
+            raise ValueError(f"the stagger at z = {z:g} m has no derivative: plies that start or stop together at "
+                             f"{at} m would move apart, and a new span interval changes the tightened stagger at once")
+        if not inside:
+            return 0.0
+        a, b, c = (float(moved[q][0]) for q in used)
+        m0, m1 = self._n_z[i], self._n_z[i + 1]
+        dm0, dm1 = 0.5 * (a + b), 0.5 * (b + c)
+        slope = (self._n_val[i + 1] - self._n_val[i]) / (m1 - m0)
+        return float(-slope * (dm0 + (z - m0) * (dm1 - dm0) / (m1 - m0)))
+
+    def inset_rate(self, k: int, z: float, width: float | None = None, *, thickness: ArrayLike,
+                   start: ArrayLike, end: ArrayLike) -> float:
+        """Rate of :meth:`inset` at fixed ``z`` and ``width``, as the rows change at the given rates.
+
+        ``thickness``, ``start`` and ``end`` are the rates of every row's thickness
+        and span window ends, in the order of ``rows``. The rate is that of the
+        branch in force: the rule's ramp, or the stagger tightened to the host.
+
+        Raises
+        ------
+        ValueError
+            The stagger is tightened and plies that start or stop at one span
+            position near ``z`` move at different rates, where it has no derivative.
+        """
+        if self.step[k] == 0:
+            return 0.0
+        z = float(z)
+        s = self.nominal(z)
+        if width is None or self.stagger(z, width) >= s:
+            on = (self._start <= z) & (z <= self._end)
+            mean = float(np.asarray(thickness, float)[on].mean()) if on.any() else 0.0
+            return self.step[k] * self.rule.ramp_ratio * self.rule.plies_per_step * mean
+        room = float(width) - self.rule.min_width
+        if room <= 0.0:
+            return 0.0
+        dn = self._steps_rate(z, np.asarray(start, float), np.asarray(end, float))
+        return self.step[k] * -room * dn / (self.rule.sides * (float(self.steps(z)) + 1.0) ** 2)
 
 
 def _table(zs: Sequence[float], values: Sequence[float]) -> Any:

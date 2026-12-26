@@ -41,13 +41,14 @@ flowchart LR
 | `book` | `PlyDefinition`, `PlyBook`, `AngleLaw`, `book_from_materials`; the laminate of an element, ply counts, mass per area. | laminate-constitutive-model |
 | `groups` | `PlyGroup`, `PlyStack`, `PlyRow`, layer keys (`layer_key`, `ply_name`, `KEY_SEPARATOR`), `drop_stations`, extents for the kernel. | `book`, `drops`; the geometry kernel inside `PlyStack.extents` only |
 | `drops` | `DropRule`, `Stagger` (each ply's step and the stagger along the span), `stagger_report`, `span_drop_report`, `staggered_t_range`. | the geometry kernel inside `staggered_t_range` only |
+| `design` | `DesignVariable`, `DesignMap` (`LayupRate`, `StationRate`): the rate of each layer and drop station with respect to a ply group's start, end, drop spacing, angle and size; `round_to_whole_plies`. | `book`, `groups`, `drops`; the geometry kernel inside one method only |
 
 The package's `__init__.py` re-exports every public name (its `__all__`); import from
 `plybook`, not from a module.
 
 ## Layering rules
 
-- Inside the package, `groups` imports `book` and `drops`; `book` and `drops` import nothing of plybook.
+- Inside the package, `design` imports `book`, `groups` and `drops`; `groups` imports `book` and `drops`; `book` and `drops` import nothing of plybook.
 - Across the suite, plybook may import NumPy, the standard library,
   laminate-constitutive-model and the geometry kernel. It never imports shell-fem,
   anisotropic-section-model, 1d-fem, bem or rotor-dynamics: they take its laminates
@@ -67,4 +68,5 @@ The package's `__init__.py` re-exports every public name (its `__all__`); import
 | Element or wall laminates | `book.py`, `PlyBook.laminate` |
 | Drop schedules and layer keys | `groups.py`, `PlyGroup` and `PlyStack` |
 | What the kernel receives | `groups.py`, `PlyStack.extents` |
+| How a design variable moves layers and stations | `design.py`, `DesignMap` |
 | Stagger across the wall, ramp ratio, minimum width | `drops.py`, `DropRule` and `Stagger` |
