@@ -1,6 +1,10 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
-from laminate_constitutive_model import create_default_library
+from laminate_constitutive_model import (AnisotropicProperties3D, HygrothermalEngine, HygrothermalProperties,
+                                         HygrothermalState, create_default_library, integrate_abd,
+                                         rotate_stiffness_3d)
 
 from plybook import PlyBook, PlyDefinition
 
@@ -141,3 +145,47 @@ def test_kernel_angles_must_match_the_keys(book):
         book.laminate(("uc", "triax"), (0.001, 0.00094), angles=(0.1,))
     with pytest.raises(ValueError, match="not finite"):
         book.laminate(("uc",), (0.001,), angles=(float("inf"),))
+
+
+def _in_axes_turned_by(card, phi):
+    """The orthotropic ``card`` as a general one: its stiffness and expansion at ply angle ``phi`` (deg)."""
+    c, s = np.cos(np.radians(phi)), np.sin(np.radians(phi))
+    h = card.hygrothermal
+    a1, a2, a3 = h.alpha1, h.alpha2, h.alpha3
+    alpha = [c * c * a1 + s * s * a2, s * s * a1 + c * c * a2, a3, 0.0, 0.0, 2 * c * s * (a1 - a2)]
+    C = rotate_stiffness_3d(card.elastic.stiffness_matrix(), phi)
+    return replace(card, elastic=AnisotropicProperties3D(C), hygrothermal=HygrothermalProperties.from_vectors(alpha))
+
+
+def test_a_general_card_binds_as_the_orthotropic_one_it_is(cards):
+    """(R1.9): a material given in axes turned by 30 degrees, at 20 degrees, is that material at 50."""
+    ortho = replace(cards["T300/5208"], hygrothermal=HygrothermalProperties(-0.3e-6, 28e-6, 31e-6))
+    general = _in_axes_turned_by(ortho, 30.0)
+    assert abs(general.elastic.stiffness_matrix()[0, 5]) > 1e9  # it is not orthotropic in its own axes
+    glass = PlyDefinition("glass", cards["E-glass/epoxy"])
+    keys, t = ("ply", "glass"), (0.001, 0.002)
+    got = PlyBook([PlyDefinition("ply", general, 20.0), glass]).laminate(keys, t)
+    want = PlyBook([PlyDefinition("ply", ortho, 50.0), glass]).laminate(keys, t)
+
+    def check(a, b):
+        np.testing.assert_allclose(a, b, rtol=0.0, atol=1e-10 * np.abs(b).max())
+
+    ref, abd = integrate_abd(want), integrate_abd(got)
+    for block in (np.s_[:3, :3], np.s_[:3, 3:], np.s_[3:, 3:]):
+        check(abd[block], ref[block])
+    hot = HygrothermalState(delta_temperature=-100.0)
+    for n, n_ref in zip(HygrothermalEngine().resultants(got, hot), HygrothermalEngine().resultants(want, hot)):
+        assert np.abs(n_ref).max() > 0.0
+        check(n, n_ref)
+
+
+def test_a_card_not_monoclinic_about_the_ply_normal_is_refused(cards):
+    """(R1.8), decision 0004 choice 5: refused when the ply is defined, naming the ply."""
+    card = cards["T300/5208"]
+    C = card.elastic.stiffness_matrix().copy()
+    C[0, 3] = C[3, 0] = 1e9
+    with pytest.raises(ValueError, match="ply 'tilted': the stiffness of material 'T300/5208' is not monoclinic"):
+        PlyDefinition("tilted", replace(card, elastic=AnisotropicProperties3D(C)))
+    warp = HygrothermalProperties.from_vectors([0.0, 28e-6, 28e-6, 1e-6, 0.0, 0.0])
+    with pytest.raises(ValueError, match="ply 'tilted': the expansion of material 'T300/5208' is not monoclinic"):
+        PlyDefinition("tilted", replace(card, hygrothermal=warp))

@@ -21,6 +21,9 @@ stack, with the laminate's axes tied to the kernel's element frame.
    owning station. The angle does not vary within an element.
 5. A non-structural ply (a bond line, a coating) adds mass and no stiffness. A core is
    structural.
+6. A material card holds a stiffness $\mathbf C$ in material axes, given by orthotropic
+   constants or as a general $6 \times 6$ matrix, and its expansion $\boldsymbol\alpha$,
+   $\boldsymbol\beta$. Both are monoclinic about $\mathbf e_3$, (R1.8).
 
 ## 3. Derivation
 
@@ -92,10 +95,36 @@ Reversing the order would change its sign. Second, because the angle is measured
 about $\mathbf e_3$, a $+\theta$ and a $-\theta$ ply of the same material and thickness
 have $A_{16}$ of opposite sign, and a balanced pair has $A_{16} = 0$.
 
+**General materials.** (R1.3) hands over the whole card, so nothing in the binding depends
+on how the stiffness is given, and the expansion travels with it. The card must be
+monoclinic about $\mathbf e_3$: in Voigt order $[11, 22, 33, 23, 13, 12]$,
+
+\begin{equation*}
+C_{ij} = 0, \quad \alpha_j = \beta_j = 0 \qquad (i \in \{1, 2, 3, 6\},\; j \in \{4, 5\}) .
+\tag{R1.8}
+\end{equation*}
+
+This is what the constitutive model needs of a ply to split $\mathbf C$ into in-plane and
+transverse shear parts; a turn about $\mathbf e_3$ keeps it, so it can be checked once on the card,
+whatever the ply's angle. The binding has a consequence to check: let
+$\mathbf C(\phi)$, $\boldsymbol\alpha(\phi)$ be an orthotropic material written in axes
+turned by $-\phi$ about $\mathbf e_3$, that is, its properties at a ply angle $\phi$. Turns
+about one axis add, so
+
+\begin{equation*}
+P\bigl(\mathbf C(\phi), \boldsymbol\alpha(\phi);\; t,\; \theta\bigr) \equiv
+P\bigl(\mathbf C(0), \boldsymbol\alpha(0);\; t,\; \theta + \phi\bigr) ,
+\tag{R1.9}
+\end{equation*}
+
+and the two plies give the same $\mathbf A, \mathbf B, \mathbf D$ and the same thermal
+force and moment.
+
 ## 4. Algorithm
 
 | Step | Operation |
 |---|---|
+| Define | a card that breaks (R1.8) raises when the ply is defined, naming the ply |
 | Check | equal numbers of keys and thicknesses; every thickness positive and finite |
 | Look up | $\kappa_k \to$ definition; an unknown key raises and names the book's plies |
 | Angle | (R1.2) at $s$; a non-finite angle raises |
@@ -111,6 +140,9 @@ definitions and builds the laminate in {py:meth}`~plybook.PlyBook.laminate`;
 
 ## 6. Limits
 
+- A material that breaks (R1.8), a triclinic one or an orthotropic one tilted out of the
+  ply plane, cannot be a ply
+  ([decision 0004](../decisions/0004-generalised-section-model.md), choice 5).
 - The angle is constant within an element: (R1.2) is evaluated once, at $s$. A fibre
   angle that varies fast along the span needs elements short enough for that.
 - With `structural_only`, a non-structural ply is removed and the stack closes up:
@@ -124,7 +156,7 @@ definitions and builds the laminate in {py:meth}`~plybook.PlyBook.laminate`;
 ## 7. Verification
 
 Order, angle law, filtering, errors and the two consequences (R1.7) and the
-$\pm\theta$ coupling: [V1](../v/V1_binding.md).
+$\pm\theta$ coupling, and general materials, (R1.8) and (R1.9): [V1](../v/V1_binding.md).
 
 ## 8. References
 
