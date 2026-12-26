@@ -154,7 +154,9 @@ drops stand elsewhere and the difference can be larger; its largest value is rep
 - The host's width $W$ is held: a change of the blade's shape is not a ply-group parameter.
 - When a skin or cap layer thickens, its stack keeps its outer face and its middle moves
   inward by half the change. That is where the wall sits, not the laminate: a tool whose ply
-  derivative holds the laminate's offset has to add it. A web stays centred and needs nothing.
+  derivative holds the laminate's offset has to add it. The section model's does, and offers no
+  offset derivative yet, so its ply-thickness derivatives must not be chained onto this map for
+  skins and caps until it does. A web stays centred and needs nothing.
 
 ## 7. Verification
 

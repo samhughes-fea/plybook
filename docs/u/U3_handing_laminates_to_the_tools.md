@@ -48,8 +48,17 @@ for v in m.variables:
 
 A start, an end or a drop spacing changes no layer at a fixed cut. It moves drop stations:
 `m.station_rates(v)` gives each one's rate, and a span integral gains the rate times the jump
-of its integrand there. The section model's thickness derivative holds the laminate's offset;
-on skins and caps, whose stack keeps its outer face, the tool adds the offset's own part.
+of its integrand there.
+
+:::{warning}
+Do not chain the section model's ply-thickness derivatives for a stack on a skin or a cap yet.
+There a thicker ply moves the stack's middle inward, and the section model's thickness
+derivative holds the laminate's offset, so the chained stiffness derivative is wrong: by about
+a quarter in one bending term of the test section ([V6](../v/V6_design_variable_map.md)). Wait
+until the section model gives the derivative with respect to the offset. Size on a web, and
+angle, start, end and drop spacing on any host, are not affected.
+:::
+
 A stack staggered by a `DropRule` works for the variables that move no edge across the wall;
 the others wait for the geometry kernel ([R6](../r/R6_design_variable_map.md), section 6).
 
