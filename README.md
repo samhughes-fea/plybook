@@ -28,8 +28,9 @@ ply book (plybook)  --ply extents-->  kernel places them in metres
 ```
 
 **Status: early.** `PlyDefinition` and `PlyBook` turn the layer keys and thicknesses the
-kernel reports into laminates. Drop rules, the book built from a windIO layer table and the laminate maps move in
-from the orchestrator in the steps listed in [docs/plan.md](docs/plan.md).
+kernel reports into laminates; ply groups and drop rules, the book built from a windIO
+layer table and its thickness as whole plies are in too. What is left is listed in
+[docs/plan.md](docs/plan.md).
 
 - What belongs here and what does not: [SCOPE.md](SCOPE.md)
 - Rules for changing it: [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md)
