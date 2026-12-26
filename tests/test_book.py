@@ -167,16 +167,16 @@ def test_a_general_card_binds_as_the_orthotropic_one_it_is(cards):
     got = PlyBook([PlyDefinition("ply", general, 20.0), glass]).laminate(keys, t)
     want = PlyBook([PlyDefinition("ply", ortho, 50.0), glass]).laminate(keys, t)
 
-    def close(a, b):
-        return np.allclose(a, b, rtol=0.0, atol=1e-10 * np.abs(b).max())
+    def check(a, b):
+        np.testing.assert_allclose(a, b, rtol=0.0, atol=1e-10 * np.abs(b).max())
 
     ref, abd = integrate_abd(want), integrate_abd(got)
     for block in (np.s_[:3, :3], np.s_[:3, 3:], np.s_[3:, 3:]):
-        assert close(abd[block], ref[block])
+        check(abd[block], ref[block])
     hot = HygrothermalState(delta_temperature=-100.0)
     for n, n_ref in zip(HygrothermalEngine().resultants(got, hot), HygrothermalEngine().resultants(want, hot)):
         assert np.abs(n_ref).max() > 0.0
-        assert close(n, n_ref)
+        check(n, n_ref)
 
 
 def test_a_card_not_monoclinic_about_the_ply_normal_is_refused(cards):
