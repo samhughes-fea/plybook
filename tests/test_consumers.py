@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 import pytest
-from laminate_constitutive_model import create_default_library
+from laminate_constitutive_model import FSDTModel, create_default_library
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.mesh import apply_layer_extents, shell_mesh
@@ -83,7 +83,7 @@ def test_shell_fem_takes_the_book_per_element(geo, book, extents):
     builder_mod = pytest.importorskip("shell_fem.pre_processing.mesh_library.blade_kernel_mesh")
     if not hasattr(builder_mod.KernelMeshBladeBuilder, "build_layered"):
         pytest.skip("needs shell-fem with build_layered")
-    from shell_fem import BladeBuilder, FSDTModel
+    from shell_fem import BladeBuilder
 
     mesh = apply_layer_extents(shell_mesh(geo, h=0.3, sub_partitions=extents), geo, extents)
     blade = BladeBuilder.from_shell_mesh(mesh, geo).build_layered(_wall_keys(book), FSDTModel())
