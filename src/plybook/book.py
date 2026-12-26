@@ -20,7 +20,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from laminate_constitutive_model import Laminate, MaterialCard, Ply
+from laminate_constitutive_model import Laminate, MaterialCard, Ply, is_monoclinic_z
 
 #: A fibre angle in degrees as a function of span ``z`` in metres.
 AngleLaw = Callable[[float], float]
@@ -35,7 +35,10 @@ class PlyDefinition:
     name:
         The layer key the geometry kernel reports for this ply.
     material:
-        Its material card.
+        Its material card: orthotropic constants or a general stiffness
+        (``AnisotropicProperties3D``). A stiffness or an expansion that is not
+        monoclinic about the ply normal is refused (decision 0004, choice 5).
+        Expansion stays on the card (``MaterialCard.hygrothermal``).
     angle:
         Fibre angle in degrees, counter-clockwise about the element normal from
         ``e1`` of the kernel's E frame: a number, or a function of span ``z``.
@@ -67,6 +70,13 @@ class PlyDefinition:
             raise ValueError("a ply needs a name")
         if not isinstance(self.material, MaterialCard):
             raise TypeError(f"ply {self.name!r}: material must be a MaterialCard")
+        if not is_monoclinic_z(self.material.elastic.stiffness_matrix()):
+            raise ValueError(f"ply {self.name!r}: the stiffness of material {self.material.name!r} is not monoclinic "
+                             "about z (C14, C15, C24, C25, C34, C35, C46 and C56 must be zero)")
+        expansion = self.material.hygrothermal
+        if expansion is not None and not expansion.is_monoclinic_about_z:
+            raise ValueError(f"ply {self.name!r}: the expansion of material {self.material.name!r} is not monoclinic "
+                             "about z (alpha23, alpha13, beta23 and beta13 must be zero)")
         if self.ply_thickness is not None and not (math.isfinite(self.ply_thickness) and self.ply_thickness > 0.0):
             raise ValueError(f"ply {self.name!r}: ply_thickness must be positive and finite")
         if self.fibre is not None and not isinstance(getattr(self.fibre, "kind", None), str):

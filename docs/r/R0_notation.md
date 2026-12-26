@@ -29,6 +29,9 @@ here in the same change.
 | $s$ | Span position at which fibre angles are evaluated (the element's owning station) | m | R1 |
 | $\theta_k(s)$ | Fibre angle of layer $k$, counter-clockwise about $\mathbf e_3$ from $\mathbf e_1$ | deg | (R1.2) |
 | $\mathcal M_k$ | Material card of layer $k$ | – | R1 |
+| $\mathbf C$ | Stiffness of a material in its own axes, $6 \times 6$ | Pa | (R1.8) |
+| $\boldsymbol\alpha, \boldsymbol\beta$ | Thermal and moisture expansion of a material, 6 components | 1/K, – | (R1.8) |
+| $\phi$ | Turn about $\mathbf e_3$ between a material's axes and its principal axes | deg | (R1.9) |
 | $h$ | Laminate thickness | m | (R1.4) |
 | $z_k$ | Height of the top of ply $k$ above the reference surface | m | (R1.5) |
 | $e$ | Laminate offset: height of its mid-plane above the reference surface | m | (R1.5) |
