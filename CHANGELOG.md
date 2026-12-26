@@ -12,6 +12,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- The consumer tests import `FSDTModel` from laminate-constitutive-model, its home, instead of through shell-fem, which will deprecate the re-export (#81).
 - The public API is checked by the suite's shared script (guidelines decision G-0031): `tests/golden/public-api.json` records every public name in full, and a pull request that removes or changes one needs the `breaking` label. The repository's own snapshot script and test are gone (#79).
 
 ## [0.3.0] - 2026-12-26
