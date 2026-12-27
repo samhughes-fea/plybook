@@ -27,7 +27,16 @@ When a ply carries a fibre rule (`PlyDefinition(fibre=)`), the kernel gives each
 layer's angle beside its key: `ShellMesh.layer_angles` for elements and, from kernel
 0.9.18, `CutLayerAssignment.layer_angles` for wall segments. Pass one element's or
 segment's row on as `book.laminate(keys, thicknesses, z, angles=row)`. A layer without
-a rule has NaN there and keeps the book's angle.
+a rule has NaN there and keeps the book's angle. Two cases take no angles:
+
+- When no extent has a rule, `layer_angles` is empty and has no rows to index: leave
+  `angles` out.
+- A segment or element no extent reaches has an empty row: bind its wall labels without
+  `angles`.
+
+shell-fem's `build_layered` passes the angles on. The section model does so from the
+release that includes its pull request 424; its releases up to 0.23.0 do not, so a rule
+ply takes the book's own angle in its sections.
 
 ## The ply table
 

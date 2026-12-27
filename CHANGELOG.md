@@ -13,7 +13,7 @@ All notable changes to this project are listed here. The format follows
 ### Changed
 
 - The consumer tests import `FSDTModel` from laminate-constitutive-model, its home, instead of through shell-fem, which will deprecate the re-export (#81).
-- Geometry kernel pin moved to v0.9.18, which gives the fibre angle of each layer on a section cut (`CutLayerAssignment.layer_angles`), so rule plies reach wall segments as they reach elements (#83).
+- Geometry kernel pin moved to v0.9.18, which gives the fibre angle of each layer on a section cut (`CutLayerAssignment.layer_angles`) for `laminate(..., angles=)`. The section model passes them on from the release that includes its #424 (#83).
 - The public API is checked by the suite's shared script (guidelines decision G-0031): `tests/golden/public-api.json` records every public name in full, and a pull request that removes or changes one needs the `breaking` label. The repository's own snapshot script and test are gone (#79).
 
 ## [0.3.0] - 2026-12-26

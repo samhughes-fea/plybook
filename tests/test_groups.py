@@ -1,5 +1,7 @@
 """Ply groups, their drop schedule and the kernel layer extents they make."""
 
+import dataclasses
+
 import numpy as np
 import pytest
 from laminate_constitutive_model import create_default_library
@@ -134,10 +136,10 @@ def test_a_ply_refuses_a_fibre_that_is_not_a_kernel_rule():
         PlyDefinition("hoop", lib.get("T300/5208"), fibre=30.0)
 
 
-def test_the_book_binds_the_angles_the_kernel_evaluates_from_its_rules():
+def _ruled_cylinder():
+    """A circular blade, a book of two rule plies and a plain one, their extents on one skin host."""
     kernel = pytest.importorskip("implicit_geometry_kernel")
     structure = _fibre_rules()
-    from implicit_geometry_kernel.mesh import apply_layer_extents, shell_mesh
 
     # a circle of diameter = chord about its centre: the skin is a cylinder about z
     foil = kernel.Airfoil.ellipse(1.0)
@@ -156,6 +158,22 @@ def test_the_book_binds_the_angles_the_kernel_evaluates_from_its_rules():
     host = "skin_suction_surface:leading_edge"
     stack = PlyStack([PlyGroup("helix", 1, 0.6, 1.4), PlyGroup("hoop", 1, 0.6, 1.4), PlyGroup("plain", 1, 0.6, 1.4)])
     ex = stack.extents(book, [host], t_range=(0.35, 0.65))
+    return geo, book, ex
+
+
+def _check_ruled_laminate(lam):
+    got = {p.name: p.angle for p in lam.plies}
+    # a geodesic on a cylinder is a helix: the start angle everywhere; the hoop ply runs round the
+    # circle, 90 degrees from the axis; the plain ply keeps the book's own angle
+    assert got["helix#1"] == pytest.approx(10.0, abs=1e-4)
+    assert abs(got["hoop#1"]) == pytest.approx(90.0, abs=1e-6)
+    assert got["plain#1"] == 15.0
+
+
+def test_the_book_binds_the_angles_the_kernel_evaluates_from_its_rules():
+    geo, book, ex = _ruled_cylinder()
+    from implicit_geometry_kernel.mesh import apply_layer_extents, shell_mesh
+
     mesh = apply_layer_extents(shell_mesh(geo, h=0.15, method="partition", sub_partitions=ex), geo, ex)
     nodes = np.asarray(mesh.nodes)
     covered = [i for i, keys in enumerate(mesh.layers) if "helix#1" in keys]
@@ -163,9 +181,23 @@ def test_the_book_binds_the_angles_the_kernel_evaluates_from_its_rules():
     for i in covered:
         zc = float(nodes[list(mesh.elements[i]), 2].mean())
         lam = book.laminate(mesh.layers[i], mesh.layer_thicknesses[i], zc, angles=mesh.layer_angles[i])
-        got = {p.name: p.angle for p in lam.plies}
-        # a geodesic on a cylinder is a helix: the start angle everywhere; the hoop ply runs round the
-        # circle, 90 degrees from the axis; the plain ply keeps the book's own angle
-        assert got["helix#1"] == pytest.approx(10.0, abs=1e-4)
-        assert abs(got["hoop#1"]) == pytest.approx(90.0, abs=1e-6)
-        assert got["plain#1"] == 15.0
+        _check_ruled_laminate(lam)
+
+
+def test_the_book_binds_the_angles_of_a_section_cut():
+    geo, book, ex = _ruled_cylinder()
+    from implicit_geometry_kernel.blade import BladeField, probe
+
+    z = 1.2
+    cut = probe(BladeField(geo), z)
+    layers = cut.layer_assignment(ex)
+    if not hasattr(layers, "layer_angles"):
+        pytest.skip("needs the kernel's fibre angles on section cuts (v0.9.18)")
+    covered = [i for i, keys in enumerate(layers.layers) if "helix#1" in keys]
+    assert covered and len(covered) < len(layers.layers)
+    for i in covered:
+        _check_ruled_laminate(book.laminate(layers.layers[i], layers.layer_thicknesses[i], z,
+                                            angles=layers.layer_angles[i]))
+    # a segment no extent reaches has an empty row; without a rule on any extent there are no rows
+    assert all(layers.layer_angles[i] == () for i, keys in enumerate(layers.layers) if not keys)
+    assert cut.layer_assignment([dataclasses.replace(e, fibre=None) for e in ex]).layer_angles == ()
