@@ -47,7 +47,25 @@ definition's angle at the element's span position,
 
 measured counter-clockwise about $\hat{\mathbf z}$ from $\hat{\mathbf x}$, which by (R1.1)
 is counter-clockwise about $\mathbf e_3$ from $\mathbf e_1$: the convention of the
-constitutive model, so the angle passes through unchanged. Ply $k$ is then
+constitutive model, so the angle passes through unchanged.
+
+**Angles from a fibre rule.** A ply may carry a rule the geometry kernel evaluates on the
+surface instead (a fixed direction, or a geodesic). The kernel then reports an angle
+$\vartheta_k$ in radians for each layer, about the same normal and from the same
+$\mathbf e_1$, and no number (NaN) for a layer without a rule. Where these angles are
+passed, (R1.2) becomes
+
+\begin{equation*}
+\theta_k = \begin{cases}
+\dfrac{180}{\pi}\, \vartheta_k & \text{where the kernel reports one,} \\[1ex]
+\theta_{\kappa_k}(s) & \text{otherwise.}
+\end{cases}
+\tag{R1.10}
+\end{equation*}
+
+Only the unit changes, because both angles are measured in the same frame. So a rule whose
+angle is the same everywhere must give the laminate, and the section, of a book ply with
+that constant angle. Ply $k$ is then
 
 \begin{equation*}
 P_k = \bigl(\mathcal M_{\kappa_k},\; t_k,\; \theta_k\bigr),
@@ -127,7 +145,7 @@ force and moment.
 | Define | a card that breaks (R1.8) raises when the ply is defined, naming the ply |
 | Check | equal numbers of keys and thicknesses; every thickness positive and finite |
 | Look up | $\kappa_k \to$ definition; an unknown key raises and names the book's plies |
-| Angle | (R1.2) at $s$; a non-finite angle raises |
+| Angle | (R1.10) with the kernel's angles, one per key, else (R1.2) at $s$; an infinite angle, or a book angle that is not finite, raises |
 | Filter | with `structural_only`, drop non-structural plies; no ply left raises |
 | Build | (R1.3) for each ply kept, then `Laminate(plies, offset=e)` |
 
@@ -135,7 +153,8 @@ force and moment.
 
 {py:class}`~plybook.PlyDefinition` holds a definition and evaluates (R1.2) in
 {py:meth}`~plybook.PlyDefinition.angle_at`; {py:class}`~plybook.PlyBook` holds the
-definitions and builds the laminate in {py:meth}`~plybook.PlyBook.laminate`;
+definitions and builds the laminate in {py:meth}`~plybook.PlyBook.laminate`, which takes
+the kernel's angles of (R1.10) as `angles=`;
 {py:func}`~plybook.book_from_materials` makes a book with one ply per material card.
 
 ## 6. Limits
@@ -156,7 +175,8 @@ definitions and builds the laminate in {py:meth}`~plybook.PlyBook.laminate`;
 ## 7. Verification
 
 Order, angle law, filtering, errors and the two consequences (R1.7) and the
-$\pm\theta$ coupling, and general materials, (R1.8) and (R1.9): [V1](../v/V1_binding.md).
+$\pm\theta$ coupling, general materials, (R1.8) and (R1.9), and the kernel's angles,
+(R1.10): [V1](../v/V1_binding.md).
 
 ## 8. References
 

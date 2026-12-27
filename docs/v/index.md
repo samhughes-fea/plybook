@@ -9,7 +9,7 @@ Each R document links to the V document that checks it, and each V document link
 
 | Key | Title | Checks | R | Tests |
 |---|---|---|---|---|
-| [V1](V1_binding.md) | Binding layer keys to a laminate | Order, angle law, filtering, errors; the coupling sign of an unsymmetric stack; the $\pm\theta$ coupling | [R1](../r/R1_binding.md) | `tests/test_book.py` |
+| [V1](V1_binding.md) | Binding layer keys to a laminate | Order, angle law, filtering, errors; the coupling sign of an unsymmetric stack; the $\pm\theta$ coupling; the kernel's angles of a fibre rule up to the section stiffness | [R1](../r/R1_binding.md) | `tests/test_book.py`, `tests/test_groups.py`, `tests/test_consumers.py` |
 | [V2](V2_ply_count_and_mass.md) | Ply count and areal mass | Whole and non-whole counts, the tolerance, the areal mass with and without mass-only plies | [R2](../r/R2_ply_count_and_mass.md) | `tests/test_book.py` |
 | [V3](V3_windio_book.md) | A ply book from a windIO table | Elastic mapping, strength rule, fibre angle, names and errors | [R3](../r/R3_windio_book.md) | `tests/test_windio.py` |
 | [V4](V4_ply_groups_and_drop_rules.md) | Ply groups, drop schedules and the stagger | Schedule, keys and stations; the stagger against the orchestrator's to $10^{-12}$; tightening, plies per step, the widest face, span drops; the kernel's mesh, ply volume and drop keys | [R4](../r/R4_ply_groups_and_drop_rules.md) | `tests/test_groups.py`, `tests/test_drops.py`, `tests/test_drop_keys.py` |

@@ -34,9 +34,18 @@ a rule has NaN there and keeps the book's angle. Two cases take no angles:
 - A segment or element no extent reaches has an empty row: bind its wall labels without
   `angles`.
 
-shell-fem's `build_layered` passes the angles on. The section model does so from the
-release that includes its pull request 424; its releases up to 0.23.0 do not, so a rule
-ply takes the book's own angle in its sections.
+shell-fem's `build_layered` passes the angles on. The section model's
+`ThinWalledSection.from_layered_cut` does so from the release that includes its pull
+request 424; its releases up to 0.23.0 do not. Its solid sections
+(`SectionMesh.from_kernel(..., laminate_for=)`) do not either. Where the angles are not
+passed on, a rule ply takes the book's own angle, without a warning.
+
+A function put around `book.laminate` must take the angles and hand them on:
+
+```python
+def laminate_for(keys, thicknesses, z, angles=None):
+    return book.laminate([k.split(":")[0] for k in keys], thicknesses, z, angles=angles)
+```
 
 ## The ply table
 
