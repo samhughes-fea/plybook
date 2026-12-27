@@ -23,13 +23,30 @@ The mesh must carry the extents: `apply_layer_extents(shell_mesh(geo, h=..., sub
 A segment or element no extent reaches keeps the kernel's wall labels, so a book
 that covers only some plies needs a fallback for those labels.
 
+When a ply carries a fibre rule (`PlyDefinition(fibre=)`), the kernel gives each
+layer's angle beside its key: `ShellMesh.layer_angles` for elements and, from kernel
+0.9.18, `CutLayerAssignment.layer_angles` for wall segments. Pass one element's or
+segment's row on as `book.laminate(keys, thicknesses, z, angles=row)`. A layer without
+a rule has NaN there and keeps the book's angle. Two cases take no angles:
+
+- When no extent has a rule, `layer_angles` is empty and has no rows to index: leave
+  `angles` out.
+- A segment or element no extent reaches has an empty row: bind its wall labels without
+  `angles`.
+
+shell-fem's `build_layered` passes the angles on. The section model does so from the
+release that includes its pull request 424; its releases up to 0.23.0 do not, so a rule
+ply takes the book's own angle in its sections.
+
 ## The ply table
 
 `ply_table(book, layers, thicknesses, areas)` reads the same keys back: one row per
 layer key with its book ply, material, the number of elements it lies in, its
 thinnest and thickest share, and, given each element's area, its area, volume and
 mass. Pass a mesh's `layers` and `layer_thicknesses`, or a cut's
-`CutLayerAssignment.layers` and `layer_thicknesses` with segment areas.
+`CutLayerAssignment.layers` and `layer_thicknesses` with segment areas. Where a layer
+covers part of an element, volume and mass count the covered share and `area` counts
+the whole element.
 
 ## Design derivatives
 

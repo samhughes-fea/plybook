@@ -48,7 +48,9 @@ def ply_table(book: PlyBook, layers: Sequence[Sequence[str]], thicknesses: Seque
     ``layer_thicknesses``, or ``CutLayerAssignment.layers`` and
     ``layer_thicknesses``). ``areas[i]`` is its area in m² (a mesh element's area,
     or a segment's length times a span width); without it the area, volume and mass
-    are NaN.
+    are NaN. Where a layer covers part of an element, its thickness there is its
+    thickness times the covered share: volume and mass are the layer's own, while
+    ``area`` counts the whole element.
 
     Raises
     ------
