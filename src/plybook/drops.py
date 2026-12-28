@@ -175,10 +175,18 @@ class Stagger:
         return self.rule.ramp_ratio * self.step_thickness(z)
 
     def stagger(self, z: float, width: float | None = None) -> float:
-        """The stagger in metres at ``z`` on a host ``width`` metres wide (``None``: never tightened)."""
+        """The stagger in metres at ``z`` on a host ``width`` metres wide (``None``: never tightened).
+
+        Raises
+        ------
+        ValueError
+            ``width`` is NaN: the host is not there at ``z``.
+        """
         s = self.nominal(z)
         if width is None:
             return s
+        if math.isnan(width):
+            raise ValueError(f"the host has no width at z = {z:g} m to tighten the stagger to")
         room = (float(width) - self.rule.min_width) / (self.rule.sides * (float(self.steps(z)) + 1.0))
         return min(s, max(room, 0.0))
 
@@ -236,6 +244,21 @@ class Stagger:
         return self.step[k] * -room * dn / (self.rule.sides * (float(self.steps(z)) + 1.0) ** 2)
 
 
+def _region_width(geo: Any, host: str, z: float) -> float:
+    """Width in metres of ``host`` at ``z``, over all its pieces; NaN where the blade has no such host.
+
+    The kernel's ``host_width`` knows a partition by its full name, and gives NaN for
+    a cap that a web's foot splits into pieces (``<cap>:<piece>``) there.
+    """
+    from implicit_geometry_kernel.blade import host_width
+
+    whole = float(host_width(geo, host, z))
+    if not math.isnan(whole):
+        return whole
+    names = [run.name for run in geo.section_at(float(z)).shell_graph().loop if run.name.startswith(f"{host}:")]
+    return sum(float(host_width(geo, name, z)) for name in names) if names else math.nan
+
+
 def _table(zs: Sequence[float], values: Sequence[float]) -> Any:
     from implicit_geometry_kernel.structure import TableLaw
 
@@ -251,7 +274,13 @@ def staggered_t_range(stagger: Stagger, k: int, t_range: tuple[Any, Any], zs: Se
     whole host); each ramped end becomes ``Inset(end, metres)`` with the
     metres sampled at ``zs`` (a table law where they change). ``width`` gives
     the host's width at ``z`` (metres) for the stagger to tighten; ``None``
-    leaves it at the rule's ramp ratio.
+    leaves it at the rule's ramp ratio. Samples where the width is NaN (the host
+    is not there) are left out, as the kernel leaves them out of an ``Inset``.
+
+    Raises
+    ------
+    ValueError
+        The host has no width at any of ``zs``.
     """
     from implicit_geometry_kernel.structure import Inset
 
@@ -259,7 +288,12 @@ def staggered_t_range(stagger: Stagger, k: int, t_range: tuple[Any, Any], zs: Se
         return t_range
     rule = stagger.rule
     z = [float(v) for v in zs]
-    d = _table(z, [stagger.inset(k, zi, None if width is None else width(zi)) for zi in z])
+    widths = [None if width is None else float(width(zi)) for zi in z]
+    at = [(zi, w) for zi, w in zip(z, widths) if w is None or not math.isnan(w)]
+    if not at:
+        raise ValueError(f"ply {stagger.rows[k].key!r}: the host has no width at any span sample "
+                         f"({', '.join(f'{zi:g}' for zi in z)} m) to tighten the stagger to")
+    d = _table([zi for zi, _ in at], [stagger.inset(k, zi, w) for zi, w in at])
     lo, hi = t_range
     if rule.edges in ("both", "start"):
         lo = Inset("start", d) if lo == 0.0 else Inset(lo, d)

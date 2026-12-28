@@ -10,7 +10,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 
 | ID | Area | Summary | Status | PR | Release |
 |---|---|---|---|---|---|
-| [PB-001](#pb-001) | ply book | A stagger is not tightened where a web splits the spar cap | Open | – | – |
+| [PB-001](#pb-001) | ply book | A stagger is not tightened where a web splits the spar cap | Fixed | #90 | Unreleased |
 | [PB-002](#pb-002) | ply book | `layer_rates` loses a moving edge's rate where the kernel rounds the layer's share | Open | – | – |
 | [PB-003](#pb-003) | ply book | `layer_rates(on=[cap])` leaves out the elements on the cap's pieces | Open | – | – |
 
@@ -24,13 +24,15 @@ kernel splits the cap into pieces named `<cap>:<piece>`, and plybook reads the c
 (pb-001)=
 ## PB-001 · A stagger is not tightened where a web splits the spar cap
 
-**Affected versions.** 0.2.0, 0.3.0 and main, for `PlyStack.extents(rule=, geo=)`; 0.3.0 and
-main for `whole_ply_extents` with `rule=` and `geo=`. 0.1.0 has no `geo=`.
+**Affected versions.** 0.2.0 and 0.3.0, and main until #90, for `PlyStack.extents(rule=, geo=)`; 0.3.0 and
+main until #90 for `whole_ply_extents` with `rule=` and `geo=`. 0.1.0 has no `geo=`.
 Issue [#88](https://github.com/samhughes-fea/plybook/issues/88).
 
-**Symptom.** The kernel's `blade.host_width` gives NaN for the cap where it is in pieces.
-`Stagger.stagger` takes `min(s, max(room, 0))`, which returns the full ramp `s` when the room is
-NaN. The ply edges are then set too far in, with no error or warning.
+**Symptom.** The ply edges are set too far in where the cap is in pieces, with no error or
+warning.
+
+**Root cause.** The kernel's `blade.host_width` gives NaN for the cap there. `Stagger.stagger`
+took `min(s, max(room, 0))`, which returns the full ramp `s` when the room is NaN.
 
 **Effect on results.** The plies are too narrow in every tool that takes the extents. It needs a
 span sample of the stagger where the cap is split and a ramp that does not fit there. The law
@@ -39,7 +41,7 @@ is linear between samples, so the error reaches the samples on either side.
 **Evidence.** Kernel gallery layout `2C-F-PA-0R`, cap `spar_cap_suction_surface_0`, split at
 $z = 8.0$ m with 0.071 m over both pieces; six plies of 1 mm, three to 9 m and three to 8 m,
 `DropRule(20.0)`. The innermost ply is inset 0.100 m from each edge at 8.0 m; R4's tightened
-stagger gives 0.038 m. Without a blade:
+stagger gives 0.038 m. Without a blade, before the fix:
 
 ```python
 import numpy as np
@@ -54,10 +56,16 @@ s.stagger(4.0, 0.0708)  # 0.0051: tightened
 s.stagger(4.0, np.nan)  # 0.0200: the full ramp, no error
 ```
 
-**Way round it.** Pass `zs=` with no sample where the cap is split.
+**Way round it in 0.2.0 and 0.3.0.** Pass `zs=` with no sample where the cap is split.
 
-**Planned fix.** The width of a region is the sum over its pieces, and a width that is still NaN
-raises an error.
+**Fix.** The width of a cap in pieces is the sum over the pieces (`drops.py`). A sample where the
+host is not on the blade is left out of the inset's law, as the kernel does, and a ply with no
+sample left, or a NaN width given to `Stagger`, raises an error. Extents change only where the
+stagger met a NaN width.
+
+**Verification.** `tests/test_drops.py`:
+`test_a_stagger_tightens_to_a_cap_that_a_web_splits`, on the blade above, and
+`test_a_stagger_leaves_out_samples_where_the_host_is_absent`. Both fail before the fix.
 
 (pb-002)=
 ## PB-002 · `layer_rates` loses a moving edge's rate where the kernel rounds the layer's share

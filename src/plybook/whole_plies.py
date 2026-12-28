@@ -36,7 +36,7 @@ from typing import Any
 import numpy as np
 
 from plybook.book import PlyBook
-from plybook.drops import DropRule, Stagger, staggered_t_range
+from plybook.drops import DropRule, Stagger, _region_width, staggered_t_range
 from plybook.groups import PlyRow, layer_key
 
 #: Span samples taken across an extent whose thickness is a law without knots.
@@ -259,9 +259,7 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         stagger = Stagger(rows, rule) if rule is not None and rows else None
         width = None
         if stagger is not None and geo is not None:
-            from implicit_geometry_kernel.blade import host_width
-
-            width = (lambda zz, h=e.host: float(host_width(geo, h, zz)))
+            width = (lambda zz, h=e.host: _region_width(geo, h, zz))
         for i, ((k, j, w), r) in enumerate(zip(plies, rows)):
             t_range = e.t_range
             if stagger is not None:

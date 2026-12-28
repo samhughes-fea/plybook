@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from plybook.book import PlyBook
-from plybook.drops import DropRule, Stagger, staggered_t_range
+from plybook.drops import DropRule, Stagger, _region_width, staggered_t_range
 
 #: Separator between a ply's book name and its number in a layer key.
 KEY_SEPARATOR = "#"
@@ -208,9 +208,7 @@ class PlyStack:
         for host in hosts:
             width = None
             if geo is not None:
-                from implicit_geometry_kernel.blade import host_width
-
-                width = (lambda z, h=host: float(host_width(geo, h, z)))
+                width = (lambda z, h=host: _region_width(geo, h, z))
             for k, r in enumerate(rows):
                 inside = [z for z in samples if r.z_range[0] <= z <= r.z_range[1]] or list(r.z_range)
                 out.append(LayerExtent(f"{host}:{r.key}", host,

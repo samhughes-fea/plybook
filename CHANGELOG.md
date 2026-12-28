@@ -14,13 +14,17 @@ All notable changes to this project are listed here. The format follows
 
 ### Known issues
 
-- Where a web splits the spar cap into pieces, a drop rule's stagger is not tightened to the cap (`geo=`; also in 0.2.0 and 0.3.0), and `DesignMap.layer_rates` can lose the rate of a moving edge, or the cap's pieces with `on=`. Bug log PB-001 to PB-003, with a way round the first (#89).
+- Where a web splits the spar cap into pieces, `DesignMap.layer_rates` can lose the rate of a moving edge, or the cap's pieces with `on=`. Bug log PB-002 and PB-003 (#89).
 
 ### Changed
 
 - The consumer tests import `FSDTModel` from laminate-constitutive-model, its home, instead of through shell-fem, which will deprecate the re-export (#81).
 - Geometry kernel pin moved to v0.9.18, which gives the fibre angle of each layer on a section cut (`CutLayerAssignment.layer_angles`) for `laminate(..., angles=)`. The section model passes them on from the release that includes its #424 (#83).
 - The public API is checked by the suite's shared script (guidelines decision G-0031): `tests/golden/public-api.json` records every public name in full, and a pull request that removes or changes one needs the `breaking` label. The repository's own snapshot script and test are gone (#79).
+
+### Fixed
+
+- A drop rule's stagger tightens to a spar cap that a web splits into pieces (`PlyStack.extents` and `whole_ply_extents` with `rule=` and `geo=`; bug log PB-001). The kernel gives no width for such a cap, and the stagger was left at the full ramp without a warning, so the plies were too narrow there. **This moves layups made by 0.2.0 and 0.3.0** where a span sample falls on such a split, or where the host is not on the blade, and the full ramp does not fit; others keep theirs. Samples where the host is absent are now left out, and a NaN width given to `Stagger` raises an error (#90).
 
 ## [0.3.0] - 2026-12-26
 

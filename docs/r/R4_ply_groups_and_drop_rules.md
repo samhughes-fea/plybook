@@ -25,8 +25,9 @@ blade is the kernel's ([decision 0001](../decisions/0001-ply-book-not-band-shape
    $p$ plies per step, ramped edges (both, start or end; $c = 2$ or $1$ edges), the face
    that keeps the widest ply (outside or inside) and a minimum ply width
    $w_\mathrm{min}$.
-5. The host's width $W(z)$ in metres comes from the kernel (`host_width`). plybook
-   never measures geometry.
+5. The host's width $W(z)$ in metres comes from the kernel (`host_width`). Where a web's
+   foot splits a cap into pieces, it is the sum of the pieces' widths. plybook never
+   measures geometry.
 
 ## 3. Derivation
 
@@ -161,7 +162,8 @@ fails is reported, not changed.
 
 The span samples are every window end, the midpoints between them and the kernel
 blade's stations inside the stack. The kernel interpolates the inset linearly between
-them.
+them. A sample where the host is not on the blade has no width and is left out, as the
+kernel leaves it out of an `Inset`; a ply with no other sample raises an error.
 
 ## 5. Implementation
 
