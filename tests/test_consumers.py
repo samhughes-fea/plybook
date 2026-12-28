@@ -6,6 +6,7 @@ shell-fem (``KernelMeshBladeBuilder.build_layered``) and the section model
 consumer checks run where those packages are installed and skip otherwise.
 """
 
+import inspect
 import math
 
 import numpy as np
@@ -106,6 +107,42 @@ def test_the_section_model_takes_the_book_per_segment(geo, book, extents):
     section = asm.ThinWalledSection.from_layered_cut(cut, a, _wall_keys(book))
     bare = asm.ThinWalledSection.from_layered_cut(cut, jet.layer_assignment([]), _wall_keys(book))
     assert section.EA != pytest.approx(bare.EA, rel=1e-3)
+
+
+@pytest.mark.parametrize("side", ["suction", "pressure"])
+def test_the_section_model_takes_the_kernels_fibre_angles(side):
+    """V1, (R1.10): a geodesic on a cylinder keeps its start angle, so the rule's section is that of a constant angle."""
+    asm = pytest.importorskip("anisotropic_section_model")
+    from_geometry = pytest.importorskip("anisotropic_section_model.thin_walled.from_geometry")
+    if "layer_angles" not in inspect.getsource(from_geometry):
+        pytest.skip("needs an anisotropic-section-model that passes the kernel's fibre angles on")
+    from implicit_geometry_kernel.blade import BladeField, probe
+    from implicit_geometry_kernel.structure import GeodesicFrom
+
+    circle = Airfoil.ellipse(1.0)
+    blade = BladeGeometry([Station(z, 1.0, circle, pitch_axis=0.5) for z in (0.0, 2.0)], "2D-F-LC-0R", 0.004,
+                          spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.5, trailing_edge="pinch")
+    jet = probe(BladeField(blade), 1.2)
+    lib = create_default_library()
+    walls = {label.split(":")[0] for seg in jet.cut.mid_surface().segments for label in seg.layers}
+
+    def stiffness(angle, fibre=None):
+        b = PlyBook([*(PlyDefinition(name, lib.get("E-glass/epoxy"), 45.0) for name in sorted(walls)),
+                     PlyDefinition("tow", lib.get("T300/5208"), angle, ply_thickness=0.001, fibre=fibre)])
+
+        def laminate_for(keys, thicknesses, z, angles=None):
+            return b.laminate([k.split(":")[0] for k in keys], thicknesses, z, angles=angles)
+
+        ex = PlyStack([PlyGroup("tow", 2, 0.6, 1.4)]).extents(b, [f"skin_{side}_surface:leading_edge"],
+                                                              t_range=(0.35, 0.65))
+        section = asm.ThinWalledSection.from_layered_cut(jet.cut, jet.layer_assignment(ex), laminate_for,
+                                                         wall_bending="restrained")
+        return _frame_b_stiffness(asm, section)
+
+    ruled = stiffness(99.0, GeodesicFrom(math.radians(10.0), z0=1.0, n_tows=9))
+    constant, own = stiffness(10.0), stiffness(99.0)
+    assert np.abs(ruled - constant).max() < 1e-8 * np.abs(constant).max()
+    assert np.abs(ruled - own).max() > 1e-2 * np.abs(constant).max()
 
 
 @pytest.mark.parametrize("kind,step", [("thickness", 1e-5), ("angle", 1e-1)])
