@@ -38,7 +38,8 @@ shell-fem's `build_layered` passes the angles on. The section model's
 `ThinWalledSection.from_layered_cut` does so from the release that includes its pull
 request 424; its releases up to 0.23.0 do not. Its solid sections
 (`SectionMesh.from_kernel(..., laminate_for=)`) do not either. Where the angles are not
-passed on, a rule ply takes the book's own angle, without a warning.
+passed on, a rule ply takes the book's own angle. Only the solid sections warn of it, from
+the release that includes the section model's pull request 495.
 
 A function put around `book.laminate` must take the angles and hand them on:
 
@@ -46,6 +47,15 @@ A function put around `book.laminate` must take the angles and hand them on:
 def laminate_for(keys, thicknesses, z, angles=None):
     return book.laminate([k.split(":")[0] for k in keys], thicknesses, z, angles=angles)
 ```
+
+:::{warning}
+In the section model 0.22.0 and 0.23.0, a wall far shorter than the rest spoils the stiffness
+of a section with `wall_bending="deformable"`, the default, and gives no warning. The kernel's
+round cuts, such as a blade root, have such walls: a circle of 1 m has under 1 % of its `EA`.
+Pass `wall_bending="restrained"` to `from_layered_cut`, which gives the right stiffness unless
+the section has an `initial_curvature`. The release that includes the section model's pull
+request 499 corrects both.
+:::
 
 ## The ply table
 
@@ -83,6 +93,10 @@ derivative holds the laminate's offset, so the chained stiffness derivative is w
 a quarter in one bending term of the test section ([V6](../v/V6_design_variable_map.md)). Wait
 until the section model gives the derivative with respect to the offset. Size on a web, and
 angle, start, end and drop spacing on any host, are not affected.
+
+Do not chain the section model 0.23.0's derivatives of the through-thickness stress, or of
+the strength from a 3D failure criterion, either: they are wrong in short walls, without a
+warning (the section model's issue 500). This fault does not touch the stiffness derivatives above.
 :::
 
 A stack staggered by a `DropRule` works for the variables that move no edge across the wall;

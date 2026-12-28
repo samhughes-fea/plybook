@@ -10,6 +10,7 @@ All notable changes to this project are listed here. The format follows
 
 - The design-variable map (plan P10, first part; decisions 0004 choice 4 and 0005): `DesignMap(stack, book, rule=, geo=)` gives, for a ply group's start, end, drop spacing, angle and size (`DesignVariable`), the thickness and angle rate of each layer in each element or wall segment (`layer_rates`, named as the section model names its layup parameters), the rate of each drop station with the keys that start or stop there (`station_rates`), and the rate of a staggered ply's edge in metres (`inset_rate`, `Stagger.inset_rate`). A variable that moves a staggered edge through a partly covered layer is refused until the geometry kernel reports the rate of its share. `round_to_whole_plies` turns a design back into whole plies and reports the difference. `PlyGroup(drop_spacing=)` sets the spacing of a group's drops; without it they fill the window as before. R6, V6 (#77).
 - The kernel's fibre angles are checked from the rule to the section stiffness: a geodesic ply on a cylinder gives the section model the section of a constant-angle ply. R1 derives the binding of these angles (R1.10), V1 lists its checks, and U3 says how a function around `book.laminate` passes `angles=` on (#85).
+- U3 warns of two faults of the section model on short walls: the stiffness of round cuts in 0.22.0 and 0.23.0 (use `wall_bending="restrained"`), and the derivatives of through-thickness stress and 3D strength in 0.23.0 (#87).
 
 ### Changed
 
