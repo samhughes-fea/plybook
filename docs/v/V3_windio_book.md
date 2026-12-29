@@ -29,6 +29,21 @@ with skin, cap, web and coating layers is read into a book and bound to a lamina
 | Angle varying along the span, without and with $s(z)$ | refused; (R3.3) at two spans |
 | Cards passed in, an unknown material, a duplicate layer | used; refused; refused |
 
+## Against pyNuMAD
+
+Kind of evidence: code to code. Sandia's pyNuMAD reads the same windIO 1.x tables in code that shares nothing with
+plybook. An opt-in test reads public blade files with both. It was run on the six example files that come with pyNuMAD
+1.0.0, and all agree.
+
+| Check | Tolerance, and why |
+|---|---|
+| Moduli, shear moduli, Poisson ratios and density of every material a layer uses | none: both copy the file's numbers |
+| Ply thickness | $10^{-12}$ relative, for pyNuMAD's change to millimetres |
+| Each layer's material, and its angle where that is constant | exact; $10^{-12}$ degrees, for pyNuMAD's mean |
+
+The files have no layer off $0°$ and $90°$, so this does not check the sign of an angle. Where a file gives no ply thickness
+pyNuMAD assumes 1 mm and plybook none, so those are not compared. The ply counts are in [V5](V5_whole_plies.md).
+
 ## Limits
 
 CI reads no published blade. The opt-in test `tests/test_windio_reference_blades.py`
@@ -41,3 +56,4 @@ with the orchestrator's is the orchestrator's global check.
 ## In CI
 
 All exact or `pytest.approx` default, in `tests/test_windio.py`.
+Not in CI: `tests/test_code_to_code_windio.py`, which needs pyNuMAD and a public blade file; its docstring says how to run it.
