@@ -134,7 +134,9 @@ M = \max\Bigl(0,\ \Bigl\lfloor \sum_{a \in A} c_a + \sum_{j=1}^{m} c_j + \tfrac1
 \tag{R6.10}
 $$
 
-plies, shared as in (R5.7), except that no group ends with more plies than it starts with. A group
+plies, shared as in (R5.7), except that no group ends with more plies than it starts with. A longer group whose drops
+moved can leave $M$ outside the reach of (R5.7); the largest remainders then take further plies, or the smallest give
+them up, the innermost first. A group
 that shares its window with no other, and has no longer one over it, keeps (R6.9).
 
 The window is kept. Drops that filled it fill it again; a spacing the group set becomes
@@ -169,8 +171,9 @@ drops stand elsewhere and the difference can be larger; its largest value is rep
   their span samples and interpolate between them, so the rate is that of the extents only at a
   sample. A design should pass fixed samples (`zs=`) that include its analysis stations.
 - Rounding holds the total of groups on one window at its ends. Inside a longer group's window it can
-  miss by more than half a ply where the longer group's drops moved, because that group alone may then hold more
-  plies than the total. Two groups of one ply whose
+  miss by more than half a ply where the longer group's drops moved. The total is too thick where that group alone
+  holds more plies than the total, and too thin where it holds fewer at the end of the short window than at its
+  start, because no group ends with more plies than it starts with. A short group can vanish for it. Two groups of one ply whose
   windows overlap, neither spanning the other, are rounded one by one. As with layers (R5, section 5), two
   faces under 1.5 plies in total keep a ply on one face only, and the report says the other vanishes.
 - Where a web splits a region, the kernel names its pieces `<region>:<piece>`. The stagger is that of

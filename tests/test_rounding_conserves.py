@@ -157,6 +157,16 @@ def test_a_cap_that_a_web_splits_keeps_every_ply(book, split_cap_blade):
     assert met >= 4
 
 
+def test_layers_under_two_overlapping_ones_take_what_they_leave(book):
+    """PB-009: 1.5 + 1.5 + 1 + 1 = 5 plies. The two wide layers take 2 each, so the narrow band gets 1 in all, not 2."""
+    bands, plies = ((0.0, 0.6), (0.4, 1.0), (0.45, 0.55), (0.45, 0.55)), (1.5, 1.5, 1.0, 1.0)
+    layers = [LayerExtent(n, "wall", band, c * TP, (0.0, 1.0), position=3.0 - i, layer=n)
+              for i, (n, band, c) in enumerate(zip(SAME, bands, plies))]
+    out = whole_ply_extents(layers, book)
+    assert [_found(out.extents, 0.5, 0.5)[n] for n in SAME[:4]] == [2, 2, 1, 0]
+    assert out.row("s3").vanishes and out.splits[-1].without_ply == ("s3",)
+
+
 # ------------------------------------------------------------------ ply groups of a design
 #: Windows of which any two are the same, one inside the other, or apart.
 WINDOWS = ((0.0, 12.0), (0.0, 12.0), (1.0, 11.0), (2.0, 6.0), (2.0, 6.0), (7.0, 10.0))
@@ -214,6 +224,33 @@ def test_a_designs_groups_add_up_at_the_ends_of_their_window(book, seed):
                 n, c = 0.0 if new is None else _thick(new, z), _thick(g, z)
                 assert abs(n - c) * TP <= row.max_difference + 1e-12, where
                 assert row.vanishes or not (c > 0.0 and n == 0.0), where
+
+
+def test_groups_inside_a_longer_ones_window_take_all_it_leaves(book):
+    """PB-009: 8.8 plies at 2 m are 9; the longer group has 4 there, so the two short ones share 5 and not 4."""
+    groups = [PlyGroup("s0", 1, 2.0, 6.0, n_end=1, thickness=0.0008), PlyGroup("s0", 2, 2.0, 6.0, n_end=2, thickness=0.0013),
+              PlyGroup("s0", 3, 0.0, 12.0, n_end=0, thickness=0.0018)]
+    short, middle, longer = round_to_whole_plies(PlyStack(groups), book).stack.groups
+    assert _thick(longer, 2.001) == 4 and (short.n_start, middle.n_start) == (2, 3)
+
+
+def test_groups_on_one_window_have_the_nearest_total_at_its_start(book):
+    """PB-009: at the start of every window, the nearest whole number, or the longer groups' plies if they are more."""
+    rng, inside = np.random.default_rng(109), 0
+    for case in range(1500):
+        groups = _groups(rng)
+        try:
+            out = round_to_whole_plies(PlyStack(groups), book)
+        except ValueError:
+            continue
+        for a, b in {(g.z_start, g.z_end) for g in groups}:
+            z = a + 1e-6
+            design = sum(_thick(g, z) for g in groups)
+            longer = sum(_thick(g, z) for g in out.stack.groups if (g.z_start, g.z_end) != (a, b))
+            total = sum(_thick(g, z) for g in out.stack.groups)
+            inside += longer > 0
+            assert total == max(math.floor(design + HALF), longer), f"case {case}, window {a} to {b} m: {groups}"
+    assert inside > 500
 
 
 def test_the_order_of_a_designs_equal_groups_does_not_change_its_total(book):

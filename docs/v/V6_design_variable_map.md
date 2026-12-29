@@ -52,11 +52,12 @@ inside the other or apart, level or dropping, some at a spacing of their own. Th
 | Check | Tolerance, and why |
 |---|---|
 | The total just inside both ends of a window that no longer one lies over | half a ply, the bound of (R6.10), and $10^{-9}$ ply for round-off |
+| The total just after the start of every window of 1500 further stacks | exact: the nearest whole number to the design's total, or the longer groups' plies where they are more |
 | Each group's `max_difference` and `vanishes` hold at 20 random stations | exact, $10^{-12}$ m for round-off |
 | The total along the span does not change with the order of equal groups | $10^{-9}$ ply, for round-off |
 
-The total is not checked between the ends of a window or inside a longer group's window, where it can miss by more
-than half a ply (R6, section 6). The report gives each group's difference there, and not the total's.
+The total is not checked between the ends of a window, or at the end of one inside a longer group's window: it can miss
+by more than half a ply there (R6, section 6). The report gives each group's difference there, and not the total's.
 
 ## Limits
 
