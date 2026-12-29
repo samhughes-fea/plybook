@@ -151,6 +151,9 @@ drops stand elsewhere and the difference can be larger; its largest value is rep
 - (R6.6) and (R6.7) are the rates of the rule at a fixed $z$. The extents carry the rule at
   their span samples and interpolate between them, so the rate is that of the extents only at a
   sample. A design should pass fixed samples (`zs=`) that include its analysis stations.
+- Where a web splits a region, the kernel names its pieces `<region>:<piece>`. The stagger is that of
+  the host the stack lies on, so $W$ is the region's width on every piece, or the piece's where the
+  stack is given on the piece (`on=`).
 - The host's width $W$ is held: a change of the blade's shape is not a ply-group parameter.
 - When a skin or cap layer thickens, its stack keeps its outer face and its middle moves
   inward by half the change. That is where the wall sits, not the laminate: a tool whose ply
