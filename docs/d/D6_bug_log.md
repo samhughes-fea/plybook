@@ -409,7 +409,7 @@ on the suction side, where the file means the leading edge. There is no error or
 
 **Effect on results.** Two caps at one windIO angle are a mirrored pair, which couples bending with twist. plybook makes
 them a helical pair, which couples stretching with twist. Layers at 0° or 90° and isotropic materials are not affected.
-The example blades in the windIO repository have no other angles. Whether a stored result is affected is not known yet.
+The example blades in the windIO repository have no other angles. No known stored result is affected.
 
 **Evidence.** The script in #111, numbers made up: a layer at 10° on both caps points towards the trailing edge on the
 suction cap (chordwise part of the fibre +0.175) and towards the leading edge on the pressure cap (-0.175).
@@ -425,7 +425,8 @@ blade with what the file means.
 is right as given. Fibre rules are evaluated by the kernel in the same frame.
 
 **Fix.** A layer whose sign matters becomes two plies, one for each side of the blade, with the sign of (R3.4).
-`key_by_surface` gives the kernel's extents the key of their side, and `whole_ply_extents` does so itself.
+`key_by_surface` gives the kernel's extents the key of their side, and `whole_ply_extents` does so itself. On a web, where
+windIO gives an angle no direction, the rule is (R3.5): positive towards the pressure side, with a warning.
 
 **Check that now catches it.** The direction of the fibre on every element of both caps of a kernel blade, against the
 schema's definition.

@@ -203,7 +203,8 @@ def book_from_windio(materials: Sequence[Mapping[str, Any]], layers: Sequence[Ma
     with the sign changed and ``"<layer>@pressure"`` with the file's (R3.4), and
     :func:`key_by_surface` gives the kernel's extents those keys. A layer of a material the
     file marks isotropic, and one on a web, stays one ply. windIO does not say which way an
-    angle turns on a web: there it is taken about the kernel's web normal, with a warning.
+    angle turns on a web. The rule here is the file's angle about the kernel's web normal,
+    which is positive towards the pressure side (R3.5), with a warning.
 
     Parameters
     ----------
@@ -258,8 +259,8 @@ def book_from_windio(materials: Sequence[Mapping[str, Any]], layers: Sequence[Ma
                       replace(ply, name=surface_key(ply.name, "pressure"))]
     if webs:
         warnings.warn(f"windIO layers {', '.join(map(repr, webs))} are on a web with fibres off 0 and 90 degrees: windIO turns "
-                      "a positive angle towards the leading edge, which a web does not have, so the book turns it about the "
-                      "kernel's web normal, which points towards the trailing edge", UserWarning, stacklevel=2)
+                      "a positive angle towards the leading edge, which gives no direction on a web, so the book turns it "
+                      "towards the pressure side (R3.5)", UserWarning, stacklevel=2)
     return PlyBook(plies, name=name)
 
 

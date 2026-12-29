@@ -146,6 +146,27 @@ def test_a_positive_windio_angle_turns_the_fibre_towards_the_leading_edge_on_bot
     assert seen == set(hosts)
 
 
+def test_a_positive_angle_on_a_web_turns_the_fibre_towards_the_pressure_side(geo):
+    """plybook's rule for webs, (R3.5), read as a direction on every web of the kernel's mesh."""
+    angle = 30.0
+    with pytest.warns(UserWarning, match="towards the pressure side"):
+        book = book_from_windio([UD], [_layer("glass", "ud", _at(angle, angle), web="web0")])
+    webs = ("shear_web_0", "shear_web_1")
+    extents = key_by_surface([LayerExtent(f"glass:{w}", w, (0.0, 1.0), 0.002, (0.0, 3.0), layer="glass") for w in webs], book)
+    mesh = apply_layer_extents(shell_mesh(geo, h=0.5, sub_partitions=extents), geo, extents)
+    axes = element_axes(mesh, geo)
+    seen = set()
+    for i, host in enumerate(mesh.partition):
+        if host in webs:
+            seen.add(host)
+            (ply,) = book.laminate(mesh.layers[i], mesh.layer_thicknesses[i]).plies
+            a = math.radians(ply.angle)
+            fibre = math.cos(a) * axes.e1[i] + math.sin(a) * np.cross(axes.e3[i], axes.e1[i])
+            # The kernel's y grows from the pressure side to the suction side. The webs taper by a few degrees at most.
+            assert fibre[1] == pytest.approx(-math.sin(math.radians(angle)), abs=0.05)
+    assert seen == set(webs)
+
+
 def test_an_off_axis_layer_on_neither_side_is_refused():
     book = book_from_windio([UD], [_layer("cap", "ud", _at(10.0, 10.0)), _layer("axial", "ud")])
     base = [LayerExtent(f"{layer}@te", "trailing_edge_base", (0.0, 1.0), 0.002, (0.0, 3.0), layer=layer)

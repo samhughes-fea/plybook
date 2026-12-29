@@ -75,6 +75,20 @@ $$
 \tag{R3.4}
 $$
 
+**On a web.** windIO's definition gives no direction there, because a web does not run towards the leading edge.
+plybook's rule is to keep the file's angle and turn it counter-clockwise about the kernel's web normal, as every other angle
+in the book. That normal points towards the trailing edge, $\mathbf e_3 = \hat{\mathbf x}$, so $\mathbf e_2 =
+\hat{\mathbf x} \times \hat{\mathbf z} = -\hat{\mathbf y}$: a positive angle turns the fibre from the span axis towards
+the pressure side, on every web (R3.5).
+
+$$
+\theta_\mathrm{web} = \theta , \qquad \text{positive towards the pressure side.}
+\tag{R3.5}
+$$
+
+The layer keeps one ply under its own name, and `book_from_windio` warns, naming it, so that a file that means the other
+sense can be given its own ply. A pair of layers at $\pm\theta$ holds the same two angles under either sense.
+
 At $0°$ and $90°$ the fibre is the same line either way, and an isotropic material has no fibre, so those layers keep
 one ply.
 
@@ -96,8 +110,7 @@ layers that add mass and no stiffness, by the design basis in use.
 - A material with no modulus (mass only) cannot become a card; its card is passed in
   `cards`.
 - An isotropic material must give $\nu$; none is assumed.
-- An off-axis angle on a web has no direction in windIO, because a web has no leading edge. The book takes it about the
-  kernel's web normal, which points towards the trailing edge, and warns.
+- The rule for webs is plybook's, not windIO's: windIO gives an off-axis angle on a web no direction.
 - An off-axis layer on the base of an open trailing edge, which is on neither side, is refused.
 - The angle is one value per element ([R1](R1_binding.md), assumption 4).
 
