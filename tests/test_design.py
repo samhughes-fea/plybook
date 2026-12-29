@@ -269,3 +269,36 @@ def test_rounding_reports_the_part_of_the_span_left_without_a_ply(book):
     (row,) = round_to_whole_plies(PlyStack([PlyGroup("uc", 5, 0.0, 6.0, n_end=1, thickness=0.0004)]), book).report
     assert (row.n_start, row.n_end) == (2, 0)
     assert row.vanishes
+
+
+def _face(start, end=None, z=(0.0, 6.0), n=None, ply="uc"):
+    """A group of ``start`` book plies' thickness at its start, dropping to ``end``."""
+    n = n or (1 if end is None else 10)
+    return PlyGroup(ply, n, *z, n_end=None if end is None else round(n * end / start), thickness=start * 0.001 / n)
+
+
+@pytest.mark.parametrize("inner, outer, plies", [
+    ((1.5,), (1.5,), ((1, 1), (2, 2))), ((1.3,), (1.3,), ((1, 1), (2, 2))), ((1.2,), (1.2,), ((1, 1), (1, 1))),
+    ((1.4,), (3.4,), ((1, 1), (4, 4))), ((2.0,), (2.0,), ((2, 2), (2, 2))), ((0.7,), (0.7,), ((0, 0), (1, 1))),
+    ((5.0, 1.5), (5.0, 1.5), ((5, 1), (5, 2))), ((1.3,), (1.3, 1.17), ((1, 1), (2, 1)))])
+def test_groups_of_one_ply_round_to_the_nearest_whole_stack(book, inner, outer, plies):
+    design = PlyStack([_face(*inner), PlyGroup("core", 1, 0.0, 6.0, thickness=0.02), _face(*outer)])
+    r = round_to_whole_plies(design, book)
+    assert tuple((g.n_start, g.n_end) for g in r.report if not g.continuous) == plies
+    for z in (1e-6, 6.0 - 1e-6):  # the ends of the window
+        got, want = (sum(t for k, t in zip(*s.keys_at(book, z)) if k.startswith("uc")) for s in (r.stack, design))
+        assert abs(got - want) <= 0.0005 + 1e-12
+    assert r.report[0].vanishes == (plies[0][0] == 0)
+
+
+def test_a_short_group_takes_what_the_longer_one_leaves(book):
+    for groups in ([_face(1.4), _face(1.4, z=(1.0, 3.0))], [_face(1.4, z=(1.0, 3.0)), _face(1.4)]):
+        counts = {g.z_end: g.n_start for g in round_to_whole_plies(PlyStack(groups), book).stack.groups}
+        assert counts == {6.0: 1, 3.0: 2}  # 1.4 plies alone: 1; 2.8 plies together: 3
+
+
+@pytest.mark.parametrize("other", [_face(1.5, ply="tw"), _face(1.5, z=(3.0, 9.0)), _face(1.5, z=(6.0, 9.0))])
+def test_other_groups_round_on_their_own(book, other):
+    first = _face(1.5)
+    r = round_to_whole_plies(PlyStack([first, other]), book)
+    assert r.stack.groups == tuple(round_to_whole_plies(PlyStack([g]), book).stack.groups[0] for g in (first, other))

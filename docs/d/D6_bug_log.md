@@ -14,7 +14,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-002](#pb-002) | ply book | `layer_rates` loses a moving edge's rate where the kernel rounds the layer's share | Open | – | – |
 | [PB-003](#pb-003) | ply book | `layer_rates(on=[cap])` leaves out the elements on the cap's pieces | Open | – | – |
 | [PB-006](#pb-006) | ply book | Two layers of one material in a wall are rounded to whole plies one by one | Fixed | #100 | Unreleased |
-| [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Open | – | – |
+| [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Fixed | #101 | Unreleased |
 | [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Open | – | – |
 
 Areas: `PB` the ply book and its tables, `DC` documentation, `PK` packaging and releases.
@@ -169,7 +169,7 @@ against the bound of R5; no independent code, published study or measurement.
 (pb-007)=
 ## PB-007 · `round_to_whole_plies` rounds groups of one ply one by one
 
-**Affected versions.** Main only, since #77 (`0cdf1db`). No release has `round_to_whole_plies`.
+**Affected versions.** Main only, from #77 (`0cdf1db`) to #101. No release has `round_to_whole_plies`.
 Issue [#98](https://github.com/samhughes-fea/plybook/issues/98).
 
 **Symptom.** As PB-006, for a design: two groups of one ply in a stack are each rounded on their own.
@@ -182,10 +182,19 @@ plies a face: 4 mm for 3 mm. The script is on the issue.
 
 **Why the tests missed it.** They round stacks with one group of each ply.
 
-**Similar code.** Found by the search for code similar to PB-006.
+**Root cause.** The plies at the start and the end of a group were rounded group by group, (R6.9).
 
-**Check that will catch it.** None yet. It comes with the fix: the plies of a stack against the
-nearest whole number of the design's total.
+**Similar code.** Found by the search for code similar to PB-006. No other code turns a thickness into plies.
+
+**Fix.** Groups of one ply share the nearest whole number of their total at both ends of their window,
+(R6.10), an odd ply between equal groups going to the outer one (`design.py`). Stacks with two or more
+groups of one ply move; others do not.
+
+**Check that now catches it.** The plies of a stack at the ends of its windows against the design's total.
+
+**Verification.** `tests/test_design.py`: `test_groups_of_one_ply_round_to_the_nearest_whole_stack`, which fails
+before the fix, `test_a_short_group_takes_what_the_longer_one_leaves` and
+`test_other_groups_round_on_their_own`. Kind of evidence: equations, by hand and against the bound of half a ply.
 
 (pb-008)=
 ## PB-008 · `WholePlyRow.vanishes` misses a layer that tapers straight to nothing

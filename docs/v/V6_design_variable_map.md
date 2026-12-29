@@ -34,6 +34,9 @@ its spacing.
 | Section stiffness, stack on a web, size and angle | size $6 \times 10^{-8}$, angle $3 \times 10^{-5}$ relative, both of the order of the difference's own error |
 | Rounding 5.6 mm tapering to 2.8 mm with 1 mm plies | 6 plies to 3 over the same 2 m, 0.8 mm largest difference, as worked by hand |
 | Rounding whole plies | no change |
+| Rounding two faces of one ply on one window, with and without drops (R6.10) | the plies of each face, worked by hand; the total within half a ply at both ends |
+| Rounding a short group inside a longer one's window | the longer keeps its own count and the short one takes the rest |
+| Groups of other plies, angles or windows that only overlap | as each group rounded alone, exact |
 
 Refusals are checked too: a variable the group does not have, a tightened stagger whose
 plies would part, elements of one laminate with different rates, and a moving edge in a

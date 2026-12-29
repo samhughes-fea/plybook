@@ -35,9 +35,10 @@ from typing import Any
 
 import numpy as np
 
-from plybook.book import PlyBook
+from plybook.book import PlyBook, PlyDefinition
 from plybook.drops import DropRule, Stagger
 from plybook.groups import PlyGroup, PlyStack
+from plybook.whole_plies import _interchangeable, _share
 
 #: What a :class:`DesignVariable` may move.
 DESIGN_KINDS = ("start", "end", "drop_spacing", "angle", "thickness")
@@ -444,6 +445,89 @@ def _profile(group: PlyGroup, t: float, z: np.ndarray) -> np.ndarray:
     return t * np.sum([(a <= z) & (z < b) for a, b in group.windows()], axis=0)
 
 
+def _alike(a: PlyDefinition, b: PlyDefinition) -> bool:
+    """True for two plies that can stand for each other: one ply, or the same card, thickness, angle and role."""
+    return a is b or (_interchangeable(a, b) and a.angle == b.angle)
+
+
+def _spans(a: PlyGroup, b: PlyGroup) -> bool:
+    """True where ``a`` lies over the whole span window of ``b``."""
+    return a.z_start <= b.z_start + _SAME_Z and a.z_end >= b.z_end - _SAME_Z
+
+
+def _whole_counts(stack: PlyStack, book: PlyBook) -> dict[int, tuple[int, int]]:
+    """Whole plies at the start and the end of each group whose book ply has a ``ply_thickness`` (R6.9, R6.10)."""
+    kinds: list[list[int]] = []
+    for i, g in enumerate(stack.groups):
+        if book[g.ply].ply_thickness is None:
+            continue
+        for kind in kinds:
+            if _alike(book[stack.groups[kind[0]].ply], book[g.ply]):
+                kind.append(i)
+                break
+        else:
+            kinds.append([i])
+    out: dict[int, tuple[int, int]] = {}
+    for kind in kinds:
+        # The groups of one window together, the longest window first, and in it the outermost group.
+        windows: list[list[int]] = []
+        for i in sorted(kind, key=lambda i: (stack.groups[i].z_start - stack.groups[i].z_end, -i)):
+            for w in windows:
+                if _spans(stack.groups[w[0]], stack.groups[i]) and _spans(stack.groups[i], stack.groups[w[0]]):
+                    w.append(i)
+                    break
+            else:
+                windows.append([i])
+        for k, w in enumerate(windows):
+            members = sorted(w, reverse=True)
+            over = [i for wide in windows[:k] for i in wide if _spans(stack.groups[wide[0]], stack.groups[w[0]])]
+            most: list[int] | None = None
+            ends = []
+            for last in (False, True):
+                c = [_plies_at_end(stack.groups[i], book, last) for i in members]
+                if len(members) == 1 and not over:
+                    most = [math.floor(c[0] + 0.5)]
+                else:
+                    z = stack.groups[w[0]].z_end if last else stack.groups[w[0]].z_start
+                    design = sum(_present(stack.groups[i], z, last) * stack.groups[i].ply_thickness(book)
+                                 / float(book[stack.groups[i].ply].ply_thickness or 1.0) for i in over)
+                    rounded = [_whole_group(stack.groups[i], *out[i]) for i in over]
+                    whole = sum(_present(r, z, last) for r in rounded if r is not None)
+                    total = max(0, math.floor(sum(c) + design + 0.5 + 1e-9) - whole)
+                    most = [min(total, most[0]) if most else total] if len(c) == 1 else _share(total, c, most)
+                ends.append(most)
+            out.update({i: (start, end) for i, start, end in zip(members, *ends)})
+    return out
+
+
+#: Metres within which two span positions are one.
+_SAME_Z = 1e-9
+
+
+def _plies_at_end(g: PlyGroup, book: PlyBook, last: bool) -> float:
+    """The group's thickness at the start of its window, or at its end, in plies of the book."""
+    n = g.n_start - g.drops if last else g.n_start
+    return n * g.ply_thickness(book) / float(book[g.ply].ply_thickness or 1.0)
+
+
+def _present(g: PlyGroup, z: float, before: bool) -> int:
+    """Plies of the group just after ``z``, or just ``before`` it."""
+    if before:
+        return sum(1 for a, b in g.windows() if a < z - _SAME_Z and z <= b + _SAME_Z)
+    return sum(1 for a, b in g.windows() if a <= z + _SAME_Z and z < b - _SAME_Z)
+
+
+def _whole_group(g: PlyGroup, whole: int, whole_end: int) -> PlyGroup | None:
+    """The group with ``whole`` plies of the book dropping to ``whole_end``, or ``None`` with no ply."""
+    if not whole:
+        return None
+    drops = whole - whole_end
+    spacing = None
+    if g.drop_spacing is not None and g.drops and drops:
+        spacing = g.drops * g.drop_spacing / drops
+    return PlyGroup(g.ply, whole, g.z_start, g.z_end, n_end=whole_end, drop_spacing=spacing)
+
+
 def round_to_whole_plies(stack: PlyStack, book: PlyBook) -> RoundedStack:
     """A design's stack with every group made of whole plies of the book (decision 0005).
 
@@ -452,7 +536,12 @@ def round_to_whole_plies(stack: PlyStack, book: PlyBook) -> RoundedStack:
     :func:`~plybook.whole_ply_extents` (R5.1). The plies drop evenly over the same
     window; a group with its own ``drop_spacing`` keeps the length its drops take. A
     group whose book ply has no ``ply_thickness`` is kept as it is, and a group
-    under half a ply at its start is left out. The report has a row for each.
+    left with no ply at its start is left out. The report has a row for each.
+
+    Groups of one ply (the same card, ply thickness, angle and role) share their rounding, as
+    the layers of a wall do (R6.10). Over one span window their total at each end is the nearest
+    whole number, an odd ply between equal groups going to the outer one. A group inside a
+    longer one's window takes what the longer one leaves of the rounded total.
 
     Raises
     ------
@@ -460,22 +549,17 @@ def round_to_whole_plies(stack: PlyStack, book: PlyBook) -> RoundedStack:
         No group is left.
     """
     groups, report = [], []
+    counts = _whole_counts(stack, book)
     for i, g in enumerate(stack.groups):
         tp = book[g.ply].ply_thickness
-        n_end = g.n_start - g.drops
         if tp is None:
             groups.append(g)
-            report.append(RoundedGroup(i, g.ply, None, g.n_start, n_end, 0.0, 1.0, False))
+            report.append(RoundedGroup(i, g.ply, None, g.n_start, g.n_start - g.drops, 0.0, 1.0, False))
             continue
         t = g.ply_thickness(book)
-        whole, whole_end = (math.floor(m * t / tp + 0.5) for m in (g.n_start, n_end))
-        new = None
-        if whole:
-            drops = whole - whole_end
-            spacing = None
-            if g.drop_spacing is not None and g.drops and drops:
-                spacing = g.drops * g.drop_spacing / drops
-            new = PlyGroup(g.ply, whole, g.z_start, g.z_end, n_end=whole_end, drop_spacing=spacing)
+        whole, whole_end = counts[i]
+        new = _whole_group(g, whole, whole_end)
+        if new is not None:
             groups.append(new)
         knots = np.unique([v for h in (g, new) if h is not None for w in h.windows() for v in w])
         mid, length = 0.5 * (knots[1:] + knots[:-1]), np.diff(knots)
@@ -485,7 +569,7 @@ def round_to_whole_plies(stack: PlyStack, book: PlyBook) -> RoundedStack:
                                    float(rounded @ length) / float(design @ length),
                                    bool(np.any((design > 0.0) & (rounded == 0.0)))))
     if not groups:
-        raise ValueError("no group of the stack is half a ply thick: nothing is left after rounding")
+        raise ValueError("the groups of the stack come to less than half a ply: nothing is left after rounding")
     return RoundedStack(PlyStack(groups, stack.name), tuple(report))
 
 
