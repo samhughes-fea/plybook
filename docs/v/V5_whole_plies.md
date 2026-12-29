@@ -42,6 +42,26 @@ kernel's drop stations and shell mesh layers are read back.
 The checks of split layers are of the equations: the reference is (R5.6) and (R5.7) worked by hand, or the
 file's total. The bounds are those of the derivation, with $10^{-9}$ m for round-off.
 
+## A published ply schedule
+
+Kind of evidence: published study. {cite:t}`bir2011`, Table 3, give the thickness their design of a tidal turbine
+blade needs of four laminates at 74 stations (skin, trailing edge core, unidirectional, box core), and the whole plies
+they chose for it. An opt-in test rebuilds the plies from the design thicknesses and compares:
+
+| Check | Reference | Tolerance, and why |
+|---|---|---|
+| Plies at each station, rounded up as the study does | the study's ply count | none, except where the printed thickness is within 0.005 mm of a whole number of plies. Table 3 prints 0.01 mm, so it does not say on which side the thickness lay, and either count is taken |
+| Where plies start and stop | the number that do between two stations is the change of the study's count | none; the study gives no position between its stations |
+| Plies by (R5.1) itself | the study's count, or one ply less just where the last ply is less than half needed | as the first row |
+
+The study rounds up, because its thickness is the least the blade's strength and buckling allow. plybook rounds to
+the nearest. The nearest whole number to $T/t_p + \tfrac12$ is $T/t_p$ rounded up, so the test gives plybook half
+a ply more to compare the two. **A design thickness that is a minimum needs that half ply added before
+`whole_ply_extents`**, which can otherwise leave the laminate up to half a ply under it.
+
+The report is free to read but not openly licensed, so its table is not in this repository, and neither is
+anything computed from it. The test's docstring says how to give it a local copy. It skips without one, as in CI.
+
 ## Limits
 
 Synthetic layers only, in CI. Running it on published blades is the orchestrator's
@@ -50,4 +70,4 @@ global check, which compares the plies with the file's thickness
 
 ## In CI
 
-`tests/test_whole_plies.py`.
+`tests/test_whole_plies.py`. Not in CI: `tests/test_published_schedule.py`, which needs a local copy of the report.
