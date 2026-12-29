@@ -13,6 +13,8 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-001](#pb-001) | ply book | A stagger is not tightened where a web splits the spar cap | Open | – | – |
 | [PB-002](#pb-002) | ply book | `layer_rates` loses a moving edge's rate where the kernel rounds the layer's share | Open | – | – |
 | [PB-003](#pb-003) | ply book | `layer_rates(on=[cap])` leaves out the elements on the cap's pieces | Open | – | – |
+| [PB-006](#pb-006) | ply book | Two layers of one material in a wall are rounded to whole plies one by one | Open | – | – |
+| [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Open | – | – |
 
 Areas: `PB` the ply book and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -112,3 +114,52 @@ m.layer_rates(size, [("uc#1",)], [(1.0,)], 1.0, hosts=["cap:bay_3"], on=["cap"])
 ```
 
 **Planned fix.** With the rest of plan step P10: a region's name takes in its pieces.
+
+(pb-006)=
+## PB-006 · Two layers of one material in a wall are rounded to whole plies one by one
+
+**Affected versions.** 0.3.0 and main, for `whole_ply_extents`. 0.2.0 does not have it.
+Issue [#97](https://github.com/samhughes-fea/plybook/issues/97).
+
+**Symptom.** Where a windIO table splits one material into two layers of a wall, such as the two
+faces of a web or the outer and inner skin, each layer is rounded on its own and the rounding errors
+add up. There is no error or warning, and the report bounds each layer, not the wall.
+
+**Effect on results.** The wall has up to one ply too many or too few, where the nearest whole number
+is never more than half a ply from the file. Any analysis given these extents inherits it: mass,
+stiffness and loads by self-weight. Walls with one layer of each material are not affected.
+
+**Evidence.** Two faces of 1.5 mm in 1 mm plies, numbers made up:
+
+```python
+from implicit_geometry_kernel.structure import LayerExtent
+from laminate_constitutive_model import create_default_library
+from plybook import PlyBook, PlyDefinition, whole_ply_extents
+
+card = create_default_library().get("T300/5208")
+book = PlyBook([PlyDefinition(n, card, 45.0, ply_thickness=0.001) for n in ("front", "back")])
+web = [LayerExtent(n, "web", (0.0, 1.0), 0.0015, (0.0, 1.0), position=p, layer=n)
+       for n, p in (("front", 2.0), ("back", 1.0))]
+len(whole_ply_extents(web, book).extents)  # 4 plies, 4 mm, for the file's 3 mm
+```
+
+(pb-007)=
+## PB-007 · `round_to_whole_plies` rounds groups of one ply one by one
+
+**Affected versions.** Main only, since #77 (`0cdf1db`). No release has `round_to_whole_plies`.
+Issue [#98](https://github.com/samhughes-fea/plybook/issues/98).
+
+**Symptom.** As PB-006, for a design: two groups of one ply in a stack are each rounded on their own.
+
+**Effect on results.** The rounded stack can be one ply too thick or too thin. No default result
+uses it.
+
+**Evidence.** A stack of a 1.5 mm face, a core and a 1.5 mm face, in 1 mm plies, is rounded to two
+plies a face: 4 mm for 3 mm. The script is on the issue.
+
+**Why the tests missed it.** They round stacks with one group of each ply.
+
+**Similar code.** Found by the search for code similar to PB-006.
+
+**Check that will catch it.** None yet. It comes with the fix: the plies of a stack against the
+nearest whole number of the design's total.
