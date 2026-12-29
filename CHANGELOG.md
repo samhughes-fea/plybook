@@ -14,7 +14,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Known issues
 
-- Where a web splits the spar cap into pieces, `DesignMap.layer_rates` can lose the rate of a moving edge, or the cap's pieces with `on=`. Bug log PB-002 and PB-003 (#89).
+- Where a web splits the spar cap into pieces, `DesignMap.layer_rates` can lose the rate of a moving edge, or the cap's pieces with `on=`. Bug log PB-002 to PB-004 (#89, #90).
 
 ### Changed
 
