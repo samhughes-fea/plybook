@@ -203,6 +203,19 @@
    "kind": "type",
    "value": "collections.Callable[[float], float]"
   },
+  "plybook.SplitLayerRow": {
+   "kind": "class",
+   "signature": "(host: 'str', layers: 'tuple[str, ...]', z_range: 'tuple[float, float]', plies: 'tuple[int, ...]') -> None",
+   "members": {
+    "without_ply": "property -> tuple[str, ...]"
+   },
+   "attributes": [
+    "host",
+    "layers",
+    "plies",
+    "z_range"
+   ]
+  },
   "plybook.Stagger": {
    "kind": "class",
    "signature": "(rows: 'Sequence[Any]', rule: 'DropRule') -> 'None'",
@@ -247,13 +260,14 @@
   },
   "plybook.WholePlies": {
    "kind": "class",
-   "signature": "(extents: 'tuple[Any, ...]', report: 'tuple[WholePlyRow, ...]') -> None",
+   "signature": "(extents: 'tuple[Any, ...]', report: 'tuple[WholePlyRow, ...]', splits: 'tuple[SplitLayerRow, ...]' = ()) -> None",
    "members": {
     "row": "(self, layer: 'str') -> 'WholePlyRow'"
    },
    "attributes": [
     "extents",
-    "report"
+    "report",
+    "splits"
    ]
   },
   "plybook.WholePlyRow": {
