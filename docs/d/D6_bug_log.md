@@ -18,6 +18,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-006](#pb-006) | ply book | Two layers of one material in a wall are rounded to whole plies one by one | Fixed | #100 | Unreleased |
 | [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Fixed | #101 | Unreleased |
 | [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Fixed | #102 | Unreleased |
+| [PB-009](#pb-009) | ply book | Layers or groups that share a rounding do not always add up to their total | Fixed | #110 | Unreleased |
 
 Areas: `PB` the ply book and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -349,3 +350,48 @@ rounding (PB-006) were already judged between crossings.
 **Verification.** `tests/test_whole_plies.py`:
 `test_a_layer_that_tapers_straight_to_nothing_is_reported_as_vanishing`, which fails before the fix. Kind of evidence:
 equations, exact.
+
+(pb-009)=
+## PB-009 · Layers or groups that share a rounding do not always add up to their total
+
+**Affected versions.** Main only: `round_to_whole_plies` from #101 to #110, and `whole_ply_extents` from #100
+(`e711f33`) to #110. No release has either. Issue [#108](https://github.com/samhughes-fea/plybook/issues/108).
+
+**Symptom.** Two or more groups on one window, inside a longer group's window, come out a ply or more off the total
+(R6.10) gives them. So do two or more layers on one band that lies under two wider bands that overlap, against (R5.6).
+There is no error. The report's differences are right, layer by layer and group by group.
+
+**Effect on results.** The laminate there is too thin or too thick, mostly by one ply and by up to about 1.7 in the stacks
+tried. Walls whose bands are the same, side by side or one inside the other are not affected (3000 made-up walls, run).
+No known stored result is affected (layups read, not rerun).
+
+**Evidence.** Numbers made up, 1 mm plies in the book of PB-001:
+
+```python
+from plybook import round_to_whole_plies
+
+groups = [PlyGroup("uc", 1, 2.0, 6.0, n_end=1, thickness=0.0008), PlyGroup("uc", 2, 2.0, 6.0, n_end=2, thickness=0.0013),
+          PlyGroup("uc", 3, 0.0, 12.0, n_end=0, thickness=0.0018)]
+out = round_to_whole_plies(PlyStack(groups), book)
+[g.n_start for g in out.stack.groups]  # [1, 3, 5]: 8 plies at 2 m for the design's 8.8
+```
+
+After the fix the groups have 2, 3 and 5 plies: 9 at 2 m, where the longest is down to 4. For layers: 1.5 mm on the bands 0 to 0.6
+and 0.4 to 1, and two of 1 mm on 0.45 to 0.55, are 5 mm at the middle and had 6 plies there.
+
+**Root cause.** The total was shared as each one's whole plies and at most one more. A longer group whose drops
+moved, or two wider layers rounded one by one, can leave more than that, or less than the whole plies.
+
+**Why the tests missed it.** The short windows in them hold one group, and the narrow bands one layer.
+
+**Similar code.** Layers and groups use the same function, so one fix covers both. No other code shares a total.
+
+**Fix.** The sharing goes on until the total is reached. Where the whole plies are more than the total, plies come off
+the smallest remainders, the innermost first (`_share` in `whole_plies.py`).
+
+**Check that now catches it.** The total at the start of every window of 1500 made-up stacks.
+
+**Verification.** `tests/test_rounding_conserves.py`: `test_groups_inside_a_longer_ones_window_take_all_it_leaves`,
+`test_groups_on_one_window_have_the_nearest_total_at_its_start` and
+`test_layers_under_two_overlapping_ones_take_what_they_leave`; all fail before the fix. Kinds of evidence:
+equations ((R6.10) and (R5.6) by hand) and numerics (the made-up stacks).

@@ -79,6 +79,8 @@ n_j = \lfloor c_j \rfloor + g_j , \qquad \sum_{j=1}^{m} g_j = M - \sum_{j=1}^{m}
 $$
 
 where $g_j = 1$ for the largest remainders $c_j - \lfloor c_j \rfloor$, and of equal ones the outermost.
+Under wider layers that overlap without covering each other, $M$ can lie outside the reach of (R5.7). The largest
+remainders then take a second ply, or the smallest give one up, the innermost first, until the band has its $M$.
 The widest band is counted first, so a layer that also lies where the other does not keeps (R5.1) and
 the wall is right on both sides of the narrower one's edge. The total is within
 $\tfrac12 t_p$ of the file, as in (R5.4), and each layer within $t_p$.
