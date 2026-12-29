@@ -240,6 +240,40 @@ def test_a_moving_edge_in_a_partly_covered_segment_waits_for_the_kernel(book, st
     assert m.layer_rates(_v("g1.start"), a.layers, a.layer_shares, jet.cut.z, hosts=a.hosts) == ()
 
 
+# ------------------------------------------------------------------ a cap that a web splits
+def test_a_region_named_in_on_takes_in_its_pieces(book, stack):
+    """PB-003: the kernel names a split cap's pieces ``<cap>:<piece>``; ``on=[cap]`` left them out."""
+    m = DesignMap(stack, book)
+    hosts = ["cap", "cap:bay_3", "cap:leading_edge", "cap_2:bay_3", "skin"]
+    layers, shares = [("uc#1",)] * 5, [(1.0,)] * 5
+
+    def reached(on):
+        return [r.laminate_id for r in m.layer_rates(_v("g1.thickness"), layers, shares, 0.7, hosts=hosts, on=on)]
+
+    assert reached(["cap"]) == [0, 1, 2]
+    assert reached(["cap:bay_3"]) == [1]
+    assert reached(["cap:bay_3", "cap"]) == [0, 1, 2]
+
+
+def test_a_moving_edge_on_a_piece_is_judged_by_the_width_of_the_cap(book, split_cap_blade):
+    """PB-004: the ramp fits the cap and not its pieces, so the edge moves with the ply thickness on every piece."""
+    cap, z = "spar_cap_suction_surface_0", 8.0
+    names = [r.name for r in split_cap_blade.section_at(z).shell_graph().loop if r.name.startswith(cap + ":")]
+    assert len(names) == 2
+    m = DesignMap(PlyStack([PlyGroup("uc", 6, 4.0, 9.0, n_end=6)]), book, DropRule(4.0), split_cap_blade)
+    size = _v("g0.thickness")
+    widths = [float(host_width(split_cap_blade, name, z)) for name in names]
+    assert m.inset_rate(size, "uc#1", z, sum(widths)) == pytest.approx(5 * 4.0 / 6)
+    assert all(m.inset_rate(size, "uc#1", z, w) == 0.0 for w in widths)
+    for host in (cap, *names):
+        for on in (None, [cap]):
+            with pytest.raises(NotImplementedError, match="moves the edge"):
+                m.layer_rates(size, [("uc#1",)], [(0.5,)], z, hosts=[host], on=on)
+    # A stack laid on one piece is tightened to that piece: its edge does not move, and the rate is the share's.
+    (r,) = m.layer_rates(size, [("uc#1",)], [(0.5,)], z, hosts=[names[0]], on=[names[0]])
+    assert r.rate == pytest.approx(0.5 / 6)
+
+
 # ------------------------------------------------------------------ rounding
 def test_rounding_a_design_to_whole_plies(book):
     design = PlyStack([PlyGroup("uc", 4, 0.0, 6.0, n_end=2, thickness=0.0014, drop_spacing=1.0),

@@ -14,7 +14,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Known issues
 
-- Where a web splits the spar cap into pieces, `DesignMap.layer_rates` can lose the rate of a moving edge, or the cap's pieces with `on=`. Bug log PB-002 to PB-004 (#89, #90).
+- `DesignMap.layer_rates` can lose the rate of a moving edge where the kernel rounds a layer's share. Bug log PB-002 (#89).
+- A drop rule tightened to a narrow host can leave a ply narrower than `min_width`, or with no width, where several plies stop at one station. Bug log PB-005 (#94).
 
 ### Changed
 
@@ -25,6 +26,7 @@ All notable changes to this project are listed here. The format follows
 ### Fixed
 
 - A drop rule's stagger tightens to a spar cap that a web splits into pieces (`PlyStack.extents` and `whole_ply_extents` with `rule=` and `geo=`; bug log PB-001). The kernel gives no width for such a cap, and the stagger was left at the full ramp without a warning, so the plies were too narrow there. **This moves layups made by 0.2.0 and 0.3.0** where a span sample falls on such a split, or where the host is not on the blade, and the full ramp does not fit; others keep theirs. Samples where the host is absent are now left out, and a NaN width given to `Stagger` raises an error (#90).
+- `DesignMap.layer_rates` on a spar cap that a web splits: `on=` takes in the cap's pieces, and a moving edge is judged by the width of the cap, not of the piece. Both lost rates without an error (bug log PB-003 and PB-004) (#94).
 - `whole_ply_extents` rounds layers of one ply that share a band of a wall together, such as the two faces of a web or the outer and inner skin (bug log PB-006). Each was rounded on its own, so the wall could be a ply too thick or too thin; it is now the nearest whole number of plies, and an odd ply between equal faces goes to the outer one. **This moves layups made by 0.3.0** where a table splits one material into two layers of a wall, by at most one ply a layer; other walls keep theirs. `WholePlies.splits` (`SplitLayerRow`) lists where a layer has a ply more or fewer for it, or none (`without_ply`): a wall of two faces under 1.5 plies in total keeps a ply on one face only, and should not be used for web buckling or local bending there. R5, V5, U3 (#100).
 
 ## [0.3.0] - 2026-12-26

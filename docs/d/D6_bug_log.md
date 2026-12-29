@@ -12,8 +12,9 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 |---|---|---|---|---|---|
 | [PB-001](#pb-001) | ply book | A stagger is not tightened where a web splits the spar cap | Fixed | #90 | Unreleased |
 | [PB-002](#pb-002) | ply book | `layer_rates` loses a moving edge's rate where the kernel rounds the layer's share | Open | – | – |
-| [PB-003](#pb-003) | ply book | `layer_rates(on=[cap])` leaves out the elements on the cap's pieces | Open | – | – |
-| [PB-004](#pb-004) | ply book | `layer_rates` judges a moving edge by the width of the cap's piece, not the cap | Open | – | – |
+| [PB-003](#pb-003) | ply book | `layer_rates(on=[cap])` leaves out the elements on the cap's pieces | Fixed | #94 | Unreleased |
+| [PB-004](#pb-004) | ply book | `layer_rates` judges a moving edge by the width of the cap's piece, not the cap | Fixed | #94 | Unreleased |
+| [PB-005](#pb-005) | ply book | A tightened stagger leaves a ply too narrow where several plies stop together | Open | – | – |
 | [PB-006](#pb-006) | ply book | Two layers of one material in a wall are rounded to whole plies one by one | Fixed | #100 | Unreleased |
 | [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Open | – | – |
 | [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Open | – | – |
@@ -129,8 +130,8 @@ shares.
 (pb-003)=
 ## PB-003 · `layer_rates(on=[cap])` leaves out the elements on the cap's pieces
 
-**Affected versions.** Main only, since #77 (`0cdf1db`), with kernel 0.9.19 or later, whose layer
-reports reach the pieces. Issue [#76](https://github.com/samhughes-fea/plybook/issues/76).
+**Affected versions.** Main only, from #77 (`0cdf1db`) to #94, with kernel 0.9.19 or later, whose layer
+reports reach the pieces. Issue [#91](https://github.com/samhughes-fea/plybook/issues/91).
 
 **Symptom.** `on=` is compared with each element's full host name, so `<cap>:<piece>` does not
 match the cap, and the element is skipped without an error.
@@ -152,17 +153,19 @@ CI installs (0.9.18) does not report pieces.
 **Similar code.** `on=` is the only place that compares host names. The width of a piece's host is
 PB-004.
 
-**Check that will catch it.** None yet. It comes with the fix: the rates with `on=` on a cut through a
-split cap.
+**Fix.** A region named in `on` takes in its pieces (`design.py`). A piece named in `on` stands for
+itself.
 
-**Planned fix.** With the rest of plan step P10: a region's name takes in its pieces.
+**Verification.** `tests/test_design.py`: `test_a_region_named_in_on_takes_in_its_pieces`, which fails
+before the fix. Kind of evidence: equations, the exact list of elements reached; the hosts are given
+by hand, because CI's kernel (0.9.18) does not report layers on pieces.
 
 (pb-004)=
 ## PB-004 · `layer_rates` judges a moving edge by the width of the cap's piece, not the cap
 
-**Affected versions.** Main only, since #77 (`0cdf1db`), with a map made with `geo=` and kernel
+**Affected versions.** Main only, from #77 (`0cdf1db`) to #94, with a map made with `geo=` and kernel
 0.9.19 or later, whose layer reports name the pieces.
-Issue [#76](https://github.com/samhughes-fea/plybook/issues/76).
+Issue [#91](https://github.com/samhughes-fea/plybook/issues/91).
 
 **Symptom.** An element on `<cap>:<piece>` is given the width of its piece. The stagger was built
 on the whole cap. Where the ramp fits the cap and not the piece, the edge is taken as held by the
@@ -182,10 +185,51 @@ the search for code similar to PB-001.
 **Similar code.** `PlyStack.extents` and `whole_ply_extents` take the host the caller names, so they
 use the whole cap's width.
 
-**Check that will catch it.** None yet. It comes with the fix: the same layer refused, or given its
-full rate, on the cap and on its pieces.
+**Fix.** The edge is judged by the width of the host the stack lies on: the cap, or the piece where
+`on` names the piece. Where `on` is not given it may be either, and the rate is refused if the edge
+moves on one of them.
 
-**Planned fix.** With the rest of plan step P10: take the width of the region the piece belongs to.
+**Verification.** `tests/test_design.py`:
+`test_a_moving_edge_on_a_piece_is_judged_by_the_width_of_the_cap`, which fails before the fix. Kind of
+evidence: equations. The edge's rate on the whole cap is (R6.6) by hand, and the refusal is exact.
+
+(pb-005)=
+## PB-005 · A tightened stagger leaves a ply too narrow where several plies stop together
+
+**Affected versions.** 0.2.0, 0.3.0 and main, wherever a `DropRule` is tightened to a host.
+Issue [#93](https://github.com/samhughes-fea/plybook/issues/93).
+
+**Symptom.** A ply is left narrower than the rule's `min_width`, or its two edges cross, with no error.
+It needs a host narrow enough to tighten the stagger, and several plies that stop (or start) at one
+station with a short interval beyond it. A single `PlyGroup` kept its width in the cases tried.
+
+**Effect on results.** The laminate is too thin near that station. Any analysis given these extents
+inherits the fault. No known stored result is affected (read from code, not run). Layups without a
+drop rule are not affected (run).
+
+**Evidence.** With the book of PB-001:
+
+```python
+w = 0.0708
+rows = PlyStack([PlyGroup("uc", 3, 4.0, 8.0, n_end=3), PlyGroup("uc", 3, 4.0, 9.0, n_end=3)]).rows(book)
+w - 2 * Stagger(rows, DropRule(20.0)).inset(0, 8.0, w)                  # -0.0062: the edges cross
+w - 2 * Stagger(rows, DropRule(20.0, min_width=0.02)).inset(0, 8.0, w)  #  0.0156, below 0.02
+```
+
+**Root cause.** The room is shared over $n(z) + 1$ gaps, (R4.7), with $n(z)$ interpolated between the
+midpoints of the intervals. Before a station where several plies stop, $n(z)$ is already well below
+the number of steps still there, 3.6 instead of 6 above. (R4.10) takes the deepest step to be at most
+$n - 1$, which the interpolated count does not keep.
+
+**Why the tests missed it.** The minimum width is tested on one group and at one station away from a
+drop. The stagger's reference is the code it was ported from, which has the same rule.
+
+**Similar code.** `extents` and `whole_ply_extents` both use `Stagger`. No other code shares the width.
+
+**Check that will catch it.** None yet. It comes with the fix: every ply keeps `min_width` at every
+station, over stacks whose plies stop together.
+
+**Planned fix.** Not known yet. It moves default results.
 
 (pb-006)=
 ## PB-006 · Two layers of one material in a wall are rounded to whole plies one by one
