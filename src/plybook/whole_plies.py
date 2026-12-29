@@ -43,6 +43,7 @@ import numpy as np
 from plybook.book import PlyBook, PlyDefinition
 from plybook.drops import DropRule, Stagger, StaggerRow, _ramps, _warn_steep, _width_law, staggered_t_range
 from plybook.groups import PlyRow, layer_key
+from plybook.windio import key_by_surface
 
 #: Span samples taken across an extent whose thickness is a law without knots.
 DEFAULT_SAMPLES = 65
@@ -473,7 +474,9 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
     ----------
     extents:
         The kernel's layer extents of a windIO table (``blade.layer_extents_from_windio``),
-        each keyed by its layer's name, which must name a ply of ``book``.
+        each keyed by its layer's name, which must name a ply of ``book``. An off-axis layer
+        takes the key of its side of the blade (:func:`~plybook.key_by_surface`), and
+        is reported by side.
     book:
         The ply book, normally ``book_from_windio`` of the same table; a ply's
         ``ply_thickness`` (windIO ``ply_t``) sets the count.
@@ -518,6 +521,7 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
     out: list[Any] = []
     ramps: list[StaggerRow] = []
     stats: dict[str, dict[str, Any]] = {}
+    extents = key_by_surface(extents, book)
     counted, splits = _counted(extents, book, zs)
     for index, e in enumerate(extents):
         d = book[e.layer]

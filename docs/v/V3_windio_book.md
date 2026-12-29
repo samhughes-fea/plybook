@@ -3,7 +3,7 @@
 ## Scope
 
 Checks [R3](../r/R3_windio_book.md): the elastic mapping (R3.1)–(R3.2), the
-strength rule, the fibre angle (R3.3) and the book's names, cards and flags.
+strength rule, the fibre angle (R3.3), its sign (R3.4) and the book's names, cards and flags.
 
 ## Method
 
@@ -22,6 +22,8 @@ with skin, cap, web and coating layers is read into a book and bound to a lamina
 | A material with no modulus, two moduli for an orthotropic one, no $\nu$ | refused, naming the material and the missing key |
 | One ply per layer, named as the layer; one card per material; `ply_t` | as given |
 | Angle varying along the span, without and with $s(z)$ | refused; (R3.3) at two spans |
+| A layer at $10°$ on both caps of a kernel blade: the fibre's part towards the leading edge, with and without whole plies (R3.4) | $\sin 10°$ on every element of both caps, to $10^{-12}$ |
+| Layers at $0°$ or $90°$, an isotropic one, one on a web; an off-axis one on neither side | one ply, as in the file; refused |
 | Cards passed in, an unknown material, a duplicate layer | used; refused; refused |
 
 ## Limits
@@ -35,4 +37,6 @@ with the orchestrator's is the orchestrator's global check.
 
 ## In CI
 
-All exact or `pytest.approx` default, in `tests/test_windio.py`.
+The fibre's direction is of the equations: the reference is the schema's definition, and the tolerance of $10^{-12}$ is for
+round-off (`test_a_positive_windio_angle_turns_the_fibre_towards_the_leading_edge_on_both_sides`). The others are exact or
+`pytest.approx` default. All are in `tests/test_windio.py`.

@@ -26,6 +26,7 @@ from __future__ import annotations
 import math
 import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -36,6 +37,11 @@ from plybook.book import PlyBook, PlyDefinition
 #: Normalised span position ``s`` in ``[0, 1]`` at span ``z`` in metres, as the
 #: blade's reference axis maps them.
 SpanMap = Callable[[float], float]
+
+#: Separator between a windIO layer's name and the side of the blade in the name of an off-axis ply.
+SIDE_SEPARATOR = "@"
+#: The sides of the blade such a ply may name.
+SIDES = ("suction", "pressure")
 
 
 def _list(value: Any, n: int, what: str) -> list[float]:
@@ -134,29 +140,70 @@ def _angle(layer: Mapping[str, Any], s_of_z: SpanMap | None) -> float | Callable
     return lambda z: float(np.interp(float(s_of_z(float(z))), g, v))
 
 
-def _warn_off_axis(layers: Sequence[Mapping[str, Any]], oriented: Collection[str]) -> None:
-    """One warning naming the layers whose fibre angle has the wrong sign on the suction side (bug PB-010).
+def _off_axis(layer: Mapping[str, Any]) -> bool:
+    """True where the layer's fibres are off 0 and 90 degrees somewhere, so that the sign of its angle matters."""
+    fo = layer.get("fiber_orientation", layer.get("fibre_orientation"))
+    if fo is None:
+        return False
+    turn = np.asarray(fo["values"], dtype=np.float64) % 90.0
+    return bool(np.any(np.minimum(turn, 90.0 - turn) > 1e-9))
 
-    ``oriented`` are the materials whose stiffness may depend on the angle. At 0 or 90 degrees the sign makes no
-    difference.
+
+def _reversed(angle: float | Callable[[float], float]) -> float | Callable[[float], float]:
+    if callable(angle):
+        return lambda z: -angle(z)
+    return -angle
+
+
+def surface_key(layer: str, side: str) -> str:
+    """The book name of an off-axis windIO layer on one ``side`` of the blade, ``"suction"`` or ``"pressure"``."""
+    if side not in SIDES:
+        raise ValueError(f"side must be one of {SIDES}, got {side!r}")
+    return f"{layer}{SIDE_SEPARATOR}{side}"
+
+
+def key_by_surface(extents: Sequence[Any], book: PlyBook) -> tuple[Any, ...]:
+    """The kernel's windIO layer extents with each off-axis layer keyed by the side of the blade it lies on.
+
+    windIO counts a fibre angle positive towards the leading edge on either surface, and the
+    kernel's element normal, about which a book's angle turns, points the other way on the
+    other side. :func:`book_from_windio` therefore holds such a layer as two plies,
+    ``"<layer>@suction"`` and ``"<layer>@pressure"``, and this gives each extent the one
+    of its host's side. Extents of other layers are returned as they are.
+    :func:`~plybook.whole_ply_extents` does this itself.
+
+    Raises
+    ------
+    ValueError
+        An off-axis layer on a host that is on neither side, such as the base of an open
+        trailing edge, where the file's angle has no meaning.
     """
-    names = []
-    for layer in layers:
-        fo = layer.get("fiber_orientation", layer.get("fibre_orientation"))
-        if fo is not None and str(layer["material"]) in oriented:
-            turn = np.asarray(fo["values"], dtype=np.float64) % 90.0
-            if np.any(np.minimum(turn, 90.0 - turn) > 1e-9):
-                names.append(str(layer["name"]))
-    if names:
-        warnings.warn(f"windIO layers {', '.join(map(repr, names))} have fibres off 0 and 90 degrees: windIO turns a positive "
-                      "angle towards the leading edge, and the book turns it towards the trailing edge on the suction side "
-                      "(plybook issue 111)", UserWarning, stacklevel=3)
+    out = []
+    for e in extents:
+        if e.layer in book or surface_key(e.layer, "suction") not in book:
+            out.append(e)
+            continue
+        side = next((s for s in SIDES if f"{s}_surface" in e.host), None)
+        if side is None:
+            raise ValueError(f"layer extent {e.name!r}: host {e.host!r} is on neither the suction nor the pressure side, so "
+                             f"the windIO angle of layer {e.layer!r} has no direction there; key the extent by "
+                             f"{surface_key(e.layer, 'suction')!r} or {surface_key(e.layer, 'pressure')!r}, or leave it out")
+        out.append(replace(e, layer=surface_key(e.layer, side)))
+    return tuple(out)
 
 
 def book_from_windio(materials: Sequence[Mapping[str, Any]], layers: Sequence[Mapping[str, Any]], *,
                      s_of_z: SpanMap | None = None, cards: Mapping[str, MaterialCard] | None = None,
                      non_structural: Collection[str] = (), name: str = "") -> PlyBook:
     """One ply per windIO layer, named as the layer, from loaded ``materials`` and ``layers``.
+
+    windIO angles are in degrees, positive towards the leading edge on either surface; a
+    book's turn about the outward normal, which is the other way on the suction side. So a
+    layer whose fibres are off 0 and 90 degrees becomes two plies, ``"<layer>@suction"``
+    with the sign changed and ``"<layer>@pressure"`` with the file's (R3.4), and
+    :func:`key_by_surface` gives the kernel's extents those keys. A layer of a material the
+    file marks isotropic, and one on a web, stays one ply. windIO does not say which way an
+    angle turns on a web: there it is taken about the kernel's web normal, with a warning.
 
     Parameters
     ----------
@@ -166,10 +213,7 @@ def book_from_windio(materials: Sequence[Mapping[str, Any]], layers: Sequence[Ma
         The blade's ``layers`` list (skin and web layers alike), as loaded.
     s_of_z:
         Normalised span ``s`` at span ``z`` in metres; needed only when a
-        layer's fibre orientation varies along the span. windIO angles are in
-        degrees. The book takes them about the outward normal from ``e1`` of the
-        kernel's E frame, which is the wrong sign on the suction side; a
-        ``UserWarning`` names the layers it matters for (bug PB-010).
+        layer's fibre orientation varies along the span.
     cards:
         Material cards by windIO material name that replace the ones read from
         ``materials`` (a material with no modulus, or a card from a materials
@@ -189,7 +233,8 @@ def book_from_windio(materials: Sequence[Mapping[str, Any]], layers: Sequence[Ma
     cards = dict(cards or {})
     by_name = {str(m["name"]): m for m in materials}
     made: dict[str, MaterialCard] = {}
-    plies = []
+    plies: list[PlyDefinition] = []
+    webs: list[str] = []
     for layer in layers:
         mat = str(layer["material"])
         if mat not in cards and mat not in by_name:
@@ -197,12 +242,25 @@ def book_from_windio(materials: Sequence[Mapping[str, Any]], layers: Sequence[Ma
         if mat not in made:
             made[mat] = cards[mat] if mat in cards else material_card(by_name[mat])
         ply_t = by_name.get(mat, {}).get("ply_t")
-        plies.append(PlyDefinition(
+        ply = PlyDefinition(
             str(layer["name"]), made[mat], _angle(layer, s_of_z),
             structural=not (mat in non_structural or str(layer["name"]) in non_structural),
-            ply_thickness=float(ply_t) if ply_t is not None and float(ply_t) > 0.0 else None))
-    _warn_off_axis(layers, {m for m in made if m in cards or bool(float(by_name[m].get("orth", 0) or 0))})
+            ply_thickness=float(ply_t) if ply_t is not None and float(ply_t) > 0.0 else None)
+        # A card passed in may be of any material; the file says which of its own are isotropic.
+        oriented = mat in cards or bool(float(by_name[mat].get("orth", 0) or 0))
+        if not (oriented and _off_axis(layer)):
+            plies.append(ply)
+        elif layer.get("web"):
+            plies.append(ply)
+            webs.append(ply.name)
+        else:
+            plies += [replace(ply, name=surface_key(ply.name, "suction"), angle=_reversed(ply.angle)),
+                      replace(ply, name=surface_key(ply.name, "pressure"))]
+    if webs:
+        warnings.warn(f"windIO layers {', '.join(map(repr, webs))} are on a web with fibres off 0 and 90 degrees: windIO turns "
+                      "a positive angle towards the leading edge, which a web does not have, so the book turns it about the "
+                      "kernel's web normal, which points towards the trailing edge", UserWarning, stacklevel=2)
     return PlyBook(plies, name=name)
 
 
-__all__ = ["SpanMap", "book_from_windio", "material_card"]
+__all__ = ["SIDES", "SIDE_SEPARATOR", "SpanMap", "book_from_windio", "key_by_surface", "material_card", "surface_key"]

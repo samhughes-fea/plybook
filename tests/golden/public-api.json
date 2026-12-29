@@ -300,6 +300,10 @@
    "kind": "function",
    "signature": "(stacks: 'Iterable[PlyStack]', z_min: 'float' = -inf, z_max: 'float' = inf) -> 'tuple[float, ...]'"
   },
+  "plybook.key_by_surface": {
+   "kind": "function",
+   "signature": "(extents: 'Sequence[Any]', book: 'PlyBook') -> 'tuple[Any, ...]'"
+  },
   "plybook.layer_key": {
    "kind": "function",
    "signature": "(ply: 'str', number: 'int') -> 'str'"
@@ -327,6 +331,10 @@
   "plybook.stagger_report": {
    "kind": "function",
    "signature": "(stagger: 'Stagger', host: 'str', zs: 'Sequence[float]', width: 'Callable[[float], float]') -> 'list[StaggerRow]'"
+  },
+  "plybook.surface_key": {
+   "kind": "function",
+   "signature": "(layer: 'str', side: 'str') -> 'str'"
   },
   "plybook.whole_ply_extents": {
    "kind": "function",

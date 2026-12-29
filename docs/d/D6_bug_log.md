@@ -19,7 +19,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Fixed | #101 | Unreleased |
 | [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Fixed | #102 | Unreleased |
 | [PB-009](#pb-009) | ply book | Layers or groups that share a rounding do not always add up to their total | Fixed | #110 | Unreleased |
-| [PB-010](#pb-010) | windIO reader | `book_from_windio` gives an off-axis layer on the suction side the wrong sign | Open | – | – |
+| [PB-010](#pb-010) | windIO reader | `book_from_windio` gives an off-axis layer on the suction side the wrong sign | Fixed | #116 | Unreleased |
 | [PB-011](#pb-011) | ply book | `PlyBook.mass_per_area` leaves out layers when its two lists differ in length | Open | – | – |
 | [PB-012](#pb-012) | windIO reader | `material_card` drops extra or conflicting elastic constants | Open | – | – |
 
@@ -402,7 +402,7 @@ equations ((R6.10) and (R5.6) by hand) and numerics (the made-up stacks).
 (pb-010)=
 ## PB-010 · `book_from_windio` gives an off-axis layer on the suction side the wrong sign
 
-**Affected versions.** 0.2.0, 0.3.0 and main. Issue [#111](https://github.com/samhughes-fea/plybook/issues/111).
+**Affected versions.** 0.2.0, 0.3.0, and main until #116. Issue [#111](https://github.com/samhughes-fea/plybook/issues/111).
 
 **Symptom.** A layer whose windIO `fiber_orientation` is not 0° or 90° has its fibres turned towards the trailing edge
 on the suction side, where the file means the leading edge. There is no error or warning.
@@ -421,10 +421,18 @@ took the two conventions to be the same, and the reader passes the angle on unch
 **Why the tests missed it.** They compare the angle with the number in the file, and not the direction of the fibre on a
 blade with what the file means.
 
-**Similar code.** Not known yet.
+**Similar code.** The angle of a `PlyGroup` or a `PlyDefinition` built by hand is defined about the outward normal, so it
+is right as given. Fibre rules are evaluated by the kernel in the same frame.
 
-**Fix.** Not made yet. Until then `book_from_windio` warns, naming the layers it matters for
-(`test_layers_off_axis_are_named_in_a_warning`). The warning changes no angle.
+**Fix.** A layer whose sign matters becomes two plies, one for each side of the blade, with the sign of (R3.4).
+`key_by_surface` gives the kernel's extents the key of their side, and `whole_ply_extents` does so itself.
+
+**Check that now catches it.** The direction of the fibre on every element of both caps of a kernel blade, against the
+schema's definition.
+
+**Verification.** `tests/test_windio.py`:
+`test_a_positive_windio_angle_turns_the_fibre_towards_the_leading_edge_on_both_sides`; it fails before the fix. Kind of
+evidence: equations.
 
 (pb-011)=
 ## PB-011 · `PlyBook.mass_per_area` leaves out layers when its two lists differ in length
