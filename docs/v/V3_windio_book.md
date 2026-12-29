@@ -7,8 +7,10 @@ strength rule, the fibre angle (R3.3) and the book's names, cards and flags.
 
 ## Method
 
-Synthetic windIO entries in the schema's shapes, with values chosen so every index is
-distinct, are read and compared with the expected card field by field. A layer table
+windIO entries in the schema's shapes are read and compared with the expected card field by
+field. The orthotropic one is made up, with a different value for each index that has to be kept
+apart. The triax, foam, resin and gelcoat are rounded from the public windIO file of the IEA 15 MW
+reference turbine {cite:p}`gaertner2020`. A layer table
 with skin, cap, web and coating layers is read into a book and bound to a laminate.
 
 ## Results

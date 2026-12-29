@@ -17,6 +17,7 @@ def cards():
 
 @pytest.fixture(scope="module")
 def book(cards):
+    # blade-numbers: published, SAND2013-2569 (Resor 2013), Table 5: 0.94 mm is the ply of its SNL (Triax). The rest is made up.
     return PlyBook([
         PlyDefinition("triax", cards["E-glass/epoxy"], 45.0, ply_thickness=0.00094),
         PlyDefinition("uc", cards["T300/5208"], 0.0, ply_thickness=0.001),

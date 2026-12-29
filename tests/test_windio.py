@@ -7,7 +7,10 @@ from laminate_constitutive_model import MaterialCard, create_default_library
 
 from plybook import book_from_windio, material_card
 
-# Synthetic windIO entries in the schema's shapes (not any published blade's values).
+# windIO entries in the schema's shapes. UD is made up, with a different value for each index the reader must keep apart.
+# blade-numbers: published, windIO file of the IEA 15 MW reference turbine (Gaertner et al. 2020; Apache-2.0 licence),
+# https://github.com/IEAWindTask37/IEA-15-240-RWT/blob/2e4c0346ec3ac7cf027c27b815bedb07bbf45a2e/WT_Ontology/IEA-15-240-RWT.yaml:
+# its glass_triax, medium_density_foam, resin and Gelcoat, rounded to two or three figures (TRIAX_NO_S's density is made up).
 UD = {"name": "ud", "orth": 1, "rho": 1900.0, "ply_t": 0.001,
       "E": [40.0e9, 10.0e9, 10.0e9], "G": [4.0e9, 4.0e9, 3.5e9], "nu": [0.28, 0.28, 0.4],
       "Xt": [900.0e6, 40.0e6, 40.0e6], "Xc": [700.0e6, 140.0e6, 140.0e6], "S": [60.0e6, 60.0e6, 50.0e6]}
