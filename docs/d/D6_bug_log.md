@@ -16,8 +16,8 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-004](#pb-004) | ply book | `layer_rates` judges a moving edge by the width of the cap's piece, not the cap | Fixed | #94 | Unreleased |
 | [PB-005](#pb-005) | ply book | A tightened stagger leaves a ply too narrow where several plies stop together | Fixed | #96 | Unreleased |
 | [PB-006](#pb-006) | ply book | Two layers of one material in a wall are rounded to whole plies one by one | Fixed | #100 | Unreleased |
-| [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Open | – | – |
-| [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Open | – | – |
+| [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Fixed | #101 | Unreleased |
+| [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Fixed | #102 | Unreleased |
 
 Areas: `PB` the ply book and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -294,7 +294,7 @@ against the bound of R5; no independent code, published study or measurement.
 (pb-007)=
 ## PB-007 · `round_to_whole_plies` rounds groups of one ply one by one
 
-**Affected versions.** Main only, since #77 (`0cdf1db`). No release has `round_to_whole_plies`.
+**Affected versions.** Main only, from #77 (`0cdf1db`) to #101. No release has `round_to_whole_plies`.
 Issue [#98](https://github.com/samhughes-fea/plybook/issues/98).
 
 **Symptom.** As PB-006, for a design: two groups of one ply in a stack are each rounded on their own.
@@ -307,22 +307,45 @@ plies a face: 4 mm for 3 mm. The script is on the issue.
 
 **Why the tests missed it.** They round stacks with one group of each ply.
 
-**Similar code.** Found by the search for code similar to PB-006.
+**Root cause.** The plies at the start and the end of a group were rounded group by group, (R6.9).
 
-**Check that will catch it.** None yet. It comes with the fix: the plies of a stack against the
-nearest whole number of the design's total.
+**Similar code.** Found by the search for code similar to PB-006. No other code turns a thickness into plies.
+
+**Fix.** Groups of one ply share the nearest whole number of their total at both ends of their window,
+(R6.10), an odd ply between equal groups going to the outer one (`design.py`). Stacks with two or more
+groups of one ply move; others do not.
+
+**Check that now catches it.** The plies of a stack at the ends of its windows against the design's total.
+
+**Verification.** `tests/test_design.py`: `test_groups_of_one_ply_round_to_the_nearest_whole_stack`, which fails
+before the fix, `test_a_short_group_takes_what_the_longer_one_leaves` and
+`test_other_groups_round_on_their_own`. Kind of evidence: equations, by hand and against the bound of half a ply.
 
 (pb-008)=
 ## PB-008 · `WholePlyRow.vanishes` misses a layer that tapers straight to nothing
 
-**Affected versions.** 0.3.0 and main. Issue [#99](https://github.com/samhughes-fea/plybook/issues/99).
+**Affected versions.** 0.3.0, and main until #102. Issue [#99](https://github.com/samhughes-fea/plybook/issues/99).
 
 **Symptom.** `vanishes` is false for a layer whose thickness runs straight from half a ply or more to
 zero, though it has no ply over the last part.
 
-**Effect on results.** None on the plies. The flag in the report is wrong.
+**Effect on results.** None on the plies, positions or thicknesses. The flag in the report is wrong.
 
 **Evidence.** 2 mm tapering to nothing over 1 m in 1 mm plies: the last ply ends at 0.75 m and the
 flag is false. The script is on the issue.
 
-**Planned fix.** Judge the spans between crossings, as is done for layers that share their rounding.
+**Root cause.** The flag looked for a thickness strictly between nothing and half a ply at the samples and
+the half-ply crossings. On a straight run to zero none of them has one.
+
+**Why the tests missed it.** They taper a layer to a thin end, not to nothing.
+
+**Similar code.** `round_to_whole_plies` judges its flag between the drops, and is right. Layers that share their
+rounding (PB-006) were already judged between crossings.
+
+**Fix.** The flag is judged on the spans between crossings (`whole_plies.py`).
+
+**Check that now catches it.** The flag against the span that ply 1 covers.
+
+**Verification.** `tests/test_whole_plies.py`:
+`test_a_layer_that_tapers_straight_to_nothing_is_reported_as_vanishing`, which fails before the fix. Kind of evidence:
+equations, exact.
