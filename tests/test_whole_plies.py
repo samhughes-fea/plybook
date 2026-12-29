@@ -172,3 +172,173 @@ def test_stepped_extents_reach_the_mesh_as_whole_plies_and_refuse_a_rule(geo, bo
     assert counts == {1.0, 2.0, 3.0, 4.0}
     with pytest.raises(ValueError, match="per_ply"):
         whole_ply_extents([_cap()], book, rule=DropRule(20.0), per_ply=False)
+
+
+# Layers of one material in one wall share their rounding (bug log PB-006).
+
+FULL = (0.0, 1.0)
+
+
+def _faces(front, back, z=(0.0, 1.0), bands=(FULL, FULL), names=("front", "back"), host="web"):
+    """The two faces of a wall, the front one outermost, each a table law over ``z``."""
+    return [LayerExtent(f"{n}@{host}", host, band, TableLaw(list(z), list(t)), (z[0], z[-1]), position=p, layer=n)
+            for n, t, band, p in zip(names, (front, back), bands, (3.0, 1.0))]
+
+
+@pytest.fixture(scope="module")
+def web_book():
+    lib = create_default_library()
+    glass, carbon = lib.get("E-glass/epoxy"), lib.get("T300/5208")
+    return PlyBook([PlyDefinition("front", glass, 45.0, ply_thickness=TP),
+                    PlyDefinition("back", lib.get("E-glass/epoxy"), 45.0, ply_thickness=TP),  # an equal card, not the same object
+                    PlyDefinition("turned", glass, 0.0, ply_thickness=TP),
+                    PlyDefinition("thick", glass, 45.0, ply_thickness=2 * TP),
+                    PlyDefinition("carbon", carbon, 45.0, ply_thickness=TP),
+                    PlyDefinition("foam", glass, 0.0)])
+
+
+def _plies(extents, layer, z, t=0.5):
+    """How many plies of ``layer`` lie at ``(t, z)``."""
+    return sum(1 for e in extents if e.layer.split("#")[0] == layer and e.z_range[0] <= z < e.z_range[1]
+               and e.t_window(z)[0] <= t <= e.t_window(z)[1])
+
+
+@pytest.mark.parametrize("front, back, plies", [(1.5, 1.5, (2, 1)), (1.3, 1.3, (2, 1)), (2.0, 2.0, (2, 2)), (1.2, 1.2, (1, 1)),
+                                                (0.7, 0.7, (1, 0)), (3.4, 1.4, (4, 1)), (3.2, 1.4, (3, 2)), (3.6, 1.6, (4, 1))])
+def test_two_faces_of_one_material_round_to_the_nearest_whole_wall(web_book, front, back, plies):
+    foam = LayerExtent("foam@web", "web", FULL, 0.02, (0.0, 1.0), position=2.0, layer="foam")
+    out = whole_ply_extents([*_faces([front * TP] * 2, [back * TP] * 2), foam], web_book)
+    assert (_plies(out.extents, "front", 0.5), _plies(out.extents, "back", 0.5)) == plies
+    assert foam in out.extents
+    alone = tuple(math.floor(t + 0.5) for t in (front, back))
+    assert [(s.host, s.layers, s.z_range, s.plies) for s in out.splits] == (
+        [] if plies == alone else [("web", ("front", "back"), (0.0, 1.0), plies)])
+    assert out.row("back").vanishes == (plies[1] == 0)
+    assert out.row("back").max_plies == plies[1]
+    assert out.row("back").max_difference == pytest.approx(abs(plies[1] - back) * TP, abs=1e-12)
+
+
+@pytest.mark.parametrize("per_ply", [True, False])
+def test_a_tapering_wall_is_never_more_than_half_a_ply_from_the_file(web_book, per_ply):
+    # Faces that taper at different rates from 5 and 3 plies: worked against the file's total at each z.
+    front, back, z = (0.005, 0.0041, 0.0007), (0.003, 0.0032, 0.0011), (0.0, 1.0, 3.0)
+    faces = _faces(front, back, z)
+    out = whole_ply_extents(faces, web_book, per_ply=per_ply)
+    assert not check_layer_extents(out.extents)
+    worst = {"front": 0.0, "back": 0.0}
+    for i in range(600):
+        at = 3.0 * (i + 0.37) / 600
+        file = [float(e.thickness_at(0.5, at)) for e in faces]
+        got = {n: sum(float(e.thickness_at(0.5, at)) for e in out.extents
+                      if e.layer.split("#")[0] == n and e.z_range[0] <= at <= e.z_range[1]) for n in worst}
+        assert abs(sum(got.values()) - sum(file)) <= 0.5 * TP + 1e-9
+        for n, t in zip(worst, file):
+            worst[n] = max(worst[n], abs(got[n] - t))
+        row = [s.plies for s in out.splits if s.z_range[0] <= at < s.z_range[1]]
+        plies = tuple(round(v / TP) for v in got.values())
+        assert row == ([] if plies == tuple(math.floor(t / TP + 0.5) for t in file) else [plies])
+    assert all(worst[n] <= out.row(n).max_difference <= TP for n in worst)
+
+
+def test_the_split_rows_are_where_equal_faces_hold_an_odd_number_of_plies(web_book):
+    # Both faces taper from 2 to 1 ply: the wall holds 4 plies to 1.75 each, 3 to 1.25, then 2.
+    out = whole_ply_extents(_faces((0.002, 0.001), (0.002, 0.001)), web_book)
+    assert [(s.layers, s.plies) for s in out.splits] == [(("front", "back"), (2, 1))]
+    assert out.splits[0].z_range == pytest.approx((0.25, 0.75), abs=1e-8)
+    # Each ply is one piece: none stops where another of the same material starts.
+    assert sorted(e.layer for e in out.extents) == ["back#1", "back#2", "front#1", "front#2"]
+
+
+def test_a_narrower_inner_layer_takes_the_rounding_and_the_wider_one_keeps_its_own(web_book):
+    # The inner skin stops short of the host's edge, as at a trailing edge: 1.4 plies each.
+    for bands, names in ((((0.0, 1.0), (0.0, 0.7)), ("front", "back")), (((0.0, 0.7), (0.0, 1.0)), ("back", "front"))):
+        out = whole_ply_extents(_faces([0.0014] * 2, [0.0014] * 2, bands=bands, names=names), web_book)
+        assert (_plies(out.extents, "front", 0.5), _plies(out.extents, "back", 0.5)) == (1, 2)  # 2.8 plies: 3
+        assert (_plies(out.extents, "front", 0.5, 0.9), _plies(out.extents, "back", 0.5, 0.9)) == (1, 0)  # 1.4: 1
+
+
+def test_layers_share_their_rounding_only_over_the_span_and_band_they_share(web_book):
+    short = [_faces([0.0014] * 2, [0.0014] * 2)[0], _faces([0.0014] * 2, [0.0014] * 2, z=(0.4, 2.0))[1]]
+    out = whole_ply_extents(short, web_book)
+    assert [_plies(out.extents, "front", z) for z in (0.2, 0.7)] == [1, 2]
+    assert [_plies(out.extents, "back", z) for z in (0.7, 1.5)] == [1, 1]
+    assert [s.z_range for s in out.splits] == [(0.4, 1.0)]
+    # A band that opens along the span: the wider band keeps its own rounding.
+    opening = (0.0, TableLaw([0.0, 1.0], [0.5, 1.0]))
+    out = whole_ply_extents(_faces([0.0014] * 2, [0.0014] * 2, bands=((0.0, 0.8), opening)), web_book)
+    assert [(s.layers, s.plies) for s in out.splits] == [
+        (("front", "back"), (1, 2)), (("front", "back"), (2, 1)), (("back", "front"), (1, 2))]
+    # The back band is the narrower to 0.79, the same band to 0.81, then the wider.
+    assert [v for s in out.splits for v in s.z_range] == pytest.approx([0.0, 0.58, 0.58, 0.62, 0.62, 1.0])
+
+
+@pytest.mark.parametrize("extents", [
+    _faces([0.0014] * 2, [0.0014] * 2, bands=((0.0, 0.5), (0.5, 1.0))),  # side by side
+    _faces([0.0014] * 2, [0.0014] * 2, bands=((0.0, 0.7), (0.3, 1.0))),  # neither covers the other
+    _faces([0.0014] * 2, [0.0014] * 2, names=("front", "carbon")),  # another material
+    _faces([0.0014] * 2, [0.0014] * 2, names=("front", "turned")),  # another fibre angle
+    _faces([0.0014] * 2, [0.0014] * 2, names=("front", "thick")),  # another ply thickness
+    _faces([0.0014] * 2, [0.0014] * 2)[:1] + _faces([0.0014] * 2, [0.0014] * 2, host="other")[1:],  # two walls
+])
+def test_walls_without_split_layers_round_each_layer_on_its_own(web_book, extents):
+    out = whole_ply_extents(extents, web_book)
+    alone = [x for e in extents for x in whole_ply_extents([e], web_book).extents]
+    assert [(e.name, e.host, e.t_range, e.thickness, e.z_range, e.position, e.layer) for e in out.extents] == [
+        (e.name, e.host, e.t_range, e.thickness, e.z_range, e.position, e.layer) for e in alone]
+    assert out.splits == ()
+
+
+def test_split_layers_take_a_drop_rule(web_book):
+    faces = _faces((0.0055, 0.0015), (0.0055, 0.0015))
+    plain, out = whole_ply_extents(faces, web_book), whole_ply_extents(faces, web_book, rule=DropRule(20.0))
+    assert [(e.layer, e.z_range) for e in out.extents] == [(e.layer, e.z_range) for e in plain.extents]
+    assert out.splits == plain.splits and out.report == plain.report
+    assert any(e.has_insets for e in out.extents if e.layer.startswith("back"))
+
+
+def test_the_kernels_mesh_carries_the_shared_rounding_of_split_layers(geo, web_book):
+    faces = _faces((0.0025, 0.0013), (0.0025, 0.0013), z=(0.0, 2.6), bands=((0.1, 0.9), (0.1, 0.9)), host=HOST)
+    out = whole_ply_extents(faces, web_book, per_ply=False)
+    mesh = apply_layer_extents(shell_mesh(geo, h=0.2, method="partition", sub_partitions=out.extents), geo, out.extents)
+    seen = set()
+    for keys, ts, nodes in zip(mesh.layers, mesh.layer_thicknesses, mesh.elements):
+        got = {k: t for k, t in zip(keys, ts) if k in ("front", "back")}
+        if got:
+            z = mesh.nodes[[n for n in nodes if n >= 0], 2].mean()  # the kernel takes a law at the element's middle
+            total = math.floor(2 * faces[0].thickness_at(0.5, z) / TP + 0.5)
+            assert (round(got["front"] / TP), round(got["back"] / TP)) == (total - total // 2, total // 2)
+            assert sum(got.values()) == pytest.approx(total * TP, rel=1e-12)
+            seen.add(total)
+    assert seen == {3, 4, 5}
+
+
+@pytest.mark.parametrize("bands", [
+    ((0.0, 0.995), (0.995, 1.0)),    # a sliver beside a wide band
+    ((0.0, 0.004), (0.004, 0.008)),  # two slivers side by side
+    ((0.0, 0.05), (0.045, 0.095)),   # narrow bands that overlap a little
+])
+def test_a_narrow_band_beside_another_is_not_taken_as_covered(web_book, bands):
+    faces = _faces([0.0014] * 2, [0.0014] * 2, bands=bands)
+    for order in (faces, faces[::-1]):
+        out = whole_ply_extents(order, web_book)
+        assert [e.layer for e in out.extents] == [f"{e.layer}#1" for e in order]
+        assert out.splits == ()
+
+
+def test_a_sliver_inside_a_wider_one_leaves_the_wider_ones_count(web_book):
+    for bands, names in ((((0.496, 0.504), (0.4995, 0.5005)), ("front", "back")),
+                         (((0.4995, 0.5005), (0.496, 0.504)), ("back", "front"))):
+        out = whole_ply_extents(_faces([0.0014] * 2, [0.0014] * 2, bands=bands, names=names), web_book)
+        assert (_plies(out.extents, "front", 0.5), _plies(out.extents, "back", 0.5)) == (1, 2)
+
+
+@pytest.mark.parametrize("front, back, plies, one_sided", [
+    (0.7, 0.7, (1, 0), True), (0.6, 0.3, (1, 0), True), (0.3, 0.6, (0, 1), True), (0.8, 0.8, (1, 1), None), (0.2, 0.2, (0, 0), None),
+    (1.3, 1.3, (2, 1), False)])
+def test_the_splits_say_where_a_face_has_no_ply(web_book, front, back, plies, one_sided):
+    out = whole_ply_extents(_faces([front * TP] * 2, [back * TP] * 2), web_book)
+    assert (_plies(out.extents, "front", 0.5), _plies(out.extents, "back", 0.5)) == plies
+    assert [(s.z_range, s.plies, bool(s.without_ply)) for s in out.splits] == (
+        [] if one_sided is None else [((0.0, 1.0), plies, one_sided)])
+    if one_sided:
+        assert out.splits[0].without_ply == (("back",) if plies[1] == 0 else ("front",))
