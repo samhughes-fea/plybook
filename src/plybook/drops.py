@@ -12,8 +12,9 @@ a given slope instead of stepping:
   per step with both edges ramped and ``(W - min_width) / (n + 1)`` with one,
   where ``W`` is the host's width and ``n`` the number of steps present (made
   continuous between drops, so a drop never widens the plies that remain). The
-  narrowest ply then keeps at least ``min_width``, and the steeper slope is
-  reported (:func:`stagger_report`).
+  narrowest ply then keeps at least ``min_width``. The functions that make the
+  extents warn of the steeper slope, and :meth:`plybook.PlyStack.ramp_report`
+  lists it.
 * **Along the span.** Two drops of one stack closer than ``ramp_ratio`` times
   the dropped thickness overlap their ramps; :func:`span_drop_report` lists
   them.
@@ -28,6 +29,7 @@ edge but spreads a ply its edge crosses over the element at its covered share.
 from __future__ import annotations
 
 import math
+import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -94,7 +96,25 @@ class DropRule:
 
 @dataclass(frozen=True)
 class StaggerRow:
-    """The stagger at one span station: its steps, the host width and the slope it reaches."""
+    """The stagger at one span station: its steps, the host width and the slope it reaches.
+
+    Attributes
+    ----------
+    z:
+        Span position in metres.
+    host:
+        The host.
+    steps:
+        Number of steps of the stagger there (R4, continuous between drops).
+    width:
+        Width of the host in metres; infinite where none was given.
+    nominal_ratio:
+        The ramp the rule asks for: ramp length over the thickness it drops.
+    effective_ratio:
+        The ramp the stagger reaches. A smaller number is a steeper ramp.
+    layer:
+        The layer whose plies these are, for whole plies of a windIO layer; else empty.
+    """
 
     z: float
     host: str
@@ -102,6 +122,7 @@ class StaggerRow:
     width: float
     nominal_ratio: float
     effective_ratio: float
+    layer: str = ""
 
     @property
     def steeper(self) -> bool:
@@ -257,6 +278,48 @@ def _region_width(geo: Any, host: str, z: float) -> float:
         return whole
     names = [run.name for run in geo.section_at(float(z)).shell_graph().loop if run.name.startswith(f"{host}:")]
     return sum(float(host_width(geo, name, z)) for name in names) if names else math.nan
+
+
+def _width_law(geo: Any, host: str) -> Callable[[float], float] | None:
+    """:func:`_region_width` of ``host`` as a function of ``z`` that measures each section once; ``None`` without a blade."""
+    if geo is None:
+        return None
+    known: dict[float, float] = {}
+
+    def width(z: float) -> float:
+        if z not in known:
+            known[z] = _region_width(geo, host, z)
+        return known[z]
+
+    return width
+
+
+def _ramps(stagger: Stagger, host: str, zs: Sequence[float], width: Callable[[float], float] | None,
+           layer: str = "") -> list[StaggerRow]:
+    """The slope at each of ``zs`` where a ply stops short of the host's edge; samples without the host are left out."""
+    out = []
+    for z in sorted({float(v) for v in zs}):
+        if not any(step and r.z_range[0] <= z <= r.z_range[1] for step, r in zip(stagger.step, stagger.rows)):
+            continue
+        w = math.inf if width is None else float(width(z))
+        if math.isnan(w):
+            continue
+        out.append(StaggerRow(z, host, float(stagger.steps(z)), w, stagger.rule.ramp_ratio,
+                              stagger.stagger(z, w) / stagger.step_thickness(z), layer))
+    return out
+
+
+def _warn_steep(rows: Sequence[StaggerRow], see: str) -> None:
+    """One warning per host whose ramp is steeper than its rule asks for, at the steepest sample."""
+    worst: dict[str, StaggerRow] = {}
+    for r in rows:
+        if r.steeper and (r.host not in worst or r.effective_ratio < worst[r.host].effective_ratio):
+            worst[r.host] = r
+    for r in worst.values():
+        of = f" of layer {r.layer!r}" if r.layer else ""
+        warnings.warn(f"the ply drops{of} on {r.host!r} are steeper than asked for: the ramp is 1:{r.effective_ratio:.3g} "
+                      f"at z = {r.z:g} m, where the host is {r.width:.3g} m wide, not 1:{r.nominal_ratio:g}. {see}",
+                      UserWarning, stacklevel=3)
 
 
 def _table(zs: Sequence[float], values: Sequence[float]) -> Any:

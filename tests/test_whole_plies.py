@@ -130,6 +130,18 @@ def test_the_kernel_places_the_plies_and_meshes_a_station_at_every_drop(geo, boo
     assert seen > 0
 
 
+def test_whole_plies_report_and_warn_of_the_ramp(geo, book):
+    extents = [_cap(z=(0.0, 1.0, 2.6))]
+    with pytest.warns(UserWarning, match=r"of layer 'uc' on .* steeper than asked for") as caught:
+        out = whole_ply_extents(extents, book, rule=DropRule(ramp_ratio=200.0), geo=geo)
+    assert len(caught) == 1 and caught[0].filename == __file__
+    assert out.ramps and all((r.host, r.layer) == (HOST, "uc") for r in out.ramps)
+    second = next(e for e in out.extents if e.layer == "uc#2").t_range[0].metres
+    for r in out.ramps:  # the second ply stops one step in from the edge
+        assert r.effective_ratio == pytest.approx(second(r.z) / TP)
+    assert whole_ply_extents(extents, book).ramps == ()
+
+
 def test_whole_plies_and_continuous_layers_carry_their_plys_fibre_rule():
     from implicit_geometry_kernel import structure
 

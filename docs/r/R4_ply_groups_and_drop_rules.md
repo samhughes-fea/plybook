@@ -134,7 +134,8 @@ W - c\,\sigma_\mathrm{max}\, s \;\ge\; W - c\, n\, s_W = \frac{W + n\, w_\mathrm
 \end{equation*}
 
 The slope reached is $R_\mathrm{eff}(z) = s(z) / t_\mathrm{st}(z)$. Where
-$R_\mathrm{eff} < R$ the stagger had to tighten, and the report flags it.
+$R_\mathrm{eff} < R$ the stagger had to tighten: the functions that make the extents warn, and the
+report flags it.
 
 ### 3.3 Drops along the span
 
@@ -170,7 +171,8 @@ kernel leaves it out of an `Inset`; a ply with no other sample raises an error.
 (R4.1)–(R4.3) in {py:class}`~plybook.PlyGroup`, {py:meth}`~plybook.PlyStack.rows` and
 {py:func}`~plybook.drop_stations`; (R4.4)–(R4.9) in {py:class}`~plybook.Stagger` and
 {py:meth}`~plybook.PlyStack.extents`; $R_\mathrm{eff}$ in
-{py:func}`~plybook.stagger_report`; (R4.11) in {py:func}`~plybook.span_drop_report`.
+{py:func}`~plybook.stagger_report`, and at the samples of the extents in
+{py:meth}`~plybook.PlyStack.ramp_report` and `WholePlies.ramps`; (R4.11) in {py:func}`~plybook.span_drop_report`.
 
 ## 6. Limits
 

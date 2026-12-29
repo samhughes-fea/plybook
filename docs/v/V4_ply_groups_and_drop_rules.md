@@ -45,6 +45,7 @@ mesh, and the drop keys in the kernel's layer reports.
 | Widest face inside against outside | the step order reverses |
 | Minimum width, both edges and one edge | $(W - w_\mathrm{min}) / (2 \cdot 7)$ and $\min(s_0, W/7)$, (R4.7), (R4.8) |
 | A wide host | the nominal stagger $s_0$ |
+| Ramp warned of and reported, against the insets in the extents | the same ramp; one warning per host, none where the ramp fits |
 | Bad rules | refused |
 | Three drops 0.02 m apart with a 0.03 m ramp | three rows reported (R4.11) |
 | Extents with a rule | ramped ends become kernel `Inset`s; an inset that varies along the span becomes a `TableLaw` with the values of (R4.9) |
@@ -75,5 +76,6 @@ mesh, and the drop keys in the kernel's layer reports.
 | Schedule, keys, drop stations | exact or `pytest.approx` default (`tests/test_groups.py`) |
 | Stagger against the orchestrator | $10^{-12}$ relative (`test_the_stagger_matches_the_orchestrators_wall_laminate`) |
 | Steps, widest face, minimum width, bad rules, span-drop report, insets | `pytest.approx` default (`tests/test_drops.py`) |
+| Ramp warning and report (equations: the inset of one step over its thickness, both by the same arithmetic) | `pytest.approx` default (`test_extents_warn_once_per_host_of_the_steepest_ramp`, `test_a_ramp_that_fits_gives_no_warning`, `test_whole_plies_report_and_warn_of_the_ramp`) |
 | Ply volume on the kernel's mesh | $2 \times 10^{-3}$ relative (`test_a_staggered_cap_meshes_and_keeps_its_plies_volume`) |
 | Drop keys in the kernel's reports | exact membership; stations to $10^{-9}$ m (`tests/test_drop_keys.py`) |
