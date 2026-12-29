@@ -44,6 +44,20 @@ Refusals are checked too: a variable the group does not have, a tightened stagge
 plies would part, elements of one laminate with different rates, and a moving edge in a
 partly covered segment.
 
+### Rounding on made-up designs
+
+Kind of evidence: numerics. 600 made-up stacks hold up to four groups of one ply, on windows that are the same, one
+inside the other or apart, level or dropping, some at a spacing of their own. The reference is the design's own thickness.
+
+| Check | Tolerance, and why |
+|---|---|
+| The total just inside both ends of a window that no longer one lies over | half a ply, the bound of (R6.10), and $10^{-9}$ ply for round-off |
+| Each group's `max_difference` and `vanishes` hold at 20 random stations | exact, $10^{-12}$ m for round-off |
+| The total along the span does not change with the order of equal groups | $10^{-9}$ ply, for round-off |
+
+The total is not checked between the ends of a window or inside a longer group's window, where it can miss by more
+than half a ply (R6, section 6). The report gives each group's difference there, and not the total's.
+
 ## Limits
 
 - The share of a layer as its edge moves across the wall is not covered: the kernel does not
@@ -62,4 +76,5 @@ partly covered segment.
 | Inset rates | $10^{-5}$ relative (`test_inset_rates_match_differences_of_the_stagger`, `test_inset_rates_where_several_plies_stop_together`) |
 | Pieces of a split cap (equations: exact lists and refusals, the edge rate by hand) | exact; `pytest.approx` default (`test_a_region_named_in_on_takes_in_its_pieces`, `test_a_moving_edge_on_a_piece_is_judged_by_the_width_of_the_cap`) |
 | Rounding, refusals, names | `pytest.approx` default or exact (`tests/test_design.py`) |
+| Rounding on made-up designs | half a ply (`tests/test_rounding_conserves.py`) |
 | Section stiffness (skips without the section model) | $10^{-3}$ relative (`tests/test_consumers.py`) |

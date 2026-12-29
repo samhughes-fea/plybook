@@ -12,6 +12,7 @@ All notable changes to this project are listed here. The format follows
 - The kernel's fibre angles are checked from the rule to the section stiffness: a geodesic ply on a cylinder gives the section model the section of a constant-angle ply. R1 derives the binding of these angles (R1.10), V1 lists its checks, and U3 says how a function around `book.laminate` passes `angles=` on (#85).
 - U3 warns of two faults of the section model on short walls: the stiffness of round cuts in 0.22.0 and 0.23.0 (use `wall_bending="restrained"`), and the derivatives of through-thickness stress and 3D strength in 0.23.0 (#87).
 - `PlyStack.extents` and `whole_ply_extents` warn, once per host, where a drop rule's ramp is steeper than asked for because the host is too narrow. `PlyStack.ramp_report` takes the arguments of `extents` and lists the ramp along the span, `WholePlies.ramps` does so for whole plies (`StaggerRow` gains `layer`), and U4 explains it. The extents do not change (#95).
+- Whole-ply rounding is checked on 200 made-up walls and 600 made-up designs: the plies hold the design's total, every ply gained or lost is reported, and the order of the layers does not change the total. R5 says how far layers whose bands overlap can be from it. R5, V5, V6 (#109).
 
 ### Known issues
 
