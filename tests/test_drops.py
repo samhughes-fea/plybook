@@ -177,3 +177,41 @@ def test_a_stagger_leaves_out_samples_where_the_host_is_absent(book):
         staggered_t_range(st, 0, (0.0, 1.0), [1.6, 2.0], width)
     with pytest.raises(ValueError, match="no width at z = 1"):
         st.stagger(1.0, np.nan)
+
+
+# ------------------------------------------------------------------ a ramp steeper than asked for
+def _split_cap_stack():
+    return PlyStack([PlyGroup("uc", 6, 4.0, 9.0, n_end=6)])
+
+
+def test_extents_warn_once_per_host_of_the_steepest_ramp(book, split_cap_blade):
+    hosts = ["spar_cap_suction_surface_0", "spar_cap_pressure_surface_0"]
+    args = dict(rule=DropRule(20.0), geo=split_cap_blade, zs=(6.0, 8.0))
+    with pytest.warns(UserWarning, match="steeper than asked for") as caught:
+        ex = _split_cap_stack().extents(book, hosts, **args)
+    assert len(caught) == len(hosts) and all(w.filename == __file__ for w in caught)
+    report = _split_cap_stack().ramp_report(book, hosts, **args)
+    assert [(r.host, r.z) for r in report] == [(h, z) for h in hosts for z in (6.0, 8.0)]
+    for host, w in zip(hosts, caught):
+        worst = min((r for r in report if r.host == host), key=lambda r: r.effective_ratio)
+        assert worst.steeper and repr(host) in str(w.message)
+        assert f"1:{worst.effective_ratio:.3g} at z = {worst.z:g} m" in str(w.message)
+    # The ramp reported is the one in the extents: the second ply stops one step of 1 mm in from the edge.
+    for r in report:
+        inset = next(e for e in ex if e.name == f"{r.host}:uc#5").t_range[0].metres
+        assert r.effective_ratio == pytest.approx(inset(r.z) / 0.001)
+
+
+def test_a_ramp_that_fits_gives_no_warning(book, split_cap_blade, recwarn):
+    host = "spar_cap_suction_surface_0"
+    stack, one = _split_cap_stack(), PlyStack([PlyGroup("uc", 1, 4.0, 9.0)])
+    zs = (6.0, 8.0)
+    stack.extents(book, [host], rule=DropRule(4.0), geo=split_cap_blade, zs=zs)
+    stack.extents(book, [host], rule=DropRule(20.0))  # no blade: never tightened
+    one.extents(book, [host], rule=DropRule(500.0), geo=split_cap_blade, zs=zs)  # no ply stops short of the edge
+    assert not recwarn.list
+    assert not any(r.steeper for r in stack.ramp_report(book, [host], rule=DropRule(4.0), geo=split_cap_blade, zs=zs))
+    assert one.ramp_report(book, [host], rule=DropRule(500.0), geo=split_cap_blade, zs=zs) == ()
+    assert stack.ramp_report(book, [host]) == ()
+    with pytest.raises(ValueError, match="at least one host"):
+        stack.ramp_report(book, [], rule=DropRule())

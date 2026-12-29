@@ -140,6 +140,7 @@
     "drop_stations": "(self, z_min: 'float' = -inf, z_max: 'float' = inf) -> 'tuple[float, ...]'",
     "extents": "(self, book: 'PlyBook', hosts: 'Sequence[str]', t_range: 'tuple[Any, Any]' = (0.0, 1.0), position: 'float' = 0.0, rule: 'DropRule | None' = None, geo: 'Any' = None, zs: 'Sequence[float] | None' = None) -> 'tuple[Any, ...]'",
     "keys_at": "(self, book: 'PlyBook', z: 'float') -> 'tuple[tuple[str, ...], tuple[float, ...]]'",
+    "ramp_report": "(self, book: 'PlyBook', hosts: 'Sequence[str]', t_range: 'tuple[Any, Any]' = (0.0, 1.0), position: 'float' = 0.0, rule: 'DropRule | None' = None, geo: 'Any' = None, zs: 'Sequence[float] | None' = None) -> 'tuple[StaggerRow, ...]'",
     "rows": "(self, book: 'PlyBook') -> 'tuple[PlyRow, ...]'",
     "samples": "(self, book: 'PlyBook', geo: 'Any' = None) -> 'tuple[float, ...]'"
    },
@@ -235,13 +236,14 @@
   },
   "plybook.StaggerRow": {
    "kind": "class",
-   "signature": "(z: 'float', host: 'str', steps: 'float', width: 'float', nominal_ratio: 'float', effective_ratio: 'float') -> None",
+   "signature": "(z: 'float', host: 'str', steps: 'float', width: 'float', nominal_ratio: 'float', effective_ratio: 'float', layer: 'str' = '') -> None",
    "members": {
     "steeper": "property -> bool"
    },
    "attributes": [
     "effective_ratio",
     "host",
+    "layer",
     "nominal_ratio",
     "steps",
     "width",
@@ -260,12 +262,13 @@
   },
   "plybook.WholePlies": {
    "kind": "class",
-   "signature": "(extents: 'tuple[Any, ...]', report: 'tuple[WholePlyRow, ...]', splits: 'tuple[SplitLayerRow, ...]' = ()) -> None",
+   "signature": "(extents: 'tuple[Any, ...]', report: 'tuple[WholePlyRow, ...]', splits: 'tuple[SplitLayerRow, ...]' = (), ramps: 'tuple[StaggerRow, ...]' = ()) -> None",
    "members": {
     "row": "(self, layer: 'str') -> 'WholePlyRow'"
    },
    "attributes": [
     "extents",
+    "ramps",
     "report",
     "splits"
    ]

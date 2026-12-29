@@ -41,7 +41,7 @@ from typing import Any
 import numpy as np
 
 from plybook.book import PlyBook, PlyDefinition
-from plybook.drops import DropRule, Stagger, _region_width, staggered_t_range
+from plybook.drops import DropRule, Stagger, StaggerRow, _ramps, _warn_steep, _width_law, staggered_t_range
 from plybook.groups import PlyRow, layer_key
 
 #: Span samples taken across an extent whose thickness is a law without knots.
@@ -138,11 +138,15 @@ class WholePlies:
     splits:
         Where layers of the same ply in one wall share their rounding and one has a ply
         more or fewer than its own thickness would give, or has no ply while another has.
+    ramps:
+        With a drop rule, the ramp each layer's stagger reaches on each host at its span
+        samples; ``row.steeper`` is true where it is steeper than the rule's.
     """
 
     extents: tuple[Any, ...]
     report: tuple[WholePlyRow, ...]
     splits: tuple[SplitLayerRow, ...] = ()
+    ramps: tuple[StaggerRow, ...] = ()
 
     def row(self, layer: str) -> WholePlyRow:
         """The report row of ``layer``."""
@@ -471,7 +475,8 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         Without one, every ply keeps the band's full arc window.
     geo:
         The kernel blade, for a ``rule`` to tighten its stagger where a host is too
-        narrow (``blade.host_width``).
+        narrow (``blade.host_width``). The ramp is steeper than the rule's there, and a
+        ``UserWarning`` names the steepest one on each host.
     zs:
         Span samples for a thickness law that has no knots of its own; default an
         even grid of :data:`DEFAULT_SAMPLES` per extent.
@@ -486,8 +491,9 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         The extents, with each ply's key ``"<layer>#<k>"`` (``k`` from 1, ply 1 the
         longest and outermost of its layer), the ply's thickness and span window,
         the band of the extent it came from and a stack position inside the layer's;
-        continuous layers' extents unchanged; the report, one row per layer; and the spans
-        where a layer has a ply more or fewer because it shares its wall's total, or none.
+        continuous layers' extents unchanged; the report, one row per layer; the spans
+        where a layer has a ply more or fewer because it shares its wall's total, or none;
+        and with a ``rule`` the ramps it reaches.
 
     Raises
     ------
@@ -502,6 +508,7 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
     if rule is not None and not per_ply:
         raise ValueError("a drop rule staggers the plies of a layer: it needs per_ply=True")
     out: list[Any] = []
+    ramps: list[StaggerRow] = []
     stats: dict[str, dict[str, Any]] = {}
     counted, splits = _counted(extents, book, zs)
     for index, e in enumerate(extents):
@@ -529,9 +536,9 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         plies = [(k, j, w) for k in range(kmax, 0, -1) for j, w in enumerate(windows[k])]
         rows = [PlyRow(layer_key(e.layer, k), e.layer, tp, w) for k, _, w in plies]
         stagger = Stagger(rows, rule) if rule is not None and rows else None
-        width = None
-        if stagger is not None and geo is not None:
-            width = (lambda zz, h=e.host: _region_width(geo, h, zz))
+        width = _width_law(geo, e.host) if stagger is not None else None
+        if stagger is not None:
+            ramps += _ramps(stagger, e.host, [float(v) for v in grid], width, e.layer)
         for i, ((k, j, w), r) in enumerate(zip(plies, rows)):
             t_range = e.t_range
             if stagger is not None:
@@ -545,7 +552,8 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         WholePlyRow(layer, s["t"], s["k"], s["diff"], (s["ply"] / s["file"]) if s["t"] is not None and s["file"] > 0
                     else 1.0, s["vanish"])
         for layer, s in stats.items())
-    return WholePlies(tuple(out), report, tuple(splits))
+    _warn_steep(ramps, "WholePlies.ramps lists the ramp along the span.")
+    return WholePlies(tuple(out), report, tuple(splits), tuple(ramps))
 
 
 __all__ = ["BAND_SLACK", "BAND_TOLERANCE", "DEFAULT_SAMPLES", "SplitLayerRow", "WholePlies", "WholePlyRow", "whole_ply_extents"]
