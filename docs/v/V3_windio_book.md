@@ -20,6 +20,7 @@ with skin, cap, web and coating layers is read into a book and bound to a lamina
 | Strengths with $S$ missing, all zero, or none | no strengths on the card |
 | Strengths all published | the nine strengths, entry for entry |
 | A material with no modulus, two moduli for an orthotropic one, no $\nu$ | refused, naming the material and the missing key |
+| An isotropic material with different values in a list; an orthotropic one with four values | refused, naming the material and the constant |
 | One ply per layer, named as the layer; one card per material; `ply_t` | as given |
 | Angle varying along the span, without and with $s(z)$ | refused; (R3.3) at two spans |
 | Cards passed in, an unknown material, a duplicate layer | used; refused; refused |

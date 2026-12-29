@@ -101,3 +101,24 @@ def test_a_missing_constant_is_named():
         material_card({"name": "m", "orth": 0, "rho": 1.0, "E": 1.0e9})
     with pytest.raises(ValueError, match=r"windIO material 'm' has no 'rho'"):
         material_card({"name": "m", "orth": 0, "E": 1.0e9, "nu": 0.3})
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"E": [40.0e9, 10.0e9, 10.0e9]}, "E: an isotropic material has one value"),
+    ({"G": [4.0e9, 3.5e9, 3.5e9]}, "G: an isotropic material has one value"),
+    ({"nu": [0.3, 0.3, 0.4]}, "nu: an isotropic material has one value"),
+    ({"Xt": [2.0e6, 1.0e6, 1.0e6]}, "Xt: an isotropic material has one value"),
+    ({"E": []}, "E: an isotropic material has one value")])
+def test_an_isotropic_material_with_conflicting_values_is_refused(change, message):
+    """The first value was taken in every direction (bug PB-012)."""
+    with pytest.raises(ValueError, match=f"windIO material 'foam': {message}"):
+        material_card({**FOAM, **change})
+    same = material_card({**FOAM, "E": [1.3e8] * 3, "Xt": [2.0e6] * 3})
+    assert same.elastic == material_card(FOAM).elastic and same.strength == material_card(FOAM).strength
+
+
+@pytest.mark.parametrize("name", ["E", "G", "nu"])
+def test_an_orthotropic_material_with_more_than_three_values_is_refused(name):
+    """The extra values were dropped (bug PB-012)."""
+    with pytest.raises(ValueError, match=f"windIO material 'ud': {name}: expected 3 values, got 4"):
+        material_card({**UD, name: [*UD[name], UD[name][2]]})
