@@ -55,7 +55,7 @@ gives $m_A = \rho t$.
 | Function | Steps |
 |---|---|
 | ply count | look up the definition; refuse one with no $t_\mathrm{p}$; (R2.1), (R2.2); refuse when (R2.3) fails |
-| areal mass | look up each key; (R2.4) |
+| areal mass | refuse lists of different lengths; look up each key; (R2.4) |
 
 ## 5. Implementation
 
@@ -71,9 +71,6 @@ gives $m_A = \rho t$.
   $\epsilon_\mathrm{r}$ for thick layers.
 - (R2.2) never returns zero: a layer much thinner than one ply is either counted as one
   (when within the tolerance) or refused.
-- (R2.4) does not check that the keys and thicknesses have the same length; extra
-  entries in the longer list are ignored. [R1](R1_binding.md)'s laminate builder does
-  check.
 - Resin-rich zones, ply overlaps and drop tapers are not modelled: the mass is that of
   the layer thicknesses as given.
 
