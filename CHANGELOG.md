@@ -16,6 +16,7 @@ All notable changes to this project are listed here. The format follows
 - An opt-in check of `whole_ply_extents` against a published ply schedule, read from a local copy of the report (NREL/CP-5000-50658). V5 says how to round a minimum thickness up: plybook rounds to the nearest whole ply (#107).
 - Whole-ply rounding is checked on 200 made-up walls and 600 made-up designs: the plies hold the design's total, every ply gained or lost is reported, and the order of the layers does not change the total. R5 says how far layers whose bands overlap can be from it. R5, V5, V6 (#109).
 - `ply_table` has its definition in R2 and hand-worked checks in V2, down to the mass of a staggered cap on the kernel's mesh (#124).
+- `book_from_windio` warns, naming the layers, where a windIO fibre angle is not 0° or 90°: its sign is wrong on the suction side (bug log PB-010, open). No angle changes (#115).
 
 ### Known issues
 
