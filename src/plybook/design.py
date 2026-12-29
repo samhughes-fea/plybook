@@ -36,7 +36,7 @@ from typing import Any
 import numpy as np
 
 from plybook.book import PlyBook
-from plybook.drops import DropRule, Stagger
+from plybook.drops import DropRule, Stagger, _region_width
 from plybook.groups import PlyGroup, PlyStack
 
 #: What a :class:`DesignVariable` may move.
@@ -386,9 +386,7 @@ class DesignMap:
             raise ValueError("a stagger tightened to the blade needs each element's host: give hosts=")
         at = (hosts[i], z)
         if at not in known:
-            from implicit_geometry_kernel.blade import host_width
-
-            known[at] = float(host_width(self.geo, hosts[i], z))
+            known[at] = _region_width(self.geo, hosts[i], z)
         return known[at]
 
 
