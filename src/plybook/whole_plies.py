@@ -316,12 +316,20 @@ def _bands(layers: Sequence[_Layer], z: float) -> list[_Band]:
             for i, band in enumerate(bands)]
 
 
-def _share(total: int, c: Sequence[float]) -> list[int]:
-    """``total`` plies over layers ``c`` plies thick: whole parts first, then the largest remainders, outermost first."""
+def _share(total: int, c: Sequence[float], most: Sequence[int] | None = None) -> list[int]:
+    """``total`` plies over layers ``c`` plies thick: whole parts first, then the largest remainders, outermost first.
+
+    No layer gets more than its ``most``; what it leaves goes on to the next.
+    """
     n = [math.floor(v + _ROUND_OFF) for v in c]
     by_remainder = sorted(range(len(c)), key=lambda i: (-round(c[i] - n[i], 9), i))
-    for i in by_remainder[:max(0, total - sum(n))]:
-        n[i] += 1
+    if most is None:
+        for i in by_remainder[:max(0, total - sum(n))]:
+            n[i] += 1
+        return n
+    while sum(n) < total and (room := [i for i in by_remainder if n[i] < most[i]]):
+        for i in room[:total - sum(n)]:
+            n[i] += 1
     return n
 
 

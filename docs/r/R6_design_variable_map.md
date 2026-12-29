@@ -124,9 +124,23 @@ N_1^* = \Bigl\lfloor \frac{N_1\,t}{t_\mathrm p} + \tfrac12 \Bigr\rfloor .
 \tag{R6.9}
 $$
 
+Groups of one ply share their rounding, as layers do in [R5](R5_whole_plies.md): the same card,
+$t_\mathrm p$, angle and role. At either end of a window, let the groups $j = 1, \dots, m$ on it,
+the outermost first, be $c_j$ plies thick, and let $A$ be the groups of that ply whose windows span it and are longer, $c_a$ plies thick
+there in the design and $n_a$ once rounded. Together the groups on the window get
+
+$$
+M = \max\Bigl(0,\ \Bigl\lfloor \sum_{a \in A} c_a + \sum_{j=1}^{m} c_j + \tfrac12 \Bigr\rfloor - \sum_{a \in A} n_a\Bigr)
+\tag{R6.10}
+$$
+
+plies, shared as in (R5.7), except that no group ends with more plies than it starts with. A group
+that shares its window with no other, and has no longer one over it, keeps (R6.9).
+
 The window is kept. Drops that filled it fill it again; a spacing the group set becomes
 $\Delta^* = d\,\Delta / d^*$, so the taper keeps its length. At the start of the window and
-after its last drop the thickness is within $t_\mathrm p/2$ of the design. In between, the
+after its last drop the thickness is within $t_\mathrm p/2$ of the design, for the groups that share a
+window as for one group. In between, the
 drops stand elsewhere and the difference can be larger; its largest value is reported.
 
 ## 4. Algorithm
@@ -136,7 +150,7 @@ drops stand elsewhere and the difference can be larger; its largest value is rep
 | layer rates | rate of each row's thickness (R6.1); per element, look up each layer key among the rows; multiply by the share; refuse a partly covered layer whose edge moves; list each laminate once when the tool's laminate ids are given |
 | station rates | (R6.2)–(R6.4) for each row's window ends; gather the keys that share a position and a rate |
 | inset rate | the branch in force; (R6.6), or (R6.7) with (R6.8) |
-| rounding | (R6.9) per group; the difference on the intervals between both designs' window ends |
+| rounding | longest window first, (R6.9) for a group on its own and (R6.10) for groups that share; the difference on the intervals between both designs' window ends |
 
 ## 5. Implementation
 
@@ -154,6 +168,11 @@ drops stand elsewhere and the difference can be larger; its largest value is rep
 - (R6.6) and (R6.7) are the rates of the rule at a fixed $z$. The extents carry the rule at
   their span samples and interpolate between them, so the rate is that of the extents only at a
   sample. A design should pass fixed samples (`zs=`) that include its analysis stations.
+- Rounding holds the total of groups on one window at its ends. Inside a longer group's window it can
+  miss by more than half a ply where the longer group's drops moved, because that group alone may then hold more
+  plies than the total. Two groups of one ply whose
+  windows overlap, neither spanning the other, are rounded one by one. As with layers (R5, section 5), two
+  faces under 1.5 plies in total keep a ply on one face only, and the report says the other vanishes.
 - Where a web splits a region, the kernel names its pieces `<region>:<piece>`. The stagger is that of
   the host the stack lies on, so $W$ is the region's width on every piece, or the piece's where the
   stack is given on the piece (`on=`).
