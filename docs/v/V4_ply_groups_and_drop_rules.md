@@ -52,6 +52,23 @@ mesh, and the drop keys in the kernel's layer reports.
 | Three drops 0.02 m apart with a 0.03 m ramp | three rows reported (R4.11) |
 | Extents with a rule | ramped ends become kernel `Inset`s; an inset that varies along the span becomes a `TableLaw` with the values of (R4.9) |
 
+### Schedules worked by hand
+
+Kind of evidence: equations. Each ply's end station and how far in from each edge it stops are worked on paper from
+(R4.1)–(R4.12), or (R5.3) for the last, and compared with the kernel's extents and with its shell mesh. The blade
+is straight and untapered, so its cap has one width $W = 0.352$ m, and each ply's volume is its thickness
+times its length times what the schedule leaves of $W$.
+
+| Schedule | End stations, inside first | Inset from each ramped edge, inside first |
+|---|---|---|
+| Six 1 mm plies to two over 6 m, 1:20 | 1.2, 2.4, 3.6, 4.8, 6, 6 m | 100, 80, 60, 40, 20, 0 mm |
+| The same, with 70 mm of the cap to use | the same | $5, 4, \dots, 0$ steps of $70/m$ mm, $m = 14, 14, 13, 12, 11, 10, 9, 8, 7, 6, 6$ at every 0.6 m |
+| Four 1 mm plies that all stop at 4 m, inside two of 2 mm to 6 m; 1:10, two plies a step, one ramped edge | 4 (four times), 6, 6 m | 53.3, 53.3, 26.7, 26.7, 0, 0 mm |
+| A layer tapering from 3 mm to nothing over 6 m, as 1 mm plies; without a stagger and at 1:20 | 1, 3, 5 m | 40, 20, 0 mm |
+
+All agree. Without a stagger the last schedule holds the design's volume, $\tfrac12 \cdot 3$ mm $\cdot\, 6$ m $\cdot\, W$. On the mesh
+every volume is $4 \times 10^{-4}$ below the hand's, because the flat elements are narrower than the cap's arc.
+
 ### The kernel
 
 | Check | Result |
@@ -78,6 +95,7 @@ mesh, and the drop keys in the kernel's layer reports.
 | Schedule, keys, drop stations | exact or `pytest.approx` default (`tests/test_groups.py`) |
 | Stagger against the orchestrator | $10^{-12}$ relative (`test_the_stagger_matches_the_orchestrators_wall_laminate`) |
 | Steps, widest face, minimum width, bad rules, span-drop report, insets | `pytest.approx` default (`tests/test_drops.py`) |
+| Schedules worked by hand (equations) | stations $10^{-12}$ m in the extents and $10^{-9}$ m on the mesh, for round-off; insets $10^{-12}$ m, or $10^{-6}$ relative where the cap is narrow; volumes $10^{-3}$ relative, for the flat elements, where 1 mm at one edge of a ply is about $3 \times 10^{-3}$ (`tests/test_drop_schedule.py`) |
 | Minimum width (equations: (R4.7) by hand, and the bound (R4.10) itself) | `pytest.approx` default; the bound with no tolerance, since every ply keeps a margin over it (`test_plies_that_stop_together_keep_the_minimum_width`, `test_every_ply_keeps_the_minimum_width`) |
 | Ramp warning and report (equations: the inset of one step over its thickness, both by the same arithmetic) | `pytest.approx` default (`test_extents_warn_once_per_host_of_the_steepest_ramp`, `test_a_ramp_that_fits_gives_no_warning`, `test_whole_plies_report_and_warn_of_the_ramp`) |
 | Ply volume on the kernel's mesh | $2 \times 10^{-3}$ relative (`test_a_staggered_cap_meshes_and_keeps_its_plies_volume`) |
