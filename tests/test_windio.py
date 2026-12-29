@@ -48,6 +48,17 @@ def test_an_isotropic_material_uses_its_g_or_the_isotropic_relation():
     assert resin.elastic.G23 == 3.1e5
 
 
+def test_one_shear_strength_for_an_orthotropic_material_holds_in_every_plane():
+    for s in (60.0e6, [60.0e6]):
+        st = material_card({**UD, "S": s}).require_strength()
+        assert (st.S12, st.S13, st.S23) == (60.0e6, 60.0e6, 60.0e6)
+
+
+def test_a_material_with_no_orth_field_is_isotropic():
+    for m in (FOAM, RESIN):
+        assert material_card({k: v for k, v in m.items() if k != "orth"}) == material_card(m)
+
+
 def test_strengths_that_are_not_all_published_are_left_off():
     assert not material_card(TRIAX_NO_S).has_strength  # no shear strength
     assert not material_card(RESIN).has_strength  # zeros
