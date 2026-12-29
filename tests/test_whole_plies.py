@@ -72,6 +72,15 @@ def test_a_layer_thinner_than_half_a_ply_somewhere_is_reported_as_vanishing(book
     assert not whole_ply_extents([_cap()], book).row("uc").vanishes
 
 
+@pytest.mark.parametrize("thickness, vanishes", [((0.002, 0.0), True), ((0.0, 0.0005), True), ((0.0004, 0.0004), True),
+                                                 ((0.0015, 0.0005), False), ((0.0005, 0.0005), False)])
+def test_a_layer_that_tapers_straight_to_nothing_is_reported_as_vanishing(book, thickness, vanishes):
+    out = whole_ply_extents([_cap(thickness, z=(0.0, 1.0))], book)
+    assert out.row("uc").vanishes is vanishes
+    covered = sum(b - a for a, b in (e.z_range for e in out.extents if e.layer == "uc#1"))
+    assert (covered < 1.0 - 1e-9) is vanishes
+
+
 def test_a_layer_that_regrows_gives_a_ply_in_two_windows(book):
     out = whole_ply_extents([_cap(thickness=(0.002, 0.001, 0.002), z=(0.0, 1.0, 2.0))], book)
     second = sorted(e.z_range for e in out.extents if e.layer == "uc#2")
