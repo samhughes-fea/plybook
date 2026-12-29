@@ -423,7 +423,8 @@ blade with what the file means.
 
 **Similar code.** Not known yet.
 
-**Fix.** Not made yet.
+**Fix.** Not made yet. Until then `book_from_windio` warns, naming the layers it matters for
+(`test_layers_off_axis_are_named_in_a_warning`). The warning changes no angle.
 
 (pb-011)=
 ## PB-011 · `PlyBook.mass_per_area` leaves out layers when its two lists differ in length

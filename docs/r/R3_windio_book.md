@@ -78,6 +78,10 @@ layers that add mass and no stiffness, by the design basis in use.
 - A material with no modulus (mass only) cannot become a card; its card is passed in
   `cards`.
 - An isotropic material must give $\nu$; none is assumed.
+- windIO turns a positive angle towards the leading edge on either surface. Assumption 4 takes it about the outward
+  normal, which turns it towards the trailing edge on the suction side: the sign of an off-axis layer is wrong there
+  (bug [PB-010](../d/D6_bug_log.md#pb-010)). `book_from_windio` names such layers in a warning. Layers at 0° or 90° and
+  isotropic materials are not affected.
 - The angle is one value per element ([R1](R1_binding.md), assumption 4).
 
 ## 6. Checked in

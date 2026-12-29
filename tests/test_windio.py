@@ -1,6 +1,7 @@
 """A ply book from the material and fibre-orientation half of a windIO blade (plan P4)."""
 
 import math
+import warnings
 
 import pytest
 from laminate_constitutive_model import MaterialCard, create_default_library
@@ -76,11 +77,29 @@ def test_fibre_orientation_is_read_in_degrees_and_mapped_along_the_span():
     fo = {"grid": [0.0, 0.5, 1.0], "values": [0.0, 10.0, 30.0]}
     with pytest.raises(ValueError, match="s_of_z"):
         book_from_windio([UD], [_layer("cap", "ud", fo)])
-    book = book_from_windio([UD], [_layer("cap", "ud", fo), _layer("flat", "ud", {"grid": [0, 1], "values": [45, 45]})],
-                            s_of_z=lambda z: z / 50.0)
+    with pytest.warns(UserWarning, match="'cap', 'flat'"):
+        book = book_from_windio([UD], [_layer("cap", "ud", fo), _layer("flat", "ud", {"grid": [0, 1], "values": [45, 45]})],
+                                s_of_z=lambda z: z / 50.0)
     assert book["cap"].angle_at(25.0) == pytest.approx(10.0)
     assert book["cap"].angle_at(37.5) == pytest.approx(20.0)
     assert book["flat"].angle == 45.0
+
+
+def test_layers_off_axis_are_named_in_a_warning():
+    """Their sign is wrong on the suction side (bug PB-010); at 0 or 90 degrees and in isotropic materials it has no effect."""
+    def at(*angles):
+        return {"grid": [i / (len(angles) - 1) for i in range(len(angles))], "values": list(angles)}
+
+    quiet = [_layer("a", "ud", at(0.0, 0.0)), _layer("b", "ud", at(90.0, 90.0)), _layer("c", "ud", at(-90.0, 180.0)),
+             _layer("core", "foam", at(20.0, 20.0))]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        book_from_windio([UD, FOAM], quiet, s_of_z=lambda z: z)
+    loud = [*quiet, _layer("cap_ss", "ud", at(10.0, 10.0)), _layer("skin", "ud", at(0.0, -5.0))]
+    with pytest.warns(UserWarning, match="layers 'cap_ss', 'skin' have fibres off") as caught:
+        book = book_from_windio([UD, FOAM], loud, s_of_z=lambda z: z)
+    assert len(caught) == 1 and caught[0].filename == __file__
+    assert book["cap_ss"].angle == 10.0  # the warning changes no angle
 
 
 def test_cards_passed_in_replace_the_file_and_cover_materials_it_cannot_make():
