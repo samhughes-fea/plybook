@@ -42,6 +42,28 @@ kernel's drop stations and shell mesh layers are read back.
 The checks of split layers are of the equations: the reference is (R5.6) and (R5.7) worked by hand, or the
 file's total. The bounds are those of the derivation, with $10^{-9}$ m for round-off.
 
+## Conservation on made-up layouts
+
+Kind of evidence: numerics. 200 made-up walls hold up to five layers of one ply, up to two of another and a core, in
+any order. Bands are the same, side by side or one inside the other. Layers are level, taper to nothing, or
+hold whole and half plies, and several start or stop at one station. The reference is the design: the sum of the
+layers' own thicknesses at 175 points of each wall.
+
+| Check | Tolerance, and why |
+|---|---|
+| The plies of one kind at a point hold the design's total | half a ply, the bound of (R5.4) and (R5.6), and $10^{-9}$ ply for round-off |
+| Each layer is within one ply of its own thickness | one ply, the bound of (R5.7) |
+| No ply lies twice at a point, and a core keeps its thickness | exact |
+| A layer that gains or loses a ply to its wall's total has a `splits` row with its count there, a layer with no ply is reported as vanishing, and `max_difference` holds everywhere | exact |
+| The total does not change with the order the layers are listed in, or with which of them is the outer one | exact |
+| On a cap that a web splits, a drop rule keeps every ply and its span window, and leaves each some width where the cap is split | exact |
+
+The bound of half a ply holds for the wall's total. Counted layer by layer from the outer face, the running total can be
+further off, because (R5.7) gives a layer up to a ply more or less than its own thickness: up to 1.3 plies in a
+sample of 400 such walls. Checks of a single layer should use one ply.
+
+The tests fail on the code before PB-006 and PB-008 were fixed.
+
 ## A published ply schedule
 
 Kind of evidence: published study. {cite:t}`bir2011`, Table 3, give the thickness their design of a tidal turbine
@@ -64,10 +86,14 @@ anything computed from it. The test's docstring says how to give it a local copy
 
 ## Limits
 
+- The kernel release that CI installs does not report layers on the pieces of a split cap, so there the plies are checked
+  as extents and not on the mesh.
+
 Synthetic layers only, in CI. Running it on published blades is the orchestrator's
 global check, which compares the plies with the file's thickness
 ([decision 0003](../decisions/0003-public-blade-checks-opt-in.md)).
 
 ## In CI
 
-`tests/test_whole_plies.py`. Not in CI: `tests/test_published_schedule.py`, which needs a local copy of the report.
+`tests/test_whole_plies.py`, `tests/test_rounding_conserves.py`. Not in CI: `tests/test_published_schedule.py`, which
+needs a local copy of the report.

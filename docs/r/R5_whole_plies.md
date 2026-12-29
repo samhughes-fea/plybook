@@ -132,7 +132,9 @@ plies than the mesh or the solver's cards should carry one by one.
 
 - A ply's span window is decided by the count alone. Span spacing of the drops is
   checked by `span_drop_report` (R4), not enforced.
-- Two layers of one ply whose bands overlap, neither covering the other, are rounded one by one.
+- Two layers of one ply whose bands overlap, neither covering the other, are rounded one by one, so the wall can be up
+  to a ply off where they overlap. A narrower layer under both takes up what they leave, and can then be more than a
+  ply from its own thickness; `WholePlyRow.max_difference` says how far.
 - Where the total is odd the wall is not symmetric about its middle, by one ply.
 - **Do not use a one-sided wall for web buckling or local bending.** A wall of two faces under
   1.5 plies in total has a ply on one face only. Its in-plane stiffness is the nearest whole plies
