@@ -14,7 +14,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-002](#pb-002) | ply book | `layer_rates` loses a moving edge's rate where the kernel rounds the layer's share | Open | – | – |
 | [PB-003](#pb-003) | ply book | `layer_rates(on=[cap])` leaves out the elements on the cap's pieces | Fixed | #94 | Unreleased |
 | [PB-004](#pb-004) | ply book | `layer_rates` judges a moving edge by the width of the cap's piece, not the cap | Fixed | #94 | Unreleased |
-| [PB-005](#pb-005) | ply book | A tightened stagger leaves a ply too narrow where several plies stop together | Open | – | – |
+| [PB-005](#pb-005) | ply book | A tightened stagger leaves a ply too narrow where several plies stop together | Fixed | #96 | Unreleased |
 | [PB-006](#pb-006) | ply book | Two layers of one material in a wall are rounded to whole plies one by one | Fixed | #100 | Unreleased |
 | [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Open | – | – |
 | [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Open | – | – |
@@ -196,10 +196,12 @@ evidence: equations. The edge's rate on the whole cap is (R6.6) by hand, and the
 (pb-005)=
 ## PB-005 · A tightened stagger leaves a ply too narrow where several plies stop together
 
-**Affected versions.** 0.2.0, 0.3.0 and main, wherever a `DropRule` is tightened to a host.
+**Affected versions.** 0.2.0 and 0.3.0, and main until #96, wherever a `DropRule` is tightened to a host.
 Issue [#93](https://github.com/samhughes-fea/plybook/issues/93).
 
-**Symptom.** A ply is left narrower than the rule's `min_width`, or its two edges cross, with no error.
+**Symptom.** A ply is left narrower than the rule's `min_width`, or its two edges cross. plybook gives no
+error. The kernel refuses a ply whose edges cross (`t_range gives t0 >= t1 at some z`) when it is
+meshed or cut; one that is only too narrow goes through.
 It needs a host narrow enough to tighten the stagger, and several plies that stop (or start) at one
 station with a short interval beyond it. A single `PlyGroup` kept its width in the cases tried.
 
@@ -216,6 +218,8 @@ w - 2 * Stagger(rows, DropRule(20.0)).inset(0, 8.0, w)                  # -0.006
 w - 2 * Stagger(rows, DropRule(20.0, min_width=0.02)).inset(0, 8.0, w)  #  0.0156, below 0.02
 ```
 
+Both values are from before the fix. After it they are 0.0118 and 0.0285.
+
 **Root cause.** The room is shared over $n(z) + 1$ gaps, (R4.7), with $n(z)$ interpolated between the
 midpoints of the intervals. Before a station where several plies stop, $n(z)$ is already well below
 the number of steps still there, 3.6 instead of 6 above. (R4.10) takes the deepest step to be at most
@@ -226,10 +230,16 @@ drop. The stagger's reference is the code it was ported from, which has the same
 
 **Similar code.** `extents` and `whole_ply_extents` both use `Stagger`. No other code shares the width.
 
-**Check that will catch it.** None yet. It comes with the fix: every ply keeps `min_width` at every
-station, over stacks whose plies stop together.
+**Fix.** The room is shared over at least one gap more than the deepest step still there needs, (R4.12),
+held up to the station where the plies stop and let go linearly after it (`drops.py`). The rates of the
+design map follow. Layups move only where two or more steps stop or start at one station on a host that
+tightens the stagger. The plies there get wider and the ramp steeper.
 
-**Planned fix.** Not known yet. It moves default results.
+**Verification.** `tests/test_drops.py`: `test_plies_that_stop_together_keep_the_minimum_width` and
+`test_every_ply_keeps_the_minimum_width` (160 made-up stacks); both fail before the fix.
+`tests/test_design.py`: `test_inset_rates_where_several_plies_stop_together`. Kinds of evidence:
+equations ((R4.7) by hand, the bound (R4.10)) and numerics (the rates against differences). There is
+no independent code: the implementation the stagger was ported from has the same rule.
 
 (pb-006)=
 ## PB-006 · Two layers of one material in a wall are rounded to whole plies one by one

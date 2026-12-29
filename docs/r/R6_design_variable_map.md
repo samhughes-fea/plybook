@@ -89,11 +89,12 @@ Where the stagger is tightened to the host, $s = s_W$ and from (R4.7)
 
 $$
 \frac{\partial \delta_k}{\partial x} = -\sigma_k\,
-  \frac{W - w_\mathrm{min}}{c\,(n + 1)^2}\,\frac{\partial n}{\partial x} .
+  \frac{W - w_\mathrm{min}}{c\,(\hat n + 1)^2}\,\frac{\partial \hat n}{\partial x} .
 \tag{R6.7}
 $$
 
-Here $n(z)$ is linear between the midpoints $m_i = \tfrac12 (q_i + q_{i+1})$ of the intervals
+Here $\hat n$ is the larger of $n(z)$ and $\sigma_\mathrm{d}(z)$, (R4.12), and has the rate of the
+larger. $n(z)$ is linear between the midpoints $m_i = \tfrac12 (q_i + q_{i+1})$ of the intervals
 between window ends $q_i$. For $m_i \le z < m_{i+1}$ and the counts $n_i$ held,
 
 $$
@@ -103,7 +104,9 @@ $$
 \tag{R6.8}
 $$
 
-$\partial n/\partial x = 0$ before the first midpoint and after the last. Where plies that
+$\sigma_\mathrm{d}(z)$ is linear between the midpoints and the stations between them, so its rate has
+the same form with those knots, a station $q_i$ moving at $q_i'$.
+$\partial \hat n/\partial x = 0$ before the first midpoint and after the last. Where plies that
 start or stop together at some $q_i$ move at different rates, a new interval opens there
 and $n(z)$ changes by a finite amount for any step, so (R6.8) has no value and the function
 refuses.

@@ -54,5 +54,3 @@ stops short of the edge are left out.
 - The report covers the ramp across the host. Drops too close together along the span are listed by
   `span_drop_report`.
 - Between the samples the ply edges run straight, so the ramp there can differ a little.
-- Where several plies stop at one station, a ply can still be left too narrow. That is
-  [PB-005](../d/D6_bug_log.md#pb-005), which is open.

@@ -44,6 +44,8 @@ mesh, and the drop keys in the kernel's layer reports.
 | Two plies per step against one | nominal stagger doubles, (R4.4)–(R4.6) |
 | Widest face inside against outside | the step order reverses |
 | Minimum width, both edges and one edge | $(W - w_\mathrm{min}) / (2 \cdot 7)$ and $\min(s_0, W/7)$, (R4.7), (R4.8) |
+| Three of six plies stop at one station 1 m before the others, (R4.12) | the room shared over 6 gaps at the station, by hand |
+| 160 made-up stacks (1 to 4 groups, both faces, one and both edges, 1 or 2 plies per step) on a 70 mm host | every ply keeps more than $w_\mathrm{min}$ at every one of its stations, (R4.10) |
 | A wide host | the nominal stagger $s_0$ |
 | Ramp warned of and reported, against the insets in the extents | the same ramp; one warning per host, none where the ramp fits |
 | Bad rules | refused |
@@ -76,6 +78,7 @@ mesh, and the drop keys in the kernel's layer reports.
 | Schedule, keys, drop stations | exact or `pytest.approx` default (`tests/test_groups.py`) |
 | Stagger against the orchestrator | $10^{-12}$ relative (`test_the_stagger_matches_the_orchestrators_wall_laminate`) |
 | Steps, widest face, minimum width, bad rules, span-drop report, insets | `pytest.approx` default (`tests/test_drops.py`) |
+| Minimum width (equations: (R4.7) by hand, and the bound (R4.10) itself) | `pytest.approx` default; the bound with no tolerance, since every ply keeps a margin over it (`test_plies_that_stop_together_keep_the_minimum_width`, `test_every_ply_keeps_the_minimum_width`) |
 | Ramp warning and report (equations: the inset of one step over its thickness, both by the same arithmetic) | `pytest.approx` default (`test_extents_warn_once_per_host_of_the_steepest_ramp`, `test_a_ramp_that_fits_gives_no_warning`, `test_whole_plies_report_and_warn_of_the_ramp`) |
 | Ply volume on the kernel's mesh | $2 \times 10^{-3}$ relative (`test_a_staggered_cap_meshes_and_keeps_its_plies_volume`) |
 | Drop keys in the kernel's reports | exact membership; stations to $10^{-9}$ m (`tests/test_drop_keys.py`) |

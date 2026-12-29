@@ -215,3 +215,36 @@ def test_a_ramp_that_fits_gives_no_warning(book, split_cap_blade, recwarn):
     assert stack.ramp_report(book, [host]) == ()
     with pytest.raises(ValueError, match="at least one host"):
         stack.ramp_report(book, [], rule=DropRule())
+
+
+# ------------------------------------------------------------------ several plies that stop at one station
+def _narrowest(stagger, width):
+    """The least width any ply is left with, over its window's ends and a fine grid."""
+    zs = np.unique([z for r in stagger.rows for z in (*r.z_range, *np.linspace(*r.z_range, 101))])
+    return min(width - stagger.rule.sides * stagger.inset(k, float(z), width)
+               for z in zs for k, r in enumerate(stagger.rows) if r.z_range[0] <= z <= r.z_range[1])
+
+
+def test_plies_that_stop_together_keep_the_minimum_width(book):
+    """PB-005: three of six plies stop at 8 m, 1 m before the others; the count is 3.6 there and the deepest step 5."""
+    rows = PlyStack([PlyGroup("uc", 3, 4.0, 8.0, n_end=3), PlyGroup("uc", 3, 4.0, 9.0, n_end=3)]).rows(book)
+    st = Stagger(rows, DropRule(20.0, min_width=0.02))
+    assert st.stagger(8.0, 0.0708) == pytest.approx((0.0708 - 0.02) / (2 * 6))
+    # After the station the deepest step falls linearly, from 5 at 8 m to 2 at 8.5 m, and the count takes over.
+    assert st.stagger(8.1, 0.0708) == pytest.approx((0.0708 - 0.02) / (2 * (5 - 3 * 0.1 / 0.5 + 1)))
+    assert st.stagger(8.4, 0.0708) == pytest.approx((0.0708 - 0.02) / (2 * (6 - 3 * 2.4 / 2.5 + 1)))
+
+
+@pytest.mark.parametrize("edges", ["both", "end"])
+@pytest.mark.parametrize("widest", ["outside", "inside"])
+def test_every_ply_keeps_the_minimum_width(book, widest, edges):
+    rng = np.random.default_rng(93)
+    tightened = 0
+    for _ in range(40):
+        groups = [PlyGroup("uc", int(rng.integers(1, 6)), float(rng.integers(0, 4)), float(rng.integers(5, 10)))
+                  for _ in range(int(rng.integers(1, 5)))]
+        rule = DropRule(20.0, plies_per_step=int(rng.integers(1, 3)), widest=widest, edges=edges, min_width=0.02)
+        st = Stagger(PlyStack(groups).rows(book), rule)
+        assert _narrowest(st, 0.07) > 0.02, groups
+        tightened += st.stagger(5.0, 0.07) < st.nominal(5.0)
+    assert tightened > 10

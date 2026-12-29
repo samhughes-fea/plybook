@@ -102,12 +102,25 @@ from the step before, which is a $1{:}R$ slope on the laminate surface.
 
 Let $n(z)$ be the number of distinct steps present. To keep the stagger continuous,
 $n$ is evaluated at the midpoint of each interval between window ends and interpolated
-linearly between those midpoints. A drop then never widens the plies that remain. With
-$c$ ramped edges, sharing the width the narrowest ply doesn't need evenly over
-$n + 1$ gaps gives the most the host allows,
+linearly between those midpoints. A drop then never widens the plies that remain.
+
+Before a station where several plies stop together, $n(z)$ falls while all of them are still
+there. So let $\sigma_\mathrm{d}(z)$ follow the deepest step present: its value in each interval at
+the interval's midpoint, the larger of the two neighbours' values at the station between them, and
+linear between those points. It is at least the deepest step of any ply present at $z$. The number of
+steps to make room for is
 
 \begin{equation*}
-s_W(z) = \frac{W(z) - w_\mathrm{min}}{c \, \bigl(n(z) + 1\bigr)} ,
+\hat n(z) = \max\bigl( n(z),\ \sigma_\mathrm{d}(z) \bigr) .
+\tag{R4.12}
+\end{equation*}
+
+Where the steps stop one at a time, from $n_i$ to $n_i - 1$, the count never falls below
+$n_i - 1 = \sigma_\mathrm{d}$, so $\hat n = n$. With $c$ ramped edges, sharing the
+width the narrowest ply doesn't need evenly over $\hat n + 1$ gaps gives the most the host allows,
+
+\begin{equation*}
+s_W(z) = \frac{W(z) - w_\mathrm{min}}{c \, \bigl(\hat n(z) + 1\bigr)} ,
 \tag{R4.7}
 \end{equation*}
 
@@ -125,11 +138,11 @@ Row $k$ stops
 \tag{R4.9}
 \end{equation*}
 
-in from each ramped edge. The deepest step is at most $n - 1$, so where (R4.7) governs
+in from each ramped edge. The deepest step is at most $\hat n$, so where (R4.7) governs
 and $W \ge w_\mathrm{min}$, the narrowest ply keeps
 
 \begin{equation*}
-W - c\,\sigma_\mathrm{max}\, s \;\ge\; W - c\, n\, s_W = \frac{W + n\, w_\mathrm{min}}{n + 1} \;\ge\; w_\mathrm{min} .
+W - c\,\sigma_\mathrm{max}\, s \;\ge\; W - c\, \hat n\, s_W = \frac{W + \hat n\, w_\mathrm{min}}{\hat n + 1} \;\ge\; w_\mathrm{min} .
 \tag{R4.10}
 \end{equation*}
 
@@ -157,7 +170,7 @@ fails is reported, not changed.
 | windows of a group | (R4.1), (R4.2); sort ends, inner first |
 | rows of a stack | each group's windows in order; layer keys numbered per book ply; thickness from the group or the book's $t_\mathrm p$ |
 | drop stations | (R4.3) over one stack or several |
-| stagger | ranks at window midpoints, (R4.4); $n(z)$ table; (R4.5)–(R4.8) at each sample |
+| stagger | ranks at window midpoints, (R4.4); $n(z)$ and $\sigma_\mathrm{d}(z)$ tables, (R4.12); (R4.5)–(R4.8) at each sample |
 | extents | without a rule: one kernel `LayerExtent` per row and host, window $t$ range as given; with a rule: (R4.9) at the span samples, each ramped end an `Inset` in metres (a `TableLaw` where it varies), `mesh_lines` from the rule |
 | reports | stagger report: $n$, $W$, $R$ and $R_\mathrm{eff}$ at each sample; span-drop report: pairs failing (R4.11) |
 
@@ -184,7 +197,7 @@ kernel leaves it out of an `Inset`; a ply with no other sample raises an error.
 - (R4.5) uses the mean ply thickness, so a step of mixed thicknesses ramps at $R$ on
   average, not ply by ply.
 - The inset is sampled and interpolated linearly between samples, so between samples
-  it follows $W(z)$ only to the accuracy of a chord.
+  it follows $W(z)$ only to the accuracy of a chord, and so does the width (R4.10) keeps.
 - (R4.11) compares consecutive drop stations of one stack only. The first drop is not
   checked against the start of its window, and drops of two stacks on the same host
   are not checked against each other.

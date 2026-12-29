@@ -11,7 +11,8 @@ a given slope instead of stepping:
   width left after ``min_width`` evenly, ``(W - min_width) / (2 (n + 1))``
   per step with both edges ramped and ``(W - min_width) / (n + 1)`` with one,
   where ``W`` is the host's width and ``n`` the number of steps present (made
-  continuous between drops, so a drop never widens the plies that remain). The
+  continuous between drops, so a drop never widens the plies that remain). Where
+  several plies stop together it counts them all up to the station where they stop. The
   narrowest ply then keeps at least ``min_width``. The functions that make the
   extents warn of the steeper slope, and :meth:`plybook.PlyStack.ramp_report`
   lists it.
@@ -173,6 +174,14 @@ class Stagger:
         mids = 0.5 * (knots[1:] + knots[:-1]) if knots.size > 1 else knots
         self._n_z = mids
         self._n_val = np.array([self._steps_present(z) for z in mids], float)
+        # The deepest step present, continuous too: held up to the station where it stops (from the
+        # one where it starts), and linear from there to the midpoint of the interval without it.
+        deep = np.array([max((s for s, a in zip(self.step, self._active(z)) if a), default=0) for z in mids], float)
+        inner = knots[1:-1]
+        self._deep_z = np.empty(mids.size + inner.size)
+        self._deep_z[::2], self._deep_z[1::2] = mids, inner
+        self._deep_val = np.empty(self._deep_z.size)
+        self._deep_val[::2], self._deep_val[1::2] = deep, np.maximum(deep[1:], deep[:-1])
 
     def _active(self, z: float) -> np.ndarray:
         return (self._start <= z) & (z < self._end)
@@ -184,6 +193,10 @@ class Stagger:
     def steps(self, z: Any) -> np.ndarray:
         """Number of steps present, continuous along the span (linear between drop-interval midpoints)."""
         return np.interp(np.asarray(z, float), self._n_z, self._n_val)
+
+    def _gaps(self, z: float) -> float:
+        """Parts the room on one edge is shared into (R4.7): ``n + 1``, and one more than the deepest step present if that is more."""
+        return max(float(self.steps(z)), float(np.interp(z, self._deep_z, self._deep_val))) + 1.0
 
     def step_thickness(self, z: float) -> float:
         """Mean thickness of one step of the plies present at ``z`` (metres; windows closed, so a ply counts at its own end)."""
@@ -208,15 +221,15 @@ class Stagger:
             return s
         if math.isnan(width):
             raise ValueError(f"the host has no width at z = {z:g} m to tighten the stagger to")
-        room = (float(width) - self.rule.min_width) / (self.rule.sides * (float(self.steps(z)) + 1.0))
+        room = (float(width) - self.rule.min_width) / (self.rule.sides * self._gaps(z))
         return min(s, max(room, 0.0))
 
     def inset(self, k: int, z: float, width: float | None = None) -> float:
         """Metres from each ramped edge at which ply ``k`` (index in ``rows``) stops."""
         return self.step[k] * self.stagger(z, width)
 
-    def _steps_rate(self, z: float, start: np.ndarray, end: np.ndarray) -> float:
-        """Rate of :meth:`steps` at fixed ``z`` as the window ends move at ``start`` and ``end`` (R6.8)."""
+    def _gaps_rate(self, z: float, start: np.ndarray, end: np.ndarray) -> float:
+        """Rate of :meth:`_gaps` at fixed ``z`` as the window ends move at ``start`` and ``end`` (R6.8)."""
         z_ends = np.concatenate([self._start, self._end])
         rates = np.concatenate([start, end])
         knots, inverse = np.unique(z_ends, return_inverse=True)
@@ -231,10 +244,11 @@ class Stagger:
         if not inside:
             return 0.0
         a, b, c = (float(moved[q][0]) for q in used)
-        m0, m1 = self._n_z[i], self._n_z[i + 1]
-        dm0, dm1 = 0.5 * (a + b), 0.5 * (b + c)
-        slope = (self._n_val[i + 1] - self._n_val[i]) / (m1 - m0)
-        return float(-slope * (dm0 + (z - m0) * (dm1 - dm0) / (m1 - m0)))
+        ends = (0.5 * (a + b), 0.5 * (b + c))  # of the midpoints
+        if self._gaps(z) == float(self.steps(z)) + 1.0:
+            return _knot_rate(z, self._n_z[i:i + 2], self._n_val[i:i + 2], ends)
+        j = 2 * i if z < self._deep_z[2 * i + 1] else 2 * i + 1
+        return _knot_rate(z, self._deep_z[j:j + 2], self._deep_val[j:j + 2], (ends[0], b) if j == 2 * i else (b, ends[1]))
 
     def inset_rate(self, k: int, z: float, width: float | None = None, *, thickness: ArrayLike,
                    start: ArrayLike, end: ArrayLike) -> float:
@@ -261,8 +275,15 @@ class Stagger:
         room = float(width) - self.rule.min_width
         if room <= 0.0:
             return 0.0
-        dn = self._steps_rate(z, np.asarray(start, float), np.asarray(end, float))
-        return self.step[k] * -room * dn / (self.rule.sides * (float(self.steps(z)) + 1.0) ** 2)
+        dn = self._gaps_rate(z, np.asarray(start, float), np.asarray(end, float))
+        return self.step[k] * -room * dn / (self.rule.sides * self._gaps(z) ** 2)
+
+
+def _knot_rate(z: float, at: np.ndarray, value: np.ndarray, moved: tuple[float, float]) -> float:
+    """Rate at fixed ``z`` of the line through two knots whose positions ``at`` move at the rates ``moved``."""
+    span = at[1] - at[0]
+    slope = (value[1] - value[0]) / span
+    return float(-slope * (moved[0] + (z - at[0]) * (moved[1] - moved[0]) / span))
 
 
 def _region_width(geo: Any, host: str, z: float) -> float:
