@@ -20,6 +20,11 @@ With ``per_ply=False`` the same plies are handed over layer by layer: each layer
 own key and its thickness is the step law ``n(z) t_ply``. A stack of many thin plies then
 gives an element one key per layer, and only the layer's own ends are drop stations.
 
+Where the table splits one material into two layers of a wall (the two faces of a web, the
+outer and inner skin), the layers share their rounding: the wall is the nearest whole number of plies, and an odd
+ply between two equal faces goes to the outer one. :attr:`WholePlies.splits` lists where
+that gives a layer a ply more or fewer than its own thickness would, or none.
+
 A layer whose book ply has no ``ply_thickness`` (a core, a bond line) keeps the file's
 continuous thickness. :attr:`WholePlies.report` lists, layer by layer, how far the whole
 plies are from the file's thickness, and which layers were kept continuous. Derivation:
@@ -35,7 +40,7 @@ from typing import Any
 
 import numpy as np
 
-from plybook.book import PlyBook
+from plybook.book import PlyBook, PlyDefinition
 from plybook.drops import DropRule, Stagger, staggered_t_range
 from plybook.groups import PlyRow, layer_key
 
@@ -58,14 +63,15 @@ class WholePlyRow:
         The most plies the layer has anywhere (0 for a continuous layer).
     max_difference:
         Largest ``|n(z) t_ply - T(z)|`` in metres over the samples and level crossings
-        (0 for a continuous layer). At most ``t_ply / 2`` by construction.
+        (0 for a continuous layer). At most ``t_ply / 2`` for a layer rounded on its own;
+        a layer that shares its rounding (:class:`SplitLayerRow`) can be up to one ply off.
     thickness_ratio:
         Span integral of the whole-ply thickness over that of the file's, summed over
         hosts: the change in the layer's material per unit arc width (1 for a
         continuous layer).
     vanishes:
-        True where the file's thickness is positive but under half a ply somewhere,
-        so the layer has no ply there.
+        True where the file's thickness is positive and the layer has no ply somewhere:
+        it is under half a ply there, or under one ply and shares its rounding.
     """
 
     layer: str
@@ -82,11 +88,61 @@ class WholePlyRow:
 
 
 @dataclass(frozen=True)
+class SplitLayerRow:
+    """A span where layers of one ply share a wall's total and are uneven for it, or one has no ply.
+
+    A row is made where a layer has a ply more or fewer than its own thickness would give,
+    and where a layer has no ply and another has (:attr:`without_ply`).
+
+    With two faces of equal thickness these are the spans where the wall's total is an odd
+    number of plies: the outer face has one ply more than the inner one.
+
+    Attributes
+    ----------
+    host:
+        The wall, as the kernel names it.
+    layers:
+        The keys of the layers that share the total, outermost first; a layer on a wider
+        band than the others comes before them.
+    z_range:
+        The span, in metres.
+    plies:
+        The plies of each of ``layers`` there.
+    """
+
+    host: str
+    layers: tuple[str, ...]
+    z_range: tuple[float, float]
+    plies: tuple[int, ...]
+
+    @property
+    def without_ply(self) -> tuple[str, ...]:
+        """The layers with no ply there, such as the one face of a web whose two faces come to one ply.
+
+        The wall is one-sided there: its bending stiffness is far below the file's, so do not
+        use it for web buckling or local bending (R5, section 5).
+        """
+        return tuple(k for k, n in zip(self.layers, self.plies) if n == 0)
+
+
+@dataclass(frozen=True)
 class WholePlies:
-    """The whole-ply extents and their report (:func:`whole_ply_extents`)."""
+    """The whole-ply extents and their reports (:func:`whole_ply_extents`).
+
+    Attributes
+    ----------
+    extents:
+        The kernel layer extents.
+    report:
+        How each layer was turned into whole plies, one row per layer.
+    splits:
+        Where layers of the same ply in one wall share their rounding and one has a ply
+        more or fewer than its own thickness would give, or has no ply while another has.
+    """
 
     extents: tuple[Any, ...]
     report: tuple[WholePlyRow, ...]
+    splits: tuple[SplitLayerRow, ...] = ()
 
     def row(self, layer: str) -> WholePlyRow:
         """The report row of ``layer``."""
@@ -131,29 +187,237 @@ def _crossings(z: np.ndarray, c: np.ndarray, levels: np.ndarray) -> np.ndarray:
     return np.array(out, float)
 
 
-def _ply_windows(z: np.ndarray, c: np.ndarray) -> tuple[int, dict[int, list[tuple[float, float]]], np.ndarray, np.ndarray]:
-    """Span windows of each ply ``k`` (from 1) where ``round(c) >= k``, with the refined grid and counts."""
-    kmax = int(np.floor(float(c.max()) + 0.5)) if c.size else 0
-    levels = np.arange(1, kmax + 1) - 0.5
-    grid = np.unique(np.concatenate([z, _crossings(z, c, levels)]))
-    cg = np.interp(grid, z, c)
-    mids = 0.5 * (grid[1:] + grid[:-1])
-    cm = np.interp(mids, z, c)
-    windows: dict[int, list[tuple[float, float]]] = {}
-    for k in range(1, kmax + 1):
-        on = cm >= k - 0.5
-        runs: list[tuple[float, float]] = []
-        for j in (int(i) for i in np.flatnonzero(on)):
-            a, b = float(grid[j]), float(grid[j + 1])
-            if runs and math.isclose(runs[-1][1], a, rel_tol=0.0, abs_tol=1e-12):
-                runs[-1] = (runs[-1][0], b)
-            else:
-                runs.append((a, b))
-        windows[k] = [r for r in runs if r[1] - r[0] > 1e-12]
-    return kmax, windows, grid, cg
+@dataclass(frozen=True)
+class _Counts:
+    """A layer's ply count: ``n[i]`` plies between ``grid[i]`` and ``grid[i + 1]``, at most ``kmax``."""
+
+    grid: np.ndarray
+    n: np.ndarray
+    kmax: int
+    shared: bool = False
+
+    def windows(self) -> dict[int, list[tuple[float, float]]]:
+        """Span windows of each ply ``k`` (from 1), where the count is at least ``k``."""
+        out: dict[int, list[tuple[float, float]]] = {}
+        for k in range(1, self.kmax + 1):
+            runs: list[tuple[float, float]] = []
+            for j in (int(i) for i in np.flatnonzero(self.n >= k)):
+                a, b = float(self.grid[j]), float(self.grid[j + 1])
+                if runs and math.isclose(runs[-1][1], a, rel_tol=0.0, abs_tol=1e-12):
+                    runs[-1] = (runs[-1][0], b)
+                else:
+                    runs.append((a, b))
+            out[k] = [r for r in runs if r[1] - r[0] > 1e-12]
+        return out
 
 
-def _stepped(e: Any, tp: float, grid: np.ndarray, z: np.ndarray, c: np.ndarray, fibre: dict[str, Any]) -> list[Any]:
+def _nearest(c: Any) -> np.ndarray:
+    """The nearest whole number, a half rounding up (R5.1)."""
+    return np.floor(np.asarray(c, float) + 0.5)
+
+
+def _own_counts(z: np.ndarray, c: np.ndarray) -> _Counts:
+    """The ply count of a layer rounded on its own: ``round(c)`` on the piecewise linear ``c(z)``."""
+    kmax = int(_nearest(c.max())) if c.size else 0
+    grid = np.unique(np.concatenate([z, _crossings(z, c, np.arange(1, kmax + 1) - 0.5)]))
+    return _Counts(grid, _nearest(np.interp(0.5 * (grid[1:] + grid[:-1]), z, c)), kmax)
+
+
+#: A layer covers another's band where it falls short of either edge by at most this part of
+#: the host's width, and at most :data:`BAND_SLACK` of that band's own width.
+BAND_TOLERANCE = 0.01
+#: The most of a narrow band's own width that may stick out at either edge of the layer over it.
+BAND_SLACK = 0.1
+#: Plies by which a sum of layers may miss a half or a whole number through round-off.
+_ROUND_OFF = 1e-9
+
+
+@dataclass(frozen=True)
+class _Layer:
+    """One extent of a wall with its ply and its thickness ``c`` in plies at the samples ``z``."""
+
+    index: int
+    extent: Any
+    ply: PlyDefinition
+    z: np.ndarray
+    c: np.ndarray
+
+    def plies(self, z: Any) -> np.ndarray:
+        """The thickness at ``z``, in plies."""
+        return np.asarray(np.interp(z, self.z, self.c))
+
+    def present(self, z: float) -> bool:
+        return bool(self.z[0] < z < self.z[-1])
+
+    def band(self, z: Any) -> tuple[np.ndarray, np.ndarray]:
+        """The band's edges; one with an edge in metres is known only once the kernel places it."""
+        if self.extent.has_insets:
+            nan = np.full(np.shape(z), math.nan)
+            return nan, nan
+        t0, t1 = self.extent.t_window(z)
+        return np.asarray(t0, float), np.asarray(t1, float)
+
+    def covers(self, other: _Layer, z: float) -> bool:
+        """True where this layer lies over the whole band of ``other`` at ``z``, in the same ply."""
+        a, b = self.ply, other.ply
+        if not (self.present(z) and (a.fibre is not None or math.isclose(a.angle_at(z), b.angle_at(z), abs_tol=1e-9))):
+            return False
+        if self.extent.t_range == other.extent.t_range:
+            return True
+        return bool(np.all([m >= 0.0 for m in self.margins(other, z)]))
+
+    def margins(self, other: _Layer, z: Any) -> list[np.ndarray]:
+        """What is left of each slack at each edge of ``other``'s band: none is negative where this layer covers it."""
+        (a0, a1), (b0, b1) = self.band(z), other.band(z)
+        return [gap + slack for gap in (b0 - a0, a1 - b1) for slack in (BAND_TOLERANCE, BAND_SLACK * (b1 - b0))]
+
+
+def _interchangeable(a: PlyDefinition, b: PlyDefinition) -> bool:
+    """True for two plies of one material card, ply thickness, role and fibre rule."""
+    return (a.ply_thickness == b.ply_thickness and a.structural == b.structural and a.fibre == b.fibre
+            and (a.material is b.material or a.material == b.material))
+
+
+def _span_knots(e: Any) -> list[float]:
+    """The knots of a band's edges and its span ends."""
+    return [float(v) for t in e.t_range for v in getattr(t, "z", ())] + [float(v) for v in e.z_range]
+
+
+@dataclass(frozen=True)
+class _Band:
+    """Layers of one band at one span position (outermost first) and the wider ones over it, counted before."""
+
+    layers: tuple[_Layer, ...]
+    wider: tuple[_Layer, ...]
+
+
+def _bands(layers: Sequence[_Layer], z: float) -> list[_Band]:
+    """The bands of the layers present at ``z``, the widest first."""
+    def order(a: _Layer) -> tuple[float, float, int]:
+        t0, t1 = a.band(z)
+        width = float(t1 - t0)
+        return 0.0 if math.isnan(width) else -round(width, 9), -a.extent.position, -a.index
+
+    here = sorted((a for a in layers if a.present(z)), key=order)
+    bands: list[list[_Layer]] = []
+    for b in here:
+        for band in bands:
+            if all(a.covers(b, z) and b.covers(a, z) for a in band):
+                band.append(b)
+                break
+        else:
+            bands.append([b])
+    return [_Band(tuple(sorted(band, key=lambda a: (-a.extent.position, -a.index))),
+                  tuple(a for wide in bands[:i] for a in wide if a.covers(band[0], z)))
+            for i, band in enumerate(bands)]
+
+
+def _share(total: int, c: Sequence[float]) -> list[int]:
+    """``total`` plies over layers ``c`` plies thick: whole parts first, then the largest remainders, outermost first."""
+    n = [math.floor(v + _ROUND_OFF) for v in c]
+    by_remainder = sorted(range(len(c)), key=lambda i: (-round(c[i] - n[i], 9), i))
+    for i in by_remainder[:max(0, total - sum(n))]:
+        n[i] += 1
+    return n
+
+
+def _shared_counts(layers: Sequence[_Layer]) -> tuple[dict[int, _Counts], list[SplitLayerRow]]:
+    """Counts of the layers of one ply in one wall that share their rounding, by extent index (R5.6, R5.7).
+
+    A layer that shares its band with no other is left out: it is rounded on its own.
+    """
+    knots = [v for a in layers for v in (*a.z, *_span_knots(a.extent))]
+    base = np.unique(np.array(knots, float))
+    # Where one band comes to cover another between samples.
+    for a in layers:
+        for b in layers:
+            if a is not b:
+                for margin in a.margins(b, base):
+                    if np.all(np.isfinite(margin)):
+                        knots.extend(_crossings(base, margin, np.array([0.0])))
+    base = np.unique(np.array(knots, float))
+    cells = [(a, b, _bands(layers, 0.5 * (a + b))) for a, b in zip(base[:-1].tolist(), base[1:].tolist())]
+    shared = {a.index: a for _, _, bands in cells for band in bands if len(band.layers) > 1 or band.wider
+              for a in band.layers}
+    grids: dict[int, list[float]] = {i: [] for i in shared}
+    counts: dict[int, list[int]] = {i: [] for i in shared}
+    rows: list[SplitLayerRow] = []
+    for lo, hi, bands in cells:
+        grid = np.unique(np.concatenate([_switches(lo, hi, band) for band in bands] + [np.array([lo, hi])])).tolist()
+        for start, end in zip(grid[:-1], grid[1:]):
+            mid = 0.5 * (start + end)
+            n: dict[int, int] = {}
+            for band in bands:
+                c = [float(a.plies(mid)) for a in band.layers]
+                alone = [int(_nearest(v)) for v in c]
+                found = alone
+                if len(c) > 1 or band.wider:
+                    total = int(_nearest(sum(c) + sum(float(a.plies(mid)) for a in band.wider) + _ROUND_OFF))
+                    total = max(0, total - sum(n[a.index] for a in band.wider))
+                    found = _share(total, c) if len(c) > 1 else [total]
+                n.update(zip((a.index for a in band.layers), found))
+                together = (*band.wider, *band.layers)
+                one_sided = any(n[a.index] for a in together) and 0 in found
+                if found != alone or (len(together) > 1 and one_sided):
+                    _extend(rows, SplitLayerRow(together[0].extent.host, tuple(a.extent.layer for a in together),
+                                                (start, end), tuple(n[a.index] for a in together)))
+            for i in n.keys() & shared.keys():
+                grids[i] += [end] if grids[i] else [start, end]
+                counts[i].append(n[i])
+    return {i: _Counts(np.array(grids[i]), np.array(counts[i], float), max(counts[i]), True) for i in shared}, rows
+
+
+def _switches(lo: float, hi: float, band: _Band) -> np.ndarray:
+    """Where the counts of a band's layers may change between ``lo`` and ``hi``."""
+    ends = np.array([lo, hi])
+    c = [a.plies(ends) for a in band.layers]
+    total = np.sum([*c, *(a.plies(ends) for a in band.wider)], axis=0)
+    laws = [(total, 0.5), *((v, 0.5) for v in c)]
+    if len(c) > 1:  # the whole parts, and the order of the remainders
+        laws += [(v, 0.0) for v in c] + [(u - v, 0.0) for i, u in enumerate(c) for v in c[i + 1:]]
+    return np.concatenate([_crossings(ends, v, np.arange(math.floor(v.min()), math.ceil(v.max()) + 1) + shift)
+                           for v, shift in laws])
+
+
+def _extend(rows: list[SplitLayerRow], new: SplitLayerRow) -> None:
+    """Add ``new`` to ``rows``, joined to the row it carries on from."""
+    for i, r in enumerate(rows):
+        if r.z_range[1] == new.z_range[0] and replace(r, z_range=new.z_range) == new:
+            rows[i] = replace(r, z_range=(r.z_range[0], new.z_range[1]))
+            return
+    rows.append(new)
+
+
+def _counted(extents: Sequence[Any], book: PlyBook, zs: Sequence[float] | None,
+             ) -> tuple[dict[int, tuple[np.ndarray, np.ndarray, _Counts]], list[SplitLayerRow]]:
+    """Thickness samples and ply counts of each extent made of whole plies, by its index, and the split layers."""
+    walls: dict[str, list[list[_Layer]]] = {}
+    for i, e in enumerate(extents):
+        d = book[e.layer]
+        if d.ply_thickness is None:
+            continue
+        if e.z_range is None:
+            raise ValueError(f"layer extent {e.name!r}: needs a span window to count its plies along")
+        z, t = _thickness_samples(e, zs)
+        layer = _Layer(i, e, d, z, t / float(d.ply_thickness))
+        groups = walls.setdefault(e.host, [])
+        for g in groups:
+            if _interchangeable(g[0].ply, d):
+                g.append(layer)
+                break
+        else:
+            groups.append([layer])
+    out: dict[int, tuple[np.ndarray, np.ndarray, _Counts]] = {}
+    splits: list[SplitLayerRow] = []
+    for g in (g for groups in walls.values() for g in groups):
+        shared, rows = _shared_counts(g) if len(g) > 1 else ({}, [])
+        splits += rows
+        for a in g:
+            out[a.index] = a.z, a.c, shared.get(a.index) or _own_counts(a.z, a.c)
+    return out, splits
+
+
+def _stepped(e: Any, tp: float, counts: _Counts, fibre: dict[str, Any]) -> list[Any]:
     """``e`` with the thickness ``n(z) t_ply``: one extent per span run that has a ply.
 
     A step is two knots of a table law one floating-point step apart, so the count on
@@ -161,9 +425,8 @@ def _stepped(e: Any, tp: float, grid: np.ndarray, z: np.ndarray, c: np.ndarray, 
     """
     from implicit_geometry_kernel.structure import TableLaw
 
-    n = np.floor(np.interp(0.5 * (grid[1:] + grid[:-1]), z, c) + 0.5)
     runs: list[tuple[list[float], list[float]]] = []
-    for a, b, count in zip(grid[:-1], grid[1:], n):
+    for a, b, count in zip(counts.grid[:-1], counts.grid[1:], counts.n):
         if count < 1:
             continue
         if runs and runs[-1][0][-1] == a:
@@ -186,6 +449,13 @@ def _stepped(e: Any, tp: float, grid: np.ndarray, z: np.ndarray, c: np.ndarray, 
 def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule | None = None, geo: Any = None,
                       zs: Sequence[float] | None = None, per_ply: bool = True) -> WholePlies:
     """The whole plies of each windIO layer extent, as kernel layer extents (plan P11, decision 0005).
+
+    Layers of one ply (the same card, ply thickness, angle and role) on one host share their
+    rounding. On one band, their total is the nearest whole number of plies, and what is over
+    the whole plies of each goes to the largest remainders, the outermost first. Where one is
+    wider and lies over the whole band of the other, it is rounded on its own and the narrower
+    one takes the rest of the total. A layer that shares its band with no other is rounded on
+    its own.
 
     Parameters
     ----------
@@ -216,7 +486,8 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         The extents, with each ply's key ``"<layer>#<k>"`` (``k`` from 1, ply 1 the
         longest and outermost of its layer), the ply's thickness and span window,
         the band of the extent it came from and a stack position inside the layer's;
-        continuous layers' extents unchanged; and the report, one row per layer.
+        continuous layers' extents unchanged; the report, one row per layer; and the spans
+        where a layer has a ply more or fewer because it shares its wall's total, or none.
 
     Raises
     ------
@@ -232,26 +503,27 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         raise ValueError("a drop rule staggers the plies of a layer: it needs per_ply=True")
     out: list[Any] = []
     stats: dict[str, dict[str, Any]] = {}
-    for e in extents:
+    counted, splits = _counted(extents, book, zs)
+    for index, e in enumerate(extents):
         d = book[e.layer]
         st = stats.setdefault(e.layer, {"t": d.ply_thickness, "k": 0, "diff": 0.0, "file": 0.0, "ply": 0.0,
                                         "vanish": False})
         if d.ply_thickness is None:
             out.append(e if d.fibre is None else replace(e, fibre=d.fibre))
             continue
-        if e.z_range is None:
-            raise ValueError(f"layer extent {e.name!r}: needs a span window to count its plies along")
-        z, t = _thickness_samples(e, zs)
+        z, c, counts = counted[index]
         tp = float(d.ply_thickness)
-        kmax, windows, grid, cg = _ply_windows(z, t / tp)
-        whole = np.floor(cg + 0.5) * tp
+        kmax, windows, grid = counts.kmax, counts.windows(), counts.grid
+        cg = np.interp(grid, z, c)
+        between = np.maximum(np.abs(counts.n - cg[:-1]), np.abs(counts.n - cg[1:]))  # either side of a drop
         st["k"] = max(st["k"], kmax)
-        st["diff"] = max(st["diff"], float(np.max(np.abs(whole - cg * tp))))
-        st["file"] += float(np.sum(0.5 * (t[1:] + t[:-1]) * np.diff(z)))
+        st["diff"] = max(st["diff"], tp * float(np.max(between)))
+        st["file"] += tp * float(np.sum(0.5 * (c[1:] + c[:-1]) * np.diff(z)))
         st["ply"] += tp * sum(b - a for runs in windows.values() for a, b in runs)
-        st["vanish"] = st["vanish"] or bool(np.any((cg > 0.0) & (cg < 0.5)))
+        gone = (counts.n < 1) & (cg[:-1] + cg[1:] > 0.0) if counts.shared else (cg > 0.0) & (cg < 0.5)
+        st["vanish"] = st["vanish"] or bool(np.any(gone))
         if not per_ply:
-            out.extend(_stepped(e, tp, grid, z, t / tp, d._extent_options()))
+            out.extend(_stepped(e, tp, counts, d._extent_options()))
             continue
         # Inside first: the plies that drop first (highest k) are innermost.
         plies = [(k, j, w) for k in range(kmax, 0, -1) for j, w in enumerate(windows[k])]
@@ -275,7 +547,7 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         WholePlyRow(layer, s["t"], s["k"], s["diff"], (s["ply"] / s["file"]) if s["t"] is not None and s["file"] > 0
                     else 1.0, s["vanish"])
         for layer, s in stats.items())
-    return WholePlies(tuple(out), report)
+    return WholePlies(tuple(out), report, tuple(splits))
 
 
-__all__ = ["DEFAULT_SAMPLES", "WholePlies", "WholePlyRow", "whole_ply_extents"]
+__all__ = ["BAND_SLACK", "BAND_TOLERANCE", "DEFAULT_SAMPLES", "SplitLayerRow", "WholePlies", "WholePlyRow", "whole_ply_extents"]
