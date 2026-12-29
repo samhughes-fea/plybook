@@ -30,6 +30,9 @@ kernel's drop stations and shell mesh layers are read back.
 | Two faces tapering at different rates, 600 span positions | wall within $t_p/2$ of the file, each face within $t_p$; the same with one extent per layer |
 | Two equal faces tapering from 2 plies to 1 | odd total from 1.75 to 1.25 plies a face, reported once; every ply in one piece |
 | An inner layer narrower than the outer one, and the reverse | the wider keeps its own count, the wall nearest on both sides of the edge |
+| A sliver beside a wide band, two slivers side by side, narrow bands that overlap a little | as each layer rounded alone, exact |
+| A sliver inside a wider sliver, given in either order | the wider keeps its own count |
+| A wall whose two faces come to one ply | one row, naming the face with no ply, also where that face rounds to nothing on its own |
 | Another material, angle, ply thickness, wall, or no band covering the other | as each layer rounded alone, exact |
 | Two faces on the kernel's shell mesh | each element's plies, exact; total to $10^{-12}$ relative |
 | Unknown ply; extent with no span window | refused, naming them |

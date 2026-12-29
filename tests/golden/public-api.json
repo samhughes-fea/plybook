@@ -206,6 +206,9 @@
   "plybook.SplitLayerRow": {
    "kind": "class",
    "signature": "(host: 'str', layers: 'tuple[str, ...]', z_range: 'tuple[float, float]', plies: 'tuple[int, ...]') -> None",
+   "members": {
+    "without_ply": "property -> tuple[str, ...]"
+   },
    "attributes": [
     "host",
     "layers",

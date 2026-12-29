@@ -24,7 +24,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
-- `whole_ply_extents` rounds layers of one ply that share a band of a wall together, such as the two faces of a web or the outer and inner skin (bug log PB-006). Each was rounded on its own, so the wall could be a ply too thick or too thin; it is now the nearest whole number of plies, and an odd ply between equal faces goes to the outer one. **This moves layups made by 0.3.0** where a table splits one material into two layers of a wall, by at most one ply a layer; other walls keep theirs. `WholePlies.splits` (`SplitLayerRow`) lists where a layer has a ply more or fewer for it. R5, V5 (#100).
+- `whole_ply_extents` rounds layers of one ply that share a band of a wall together, such as the two faces of a web or the outer and inner skin (bug log PB-006). Each was rounded on its own, so the wall could be a ply too thick or too thin; it is now the nearest whole number of plies, and an odd ply between equal faces goes to the outer one. **This moves layups made by 0.3.0** where a table splits one material into two layers of a wall, by at most one ply a layer; other walls keep theirs. `WholePlies.splits` (`SplitLayerRow`) lists where a layer has a ply more or fewer for it, or none (`without_ply`): a wall of two faces under 1.5 plies in total keeps a ply on one face only, and should not be used for web buckling or local bending there. R5, V5, U3 (#100).
 
 ## [0.3.0] - 2026-12-26
 

@@ -19,7 +19,9 @@ ply, and report how far they are from the file.
    has none.
 4. Layers *of one ply* have the same material card, $t_p$, fibre angle and role (structural or
    mass only), so their plies are interchangeable. A *wall* is one host of the kernel: a web or
-   a part of the skin. Two bands on it are the same where their edges agree to 1 % of its width.
+   a part of the skin. A layer *covers* a band on it where it falls short of either edge by at most
+   1 % of the wall's width and at most a tenth of the band's own width, so a layer beside a sliver does
+   not cover it. Two bands are the same where each covers the other.
 5. Inside a layer the plies that drop first lie innermost, as in a `PlyGroup`
    ([R4](R4_ply_groups_and_drop_rules.md)).
 
@@ -116,7 +118,8 @@ key `"<layer>#<k>"`, thickness $t_p$, the band's arc window (or its stagger) and
 position above. Report one `WholePlyRow` per layer: $t_p$, $K$, the largest
 $|n t_p - T|$ on the refined grid, $r$, and whether the layer vanishes somewhere
 ($0 < T < t_p / 2$, or $T > 0$ with no ply where its rounding is shared). `WholePlies.splits` lists the wall,
-the layers, the span and their plies wherever (R5.7) gives a layer another count than (R5.1).
+the layers, the span and their plies wherever (R5.7) gives a layer another count than (R5.1), or
+leaves one layer with no ply and another with some (`without_ply`).
 
 With `per_ply=False` the layer keeps its own key and one extent per span run where
 $n(z) \ge 1$, whose thickness is the step law $n(z)\,t_p$. The law is a kernel `TableLaw`
@@ -130,8 +133,12 @@ plies than the mesh or the solver's cards should carry one by one.
 - A ply's span window is decided by the count alone. Span spacing of the drops is
   checked by `span_drop_report` (R4), not enforced.
 - Two layers of one ply whose bands overlap, neither covering the other, are rounded one by one.
-- Where the total is odd the wall is not symmetric about its middle, by one ply. A wall under
-  1.5 plies in total can have a ply on one face only; the report says the other vanishes.
+- Where the total is odd the wall is not symmetric about its middle, by one ply.
+- **Do not use a one-sided wall for web buckling or local bending.** A wall of two faces under
+  1.5 plies in total has a ply on one face only. Its in-plane stiffness is the nearest whole plies
+  can give, but its own plate bending stiffness is far below the file's: with a core, that stiffness
+  comes from the two faces pulling against each other, and one face is gone. `WholePlies.splits` lists
+  these spans, with the bare layer in `without_ply`, and the report says that layer vanishes.
 - Where an inner layer stops short of the outer one's edge on one host and not on the next, the odd
   ply can lie in the outer layer on one host and in the inner layer on the other.
 - The arc window does not change with the count. A layer whose file arc window tapers

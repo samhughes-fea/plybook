@@ -310,3 +310,35 @@ def test_the_kernels_mesh_carries_the_shared_rounding_of_split_layers(geo, web_b
             assert sum(got.values()) == pytest.approx(total * TP, rel=1e-12)
             seen.add(total)
     assert seen == {3, 4, 5}
+
+
+@pytest.mark.parametrize("bands", [
+    ((0.0, 0.995), (0.995, 1.0)),    # a sliver beside a wide band
+    ((0.0, 0.004), (0.004, 0.008)),  # two slivers side by side
+    ((0.0, 0.05), (0.045, 0.095)),   # narrow bands that overlap a little
+])
+def test_a_narrow_band_beside_another_is_not_taken_as_covered(web_book, bands):
+    faces = _faces([0.0014] * 2, [0.0014] * 2, bands=bands)
+    for order in (faces, faces[::-1]):
+        out = whole_ply_extents(order, web_book)
+        assert [e.layer for e in out.extents] == [f"{e.layer}#1" for e in order]
+        assert out.splits == ()
+
+
+def test_a_sliver_inside_a_wider_one_leaves_the_wider_ones_count(web_book):
+    for bands, names in ((((0.496, 0.504), (0.4995, 0.5005)), ("front", "back")),
+                         (((0.4995, 0.5005), (0.496, 0.504)), ("back", "front"))):
+        out = whole_ply_extents(_faces([0.0014] * 2, [0.0014] * 2, bands=bands, names=names), web_book)
+        assert (_plies(out.extents, "front", 0.5), _plies(out.extents, "back", 0.5)) == (1, 2)
+
+
+@pytest.mark.parametrize("front, back, plies, one_sided", [
+    (0.7, 0.7, (1, 0), True), (0.6, 0.3, (1, 0), True), (0.3, 0.6, (0, 1), True), (0.8, 0.8, (1, 1), None), (0.2, 0.2, (0, 0), None),
+    (1.3, 1.3, (2, 1), False)])
+def test_the_splits_say_where_a_face_has_no_ply(web_book, front, back, plies, one_sided):
+    out = whole_ply_extents(_faces([front * TP] * 2, [back * TP] * 2), web_book)
+    assert (_plies(out.extents, "front", 0.5), _plies(out.extents, "back", 0.5)) == plies
+    assert [(s.z_range, s.plies, bool(s.without_ply)) for s in out.splits] == (
+        [] if one_sided is None else [((0.0, 1.0), plies, one_sided)])
+    if one_sided:
+        assert out.splits[0].without_ply == (("back",) if plies[1] == 0 else ("front",))
