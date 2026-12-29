@@ -57,6 +57,13 @@ the section has an `initial_curvature`. The release that includes the section mo
 request 499 corrects both.
 :::
 
+:::{warning}
+Where the two faces of a thin wall come to under 1.5 plies in total, `whole_ply_extents` leaves a ply on one
+face only. Do not use the wall for web buckling or local bending there: its own bending
+stiffness is far below the file's. `WholePlies.splits` lists these spans; look for rows whose `without_ply`
+is not empty ([R5](../r/R5_whole_plies.md), section 5).
+:::
+
 ## The ply table
 
 `ply_table(book, layers, thicknesses, areas)` reads the same keys back: one row per
