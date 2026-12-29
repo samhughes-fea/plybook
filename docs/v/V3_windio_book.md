@@ -20,8 +20,11 @@ with skin, cap, web and coating layers is read into a book and bound to a lamina
 | Orthotropic moduli, shear moduli and Poisson ratios in windIO order | exact, entry for entry |
 | Isotropic $G$ from (R3.2) when not given; the file's $G$ when given | to rounding; exact |
 | Strengths with $S$ missing, all zero, or none | no strengths on the card |
+| One shear strength for an orthotropic material | the same strength in all three planes |
+| A material with no `orth` field | read as isotropic |
 | Strengths all published | the nine strengths, entry for entry |
 | A material with no modulus, two moduli for an orthotropic one, no $\nu$ | refused, naming the material and the missing key |
+| An isotropic material with different values in a list; an orthotropic one with four values | refused, naming the material and the constant |
 | One ply per layer, named as the layer; one card per material; `ply_t` | as given |
 | Angle varying along the span, without and with $s(z)$ | refused; (R3.3) at two spans |
 | Cards passed in, an unknown material, a duplicate layer | used; refused; refused |
