@@ -27,7 +27,8 @@ with $\sum \rho_k t_k$ evaluated by hand from the material cards' densities.
 
 ## Limits
 
-The densities are those of the default material library; nothing here checks a real
+The densities are those of the default material library, and the 0.94 mm ply of the test book is that of a triaxial glass
+fabric in {cite:t}`resor2013`, Table 5; nothing here checks a real
 blade's laminate mass against a weighed part.
 
 ## In CI

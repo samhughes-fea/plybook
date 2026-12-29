@@ -74,6 +74,7 @@ def _strength(m: Mapping[str, Any], orth: bool) -> StrengthProperties3D | None:
     return StrengthProperties3D(xts[0], xcs[0], xts[1], xcs[1], ss[0], **third)
 
 
+# blade-numbers: published, windIO file of the reference turbine of NREL/TP-5000-75698 (its medium_density_foam, in the example)
 def material_card(entry: Mapping[str, Any]) -> MaterialCard:
     """The laminate-constitutive-model card of one windIO material.
 
@@ -85,6 +86,8 @@ def material_card(entry: Mapping[str, Any]) -> MaterialCard:
 
     Examples
     --------
+    The foam of the IEA 15 MW reference turbine's windIO file (NREL/TP-5000-75698), to three figures:
+
     >>> card = material_card({"name": "foam", "orth": 0, "E": 1.29e8, "nu": 0.32, "rho": 130.0})
     >>> round(card.elastic.G12 / 1e6, 2), card.density, card.has_strength
     (48.86, 130.0, False)
