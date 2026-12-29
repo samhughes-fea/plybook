@@ -44,8 +44,8 @@ plybook. An opt-in test reads public blade files with both. It was run on the si
 | Ply thickness | $10^{-12}$ relative, for pyNuMAD's change to millimetres |
 | Each layer's material, and its angle where that is constant | exact; $10^{-12}$ degrees, for pyNuMAD's mean |
 
-The files have no layer off $0°$ and $90°$, so this does not check the sign of an angle; the kernel mesh check above does. Where a file gives no ply thickness
-pyNuMAD assumes 1 mm and plybook none, so those are not compared. The ply counts are in [V5](V5_whole_plies.md).
+The files have no layer off $0°$ and $90°$, so this does not check the sign of an angle; the kernel mesh check above does.
+Where a file gives no ply thickness pyNuMAD assumes 1 mm and plybook none, so those are not compared. The ply counts are in [V5](V5_whole_plies.md).
 
 ## Limits
 
