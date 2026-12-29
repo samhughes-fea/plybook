@@ -17,7 +17,10 @@ ply, and report how far they are from the file.
    other law is sampled (`zs`, or 65 even samples) and read as linear between samples.
 3. A thickness that varies across the band (`ThicknessField`) is refused. A windIO layer
    has none.
-4. Inside a layer the plies that drop first lie innermost, as in a `PlyGroup`
+4. Layers *of one ply* have the same material card, $t_p$, fibre angle and role (structural or
+   mass only), so their plies are interchangeable. A *wall* is one host of the kernel: a web or
+   a part of the skin. Two bands on it are the same where their edges agree to 1 % of its width.
+5. Inside a layer the plies that drop first lie innermost, as in a `PlyGroup`
    ([R4](R4_ply_groups_and_drop_rules.md)).
 
 ## 3. Derivation
@@ -54,6 +57,38 @@ $$
 \tag{R5.4}
 $$
 
+**Split layers.** A table may split one material into two layers of a wall, such as the two
+faces of a web or the outer and inner skin. Rounded one by one by (R5.1), $m$ such layers leave the
+wall up to $\tfrac12 m\,t_p$ from the file. They share their rounding instead. Let layers
+$j = 1, \dots, m$ of one ply, the outermost first, lie on the same band at $z$, with
+$c_j = T_j / t_p$, and let $A$ be the layers of that ply on wider bands over it. The band's plies are what
+the rounded total leaves after the plies of $A$,
+
+$$
+M(z) = \left\lfloor \sum_{a \in A} c_a + \sum_{j=1}^{m} c_j + \tfrac12 \right\rfloor - \sum_{a \in A} n_a ,
+\tag{R5.6}
+$$
+
+and are shared as
+
+$$
+n_j = \lfloor c_j \rfloor + g_j , \qquad \sum_{j=1}^{m} g_j = M - \sum_{j=1}^{m} \lfloor c_j \rfloor , \qquad g_j \in \{0, 1\} ,
+\tag{R5.7}
+$$
+
+where $g_j = 1$ for the largest remainders $c_j - \lfloor c_j \rfloor$, and of equal ones the outermost.
+The widest band is counted first, so a layer that also lies where the other does not keeps (R5.1) and
+the wall is right on both sides of the narrower one's edge. The total is within
+$\tfrac12 t_p$ of the file, as in (R5.4), and each layer within $t_p$.
+
+Of two equal faces, the outer one has one ply more wherever the total is odd. As the faces taper they
+then lose plies in turn, and no ply stops where another starts. Rounding the running total from the
+outer face gives the same total but not this: the outer face then loses its ply at $c = k + \tfrac12$, where the total
+does not change, so the inner one gains a ply there and loses it again.
+
+The counts change only where the total crosses a half, or a $c_j$ or a difference
+$c_i - c_j$ crosses a whole number. All are found exactly, as in (R5.3).
+
 **Material.** The report's thickness ratio is the span integral of the whole-ply
 thickness over the file's, summed over the layer's hosts (R5.5). It is 1 where $T$ is a
 whole number of plies throughout; elsewhere it is reported, not corrected:
@@ -74,12 +109,14 @@ from that end.
 ## 4. Algorithm
 
 `whole_ply_extents(extents, book, rule=, geo=, zs=)`: for each extent, read $t_p$; keep
-the extent when there is none. Otherwise sample $T$ (R5.1 to R5.3), refine the grid with
+the extent when there is none. Otherwise sample $T$ (R5.1 to R5.3), with (R5.6) and (R5.7) where layers of one ply
+share a band, refine the grid with
 every crossing, and emit one `LayerExtent` per interval of each $W_k$. Each carries the
 key `"<layer>#<k>"`, thickness $t_p$, the band's arc window (or its stagger) and the
 position above. Report one `WholePlyRow` per layer: $t_p$, $K$, the largest
 $|n t_p - T|$ on the refined grid, $r$, and whether the layer vanishes somewhere
-($0 < T < t_p / 2$).
+($0 < T < t_p / 2$, or $T > 0$ with no ply where its rounding is shared). `WholePlies.splits` lists the wall,
+the layers, the span and their plies wherever (R5.7) gives a layer another count than (R5.1).
 
 With `per_ply=False` the layer keeps its own key and one extent per span run where
 $n(z) \ge 1$, whose thickness is the step law $n(z)\,t_p$. The law is a kernel `TableLaw`
@@ -92,5 +129,10 @@ plies than the mesh or the solver's cards should carry one by one.
 
 - A ply's span window is decided by the count alone. Span spacing of the drops is
   checked by `span_drop_report` (R4), not enforced.
+- Two layers of one ply whose bands overlap, neither covering the other, are rounded one by one.
+- Where the total is odd the wall is not symmetric about its middle, by one ply. A wall under
+  1.5 plies in total can have a ply on one face only; the report says the other vanishes.
+- Where an inner layer stops short of the outer one's edge on one host and not on the next, the odd
+  ply can lie in the outer layer on one host and in the inner layer on the other.
 - The arc window does not change with the count. A layer whose file arc window tapers
   keeps that taper on every ply.

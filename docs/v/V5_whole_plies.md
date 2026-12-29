@@ -4,7 +4,7 @@
 
 Checks [R5](../r/R5_whole_plies.md): the count (R5.1), the ply windows and their
 crossings (R5.2)–(R5.3), the error bound (R5.4), the thickness ratio (R5.5), stack
-positions, continuous and vanishing layers, and the kernel placing the result.
+positions, continuous and vanishing layers, layers of one ply that share their rounding (R5.6, R5.7), and the kernel placing the result.
 
 ## Method
 
@@ -26,9 +26,18 @@ kernel's drop stations and shell mesh layers are read back.
 | Layer under half a ply somewhere | reported as vanishing |
 | Layer that thins and regrows | ply 2 in two windows, unique names |
 | Constant thickness; a law read by sampling | three full-length plies; ends at 0.25, 0.75, 1.25, 1.75 m |
+| Two faces of one ply, eight pairs of thicknesses worked by hand | the plies of each face, exact |
+| Two faces tapering at different rates, 600 span positions | wall within $t_p/2$ of the file, each face within $t_p$; the same with one extent per layer |
+| Two equal faces tapering from 2 plies to 1 | odd total from 1.75 to 1.25 plies a face, reported once; every ply in one piece |
+| An inner layer narrower than the outer one, and the reverse | the wider keeps its own count, the wall nearest on both sides of the edge |
+| Another material, angle, ply thickness, wall, or no band covering the other | as each layer rounded alone, exact |
+| Two faces on the kernel's shell mesh | each element's plies, exact; total to $10^{-12}$ relative |
 | Unknown ply; extent with no span window | refused, naming them |
 | Kernel `drop_stations` of the result | the ply ends, without and with a drop rule |
 | Kernel shell mesh: elements in the band carry whole 1 mm plies, one key each | exact (no rule) |
+
+The checks of split layers are of the equations: the reference is (R5.6) and (R5.7) worked by hand, or the
+file's total. The bounds are those of the derivation, with $10^{-9}$ m for round-off.
 
 ## Limits
 

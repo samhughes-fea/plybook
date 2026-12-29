@@ -22,6 +22,10 @@ All notable changes to this project are listed here. The format follows
 - Geometry kernel pin moved to v0.9.18, which gives the fibre angle of each layer on a section cut (`CutLayerAssignment.layer_angles`) for `laminate(..., angles=)`. The section model passes them on from the release that includes its #424 (#83).
 - The public API is checked by the suite's shared script (guidelines decision G-0031): `tests/golden/public-api.json` records every public name in full, and a pull request that removes or changes one needs the `breaking` label. The repository's own snapshot script and test are gone (#79).
 
+### Fixed
+
+- `whole_ply_extents` rounds layers of one ply that share a band of a wall together, such as the two faces of a web or the outer and inner skin (bug log PB-006). Each was rounded on its own, so the wall could be a ply too thick or too thin; it is now the nearest whole number of plies, and an odd ply between equal faces goes to the outer one. **This moves layups made by 0.3.0** where a table splits one material into two layers of a wall, by at most one ply a layer; other walls keep theirs. `WholePlies.splits` (`SplitLayerRow`) lists where a layer has a ply more or fewer for it. R5, V5 (#100).
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

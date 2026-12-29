@@ -13,8 +13,9 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-001](#pb-001) | ply book | A stagger is not tightened where a web splits the spar cap | Open | – | – |
 | [PB-002](#pb-002) | ply book | `layer_rates` loses a moving edge's rate where the kernel rounds the layer's share | Open | – | – |
 | [PB-003](#pb-003) | ply book | `layer_rates(on=[cap])` leaves out the elements on the cap's pieces | Open | – | – |
-| [PB-006](#pb-006) | ply book | Two layers of one material in a wall are rounded to whole plies one by one | Open | – | – |
+| [PB-006](#pb-006) | ply book | Two layers of one material in a wall are rounded to whole plies one by one | Fixed | #100 | Unreleased |
 | [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Open | – | – |
+| [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Open | – | – |
 
 Areas: `PB` the ply book and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -118,7 +119,7 @@ m.layer_rates(size, [("uc#1",)], [(1.0,)], 1.0, hosts=["cap:bay_3"], on=["cap"])
 (pb-006)=
 ## PB-006 · Two layers of one material in a wall are rounded to whole plies one by one
 
-**Affected versions.** 0.3.0 and main, for `whole_ply_extents`. 0.2.0 does not have it.
+**Affected versions.** 0.3.0, and main until #100, for `whole_ply_extents`. 0.2.0 does not have it.
 Issue [#97](https://github.com/samhughes-fea/plybook/issues/97).
 
 **Symptom.** Where a windIO table splits one material into two layers of a wall, such as the two
@@ -140,8 +141,30 @@ card = create_default_library().get("T300/5208")
 book = PlyBook([PlyDefinition(n, card, 45.0, ply_thickness=0.001) for n in ("front", "back")])
 web = [LayerExtent(n, "web", (0.0, 1.0), 0.0015, (0.0, 1.0), position=p, layer=n)
        for n, p in (("front", 2.0), ("back", 1.0))]
-len(whole_ply_extents(web, book).extents)  # 4 plies, 4 mm, for the file's 3 mm
+len(whole_ply_extents(web, book).extents)  # 4 plies, 4 mm, for the file's 3 mm (3 plies after the fix)
 ```
+
+**Root cause.** The count (R5.1) was taken layer by layer, and nothing looked at the wall's total.
+
+**Why the tests missed it.** Every test had one layer of a material on a host. The bound they
+check, half a ply, is a bound on the layer.
+
+**Similar code.** `round_to_whole_plies` has the same fault for a design's ply groups: PB-007. No other
+code turns a thickness into plies: `PlyBook.ply_count` counts one layer and refuses a part ply.
+
+**Fix.** Layers of one ply on one band of a wall share the nearest whole number of their total,
+(R5.6) and (R5.7), an odd ply between equal faces going to the outer one (`whole_plies.py`).
+`WholePlies.splits` reports where a layer has another count for it. **Layups with split layers move**,
+by at most one ply in each layer; walls without them do not.
+
+**Check that now catches it.** The total of a wall against the file's, along a tapering wall
+with two faces.
+
+**Verification.** `tests/test_whole_plies.py`:
+`test_two_faces_of_one_material_round_to_the_nearest_whole_wall` and
+`test_a_tapering_wall_is_never_more_than_half_a_ply_from_the_file`, which fail before the fix, and
+`test_walls_without_split_layers_round_each_layer_on_its_own`. Kind of evidence: equations, by hand and
+against the bound of R5; no independent code, published study or measurement.
 
 (pb-007)=
 ## PB-007 · `round_to_whole_plies` rounds groups of one ply one by one
@@ -163,3 +186,18 @@ plies a face: 4 mm for 3 mm. The script is on the issue.
 
 **Check that will catch it.** None yet. It comes with the fix: the plies of a stack against the
 nearest whole number of the design's total.
+
+(pb-008)=
+## PB-008 · `WholePlyRow.vanishes` misses a layer that tapers straight to nothing
+
+**Affected versions.** 0.3.0 and main. Issue [#99](https://github.com/samhughes-fea/plybook/issues/99).
+
+**Symptom.** `vanishes` is false for a layer whose thickness runs straight from half a ply or more to
+zero, though it has no ply over the last part.
+
+**Effect on results.** None on the plies. The flag in the report is wrong.
+
+**Evidence.** 2 mm tapering to nothing over 1 m in 1 mm plies: the last ply ends at 0.75 m and the
+flag is false. The script is on the issue.
+
+**Planned fix.** Judge the spans between crossings, as is done for layers that share their rounding.
