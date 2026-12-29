@@ -19,8 +19,11 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Fixed | #101 | Unreleased |
 | [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Fixed | #102 | Unreleased |
 | [PB-009](#pb-009) | ply book | Layers or groups that share a rounding do not always add up to their total | Fixed | #110 | Unreleased |
+| [PB-010](#pb-010) | windIO reader | `book_from_windio` gives an off-axis layer on the suction side the wrong sign | Open | – | – |
+| [PB-011](#pb-011) | ply book | `PlyBook.mass_per_area` leaves out layers when its two lists differ in length | Open | – | – |
+| [PB-012](#pb-012) | windIO reader | `material_card` drops extra or conflicting elastic constants | Open | – | – |
 
-Areas: `PB` the ply book and its tables, `DC` documentation, `PK` packaging and releases.
+Areas: `PB` the ply book, its readers and its tables, `DC` documentation, `PK` packaging and releases.
 
 No defect had been logged when the page was added (2026-12-05).
 
@@ -395,3 +398,58 @@ the smallest remainders, the innermost first (`_share` in `whole_plies.py`).
 `test_groups_on_one_window_have_the_nearest_total_at_its_start` and
 `test_layers_under_two_overlapping_ones_take_what_they_leave`; all fail before the fix. Kinds of evidence:
 equations ((R6.10) and (R5.6) by hand) and numerics (the made-up stacks).
+
+(pb-010)=
+## PB-010 · `book_from_windio` gives an off-axis layer on the suction side the wrong sign
+
+**Affected versions.** 0.2.0, 0.3.0 and main. Issue [#111](https://github.com/samhughes-fea/plybook/issues/111).
+
+**Symptom.** A layer whose windIO `fiber_orientation` is not 0° or 90° has its fibres turned towards the trailing edge
+on the suction side, where the file means the leading edge. There is no error or warning.
+
+**Effect on results.** Two caps at one windIO angle are a mirrored pair, which couples bending with twist. plybook makes
+them a helical pair, which couples stretching with twist. Layers at 0° or 90° and isotropic materials are not affected.
+The example blades in the windIO repository have no other angles. Whether a stored result is affected is not known yet.
+
+**Evidence.** The script in #111, numbers made up: a layer at 10° on both caps points towards the trailing edge on the
+suction cap (chordwise part of the fibre +0.175) and towards the leading edge on the pressure cap (-0.175).
+
+**Root cause.** windIO counts an angle positive towards the leading edge on either surface. A book's angle is
+counter-clockwise about the outward normal (R1), and that normal points the other way on the other side of the blade. R3
+took the two conventions to be the same, and the reader passes the angle on unchanged.
+
+**Why the tests missed it.** They compare the angle with the number in the file, and not the direction of the fibre on a
+blade with what the file means.
+
+**Similar code.** Not known yet.
+
+**Fix.** Not made yet. Until then `book_from_windio` warns, naming the layers it matters for
+(`test_layers_off_axis_are_named_in_a_warning`). The warning changes no angle.
+
+(pb-011)=
+## PB-011 · `PlyBook.mass_per_area` leaves out layers when its two lists differ in length
+
+**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main. Issue [#112](https://github.com/samhughes-fea/plybook/issues/112).
+
+**Symptom.** With more layer keys than thicknesses, or the reverse, the extra ones are left out and the mass is too
+small, with no error. R2 listed it as a limit.
+
+**Effect on results.** Only a caller that passes lists of different lengths. No known stored result is affected.
+
+**Evidence.** The script in #112: two layers and one thickness give the first layer's mass.
+
+**Fix.** Not made yet.
+
+(pb-012)=
+## PB-012 · `material_card` drops extra or conflicting elastic constants
+
+**Affected versions.** 0.2.0, 0.3.0 and main. Issue [#113](https://github.com/samhughes-fea/plybook/issues/113).
+
+**Symptom.** A windIO material marked isotropic that lists different values takes the first in every direction. An
+orthotropic one that lists more than three keeps the first three. Neither gives an error.
+
+**Effect on results.** Only a file with such a fault. Whether a stored result is affected is not known yet.
+
+**Evidence.** The script in #113: `E` of 40, 10 and 10 GPa on a material marked isotropic gives 40 GPa in every direction.
+
+**Fix.** Not made yet.
