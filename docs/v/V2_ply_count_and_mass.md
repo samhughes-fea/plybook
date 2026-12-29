@@ -23,6 +23,7 @@ with $\sum \rho_k t_k$ evaluated by hand from the material cards' densities.
 | A ply with no nominal thickness | refused |
 | Areal mass of one layer against $\rho t$ | exact to rounding |
 | Areal mass of a stack with a mass-only bond line | $\rho \sum t_k$ to $10^{-12}$, bond included |
+| More layer keys than thicknesses, or fewer | refused, with both lengths |
 
 ## Limits
 
@@ -35,5 +36,6 @@ blade's laminate mass against a weighed part.
 |---|---|
 | Counts and refusals | exact (`test_ply_count_and_mass`, `test_ply_count_tolerance_is_relative_to_the_count`) |
 | Areal mass | `pytest.approx` default and $10^{-12}$ relative (`test_ply_count_and_mass`, `test_leaving_out_a_mass_only_ply_closes_the_stack`) |
+| Lists of different lengths | the error type and message (`test_areal_mass_refuses_lists_of_different_lengths`) |
 
 All in `tests/test_book.py`.
