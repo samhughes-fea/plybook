@@ -84,6 +84,20 @@ a ply more to compare the two. **A design thickness that is a minimum needs that
 The report is free to read but not openly licensed, so its table is not in this repository, and neither is
 anything computed from it. The test's docstring says how to give it a local copy. It skips without one, as in CI.
 
+## Against pyNuMAD
+
+Kind of evidence: code to code. Sandia's pyNuMAD also turns a windIO layer's thickness into the nearest whole number of
+plies. The opt-in test of [V3](V3_windio_book.md) compares the plies of every layer at every span station that both the
+layer's table and pyNuMAD's own grid hold, on the same six files.
+
+| Check | Tolerance, and why |
+|---|---|
+| The number of plies whose span window holds the station, against pyNuMAD's count | none: both are whole numbers |
+| The same, where the layer is a whole number of plies and a half | either neighbour: plybook's count changes just there, and pyNuMAD rounds a half to the even number |
+
+Each layer is rounded on its own here, as pyNuMAD does. The sharing between layers (R5.6, R5.7) and where a ply stops
+between stations are not compared.
+
 ## Limits
 
 - The kernel release that CI installs does not report layers on the pieces of a split cap, so there the plies are checked
@@ -96,4 +110,4 @@ global check, which compares the plies with the file's thickness
 ## In CI
 
 `tests/test_whole_plies.py`, `tests/test_rounding_conserves.py`. Not in CI: `tests/test_published_schedule.py`, which
-needs a local copy of the report.
+needs a local copy of the report, and `tests/test_code_to_code_windio.py`, which needs pyNuMAD.
