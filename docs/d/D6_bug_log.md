@@ -15,7 +15,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-003](#pb-003) | ply book | `layer_rates(on=[cap])` leaves out the elements on the cap's pieces | Open | – | – |
 | [PB-006](#pb-006) | ply book | Two layers of one material in a wall are rounded to whole plies one by one | Fixed | #100 | Unreleased |
 | [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Open | – | – |
-| [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Open | – | – |
+| [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Fixed | #102 | Unreleased |
 
 Areas: `PB` the ply book and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -190,14 +190,28 @@ nearest whole number of the design's total.
 (pb-008)=
 ## PB-008 · `WholePlyRow.vanishes` misses a layer that tapers straight to nothing
 
-**Affected versions.** 0.3.0 and main. Issue [#99](https://github.com/samhughes-fea/plybook/issues/99).
+**Affected versions.** 0.3.0, and main until #102. Issue [#99](https://github.com/samhughes-fea/plybook/issues/99).
 
 **Symptom.** `vanishes` is false for a layer whose thickness runs straight from half a ply or more to
 zero, though it has no ply over the last part.
 
-**Effect on results.** None on the plies. The flag in the report is wrong.
+**Effect on results.** None on the plies, positions or thicknesses. The flag in the report is wrong.
 
 **Evidence.** 2 mm tapering to nothing over 1 m in 1 mm plies: the last ply ends at 0.75 m and the
 flag is false. The script is on the issue.
 
-**Planned fix.** Judge the spans between crossings, as is done for layers that share their rounding.
+**Root cause.** The flag looked for a thickness strictly between nothing and half a ply at the samples and
+the half-ply crossings. On a straight run to zero none of them has one.
+
+**Why the tests missed it.** They taper a layer to a thin end, not to nothing.
+
+**Similar code.** `round_to_whole_plies` judges its flag between the drops, and is right. Layers that share their
+rounding (PB-006) were already judged between crossings.
+
+**Fix.** The flag is judged on the spans between crossings (`whole_plies.py`).
+
+**Check that now catches it.** The flag against the span that ply 1 covers.
+
+**Verification.** `tests/test_whole_plies.py`:
+`test_a_layer_that_tapers_straight_to_nothing_is_reported_as_vanishing`, which fails before the fix. Kind of evidence:
+equations, exact.
