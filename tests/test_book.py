@@ -17,6 +17,7 @@ def cards():
 
 @pytest.fixture(scope="module")
 def book(cards):
+    # blade-numbers: published, SAND2013-2569 (Resor 2013), Table 5: 0.94 mm is the ply of its SNL (Triax). The rest is made up.
     return PlyBook([
         PlyDefinition("triax", cards["E-glass/epoxy"], 45.0, ply_thickness=0.00094),
         PlyDefinition("uc", cards["T300/5208"], 0.0, ply_thickness=0.001),
@@ -189,3 +190,10 @@ def test_a_card_not_monoclinic_about_the_ply_normal_is_refused(cards):
     warp = HygrothermalProperties.from_vectors([0.0, 28e-6, 28e-6, 1e-6, 0.0, 0.0])
     with pytest.raises(ValueError, match="ply 'tilted': the expansion of material 'T300/5208' is not monoclinic"):
         PlyDefinition("tilted", replace(card, hygrothermal=warp))
+
+
+@pytest.mark.parametrize("keys, thicknesses", [(("uc", "triax"), (0.001,)), (("uc",), (0.001, 0.001)), ((), (0.001,))])
+def test_areal_mass_refuses_lists_of_different_lengths(book, keys, thicknesses):
+    """The extra layers were left out, and the mass was too small (bug PB-011)."""
+    with pytest.raises(ValueError, match=f"{len(keys)} layer keys but {len(thicknesses)} thicknesses"):
+        book.mass_per_area(keys, thicknesses)

@@ -38,11 +38,20 @@ from plybook.book import PlyBook, PlyDefinition
 SpanMap = Callable[[float], float]
 
 
-def _list(value: Any, n: int, what: str) -> list[float]:
+def _three(value: Any, what: str) -> list[float]:
+    """The three values an orthotropic material gives for ``what``."""
     vals = [float(v) for v in (value if isinstance(value, (list, tuple)) else [value])]
-    if len(vals) < n:
-        raise ValueError(f"{what}: expected {n} values, got {len(vals)}")
-    return vals[:n]
+    if len(vals) != 3:
+        raise ValueError(f"{what}: expected 3 values, got {len(vals)}")
+    return vals
+
+
+def _one(value: Any, what: str) -> float:
+    """The one value an isotropic material gives for ``what``; a list must hold the same value throughout."""
+    vals = [float(v) for v in (value if isinstance(value, (list, tuple)) else [value])]
+    if not vals or any(v != vals[0] for v in vals):
+        raise ValueError(f"{what}: an isotropic material has one value, got {vals}")
+    return vals[0]
 
 
 def _positive(values: Sequence[Any]) -> bool:
@@ -57,7 +66,7 @@ def _strength(m: Mapping[str, Any], orth: bool) -> StrengthProperties3D | None:
     if xt is None or xc is None or s is None:
         return None
     if not orth:
-        xt1, xc1, s1 = (_list(v, 1, "")[0] for v in (xt, xc, s))
+        xt1, xc1, s1 = _one(xt, "Xt"), _one(xc, "Xc"), _one(s, "S")
         return StrengthProperties3D(xt1, xc1, xt1, xc1, s1) if _positive([xt1, xc1, s1]) else None
     xts = [float(v) for v in (xt if isinstance(xt, (list, tuple)) else [xt])]
     xcs = [float(v) for v in (xc if isinstance(xc, (list, tuple)) else [xc])]
@@ -74,6 +83,7 @@ def _strength(m: Mapping[str, Any], orth: bool) -> StrengthProperties3D | None:
     return StrengthProperties3D(xts[0], xcs[0], xts[1], xcs[1], ss[0], **third)
 
 
+# blade-numbers: published, windIO file of the reference turbine of NREL/TP-5000-75698 (its medium_density_foam, in the example)
 def material_card(entry: Mapping[str, Any]) -> MaterialCard:
     """The laminate-constitutive-model card of one windIO material.
 
@@ -81,10 +91,13 @@ def material_card(entry: Mapping[str, Any]) -> MaterialCard:
     ------
     ValueError
         A material with no modulus ``E`` (mass only), or one whose constants are
-        missing or not admissible.
+        missing or not admissible: an orthotropic material gives three of each, and
+        an isotropic one a single value (or a list of equal ones).
 
     Examples
     --------
+    The foam of the IEA 15 MW reference turbine's windIO file (NREL/TP-5000-75698), to three figures:
+
     >>> card = material_card({"name": "foam", "orth": 0, "E": 1.29e8, "nu": 0.32, "rho": 130.0})
     >>> round(card.elastic.G12 / 1e6, 2), card.density, card.has_strength
     (48.86, 130.0, False)
@@ -95,24 +108,25 @@ def material_card(entry: Mapping[str, Any]) -> MaterialCard:
     orth = bool(float(entry.get("orth", 0) or 0))
     try:
         if orth:
-            e1, e2, e3 = _list(entry["E"], 3, "E")
-            g12, g13, g23 = _list(entry["G"], 3, "G")
-            v12, v13, v23 = _list(entry["nu"], 3, "nu")
+            e1, e2, e3 = _three(entry["E"], "E")
+            g12, g13, g23 = _three(entry["G"], "G")
+            v12, v13, v23 = _three(entry["nu"], "nu")
             elastic = ElasticProperties3D(e1, e2, e3, v12, v23, v13, g12, g23, g13)
         else:
-            e = _list(entry["E"], 1, "E")[0]
-            nu = _list(entry["nu"], 1, "nu")[0]
+            e = _one(entry["E"], "E")
+            nu = _one(entry["nu"], "nu")
             if "G" in entry:
-                g = _list(entry["G"], 1, "G")[0]
+                g = _one(entry["G"], "G")
                 elastic = ElasticProperties3D(e, e, e, nu, nu, nu, g, g, g)
             else:
                 elastic = ElasticProperties3D.isotropic(e, nu)
         density = float(entry["rho"])
+        strength = _strength(entry, orth)
     except KeyError as exc:
         raise ValueError(f"windIO material {name!r} has no {exc.args[0]!r}") from exc
     except ValueError as exc:
         raise ValueError(f"windIO material {name!r}: {exc}") from exc
-    return MaterialCard(name, elastic, _strength(entry, orth), density=density,
+    return MaterialCard(name, elastic, strength, density=density,
                         description=str(entry.get("description", "")))
 
 

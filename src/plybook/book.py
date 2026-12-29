@@ -183,7 +183,9 @@ class PlyBook(Mapping[str, PlyDefinition]):
         return int(k)
 
     def mass_per_area(self, keys: Sequence[str], thicknesses: Sequence[float]) -> float:
-        """Areal mass in kg/m² of a stack, every ply included."""
+        """Areal mass in kg/m² of a stack, every ply included; raises when the two lists differ in length."""
+        if len(keys) != len(thicknesses):
+            raise ValueError(f"{len(keys)} layer keys but {len(thicknesses)} thicknesses")
         return float(sum(self[k].material.density * float(t) for k, t in zip(keys, thicknesses)))
 
 

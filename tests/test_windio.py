@@ -8,7 +8,10 @@ from laminate_constitutive_model import MaterialCard, create_default_library
 
 from plybook import book_from_windio, material_card
 
-# Synthetic windIO entries in the schema's shapes (not any published blade's values).
+# windIO entries in the schema's shapes. UD is made up, with a different value for each index the reader must keep apart.
+# blade-numbers: published, windIO file of the IEA 15 MW reference turbine (Gaertner et al. 2020; Apache-2.0 licence),
+# https://github.com/IEAWindTask37/IEA-15-240-RWT/blob/2e4c0346ec3ac7cf027c27b815bedb07bbf45a2e/WT_Ontology/IEA-15-240-RWT.yaml:
+# its glass_triax, medium_density_foam, resin and Gelcoat, rounded to two or three figures (TRIAX_NO_S's density is made up).
 UD = {"name": "ud", "orth": 1, "rho": 1900.0, "ply_t": 0.001,
       "E": [40.0e9, 10.0e9, 10.0e9], "G": [4.0e9, 4.0e9, 3.5e9], "nu": [0.28, 0.28, 0.4],
       "Xt": [900.0e6, 40.0e6, 40.0e6], "Xc": [700.0e6, 140.0e6, 140.0e6], "S": [60.0e6, 60.0e6, 50.0e6]}
@@ -46,6 +49,17 @@ def test_an_isotropic_material_uses_its_g_or_the_isotropic_relation():
     assert foam.require_strength().S12 == 1.2e6
     resin = material_card(RESIN)
     assert resin.elastic.G23 == 3.1e5
+
+
+def test_one_shear_strength_for_an_orthotropic_material_holds_in_every_plane():
+    for s in (60.0e6, [60.0e6]):
+        st = material_card({**UD, "S": s}).require_strength()
+        assert (st.S12, st.S13, st.S23) == (60.0e6, 60.0e6, 60.0e6)
+
+
+def test_a_material_with_no_orth_field_is_isotropic():
+    for m in (FOAM, RESIN):
+        assert material_card({k: v for k, v in m.items() if k != "orth"}) == material_card(m)
 
 
 def test_strengths_that_are_not_all_published_are_left_off():
@@ -120,3 +134,24 @@ def test_a_missing_constant_is_named():
         material_card({"name": "m", "orth": 0, "rho": 1.0, "E": 1.0e9})
     with pytest.raises(ValueError, match=r"windIO material 'm' has no 'rho'"):
         material_card({"name": "m", "orth": 0, "E": 1.0e9, "nu": 0.3})
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"E": [40.0e9, 10.0e9, 10.0e9]}, "E: an isotropic material has one value"),
+    ({"G": [4.0e9, 3.5e9, 3.5e9]}, "G: an isotropic material has one value"),
+    ({"nu": [0.3, 0.3, 0.4]}, "nu: an isotropic material has one value"),
+    ({"Xt": [2.0e6, 1.0e6, 1.0e6]}, "Xt: an isotropic material has one value"),
+    ({"E": []}, "E: an isotropic material has one value")])
+def test_an_isotropic_material_with_conflicting_values_is_refused(change, message):
+    """The first value was taken in every direction (bug PB-012)."""
+    with pytest.raises(ValueError, match=f"windIO material 'foam': {message}"):
+        material_card({**FOAM, **change})
+    same = material_card({**FOAM, "E": [1.3e8] * 3, "Xt": [2.0e6] * 3})
+    assert same.elastic == material_card(FOAM).elastic and same.strength == material_card(FOAM).strength
+
+
+@pytest.mark.parametrize("name", ["E", "G", "nu"])
+def test_an_orthotropic_material_with_more_than_three_values_is_refused(name):
+    """The extra values were dropped (bug PB-012)."""
+    with pytest.raises(ValueError, match=f"windIO material 'ud': {name}: expected 3 values, got 4"):
+        material_card({**UD, name: [*UD[name], UD[name][2]]})

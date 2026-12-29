@@ -23,6 +23,7 @@ with $\sum \rho_k t_k$ evaluated by hand from the material cards' densities.
 | A ply with no nominal thickness | refused |
 | Areal mass of one layer against $\rho t$ | exact to rounding |
 | Areal mass of a stack with a mass-only bond line | $\rho \sum t_k$ to $10^{-12}$, bond included |
+| More layer keys than thicknesses, or fewer | refused, with both lengths |
 
 ### The ply table
 
@@ -36,7 +37,8 @@ Kind of evidence: equations.
 
 ## Limits
 
-The densities are those of the default material library; nothing here checks a real
+The densities are those of the default material library, and the 0.94 mm ply of the test book is that of a triaxial glass
+fabric in {cite:t}`resor2013`, Table 5; nothing here checks a real
 blade's laminate mass against a weighed part.
 
 ## In CI
@@ -46,5 +48,6 @@ blade's laminate mass against a weighed part.
 | Counts and refusals | exact (`test_ply_count_and_mass`, `test_ply_count_tolerance_is_relative_to_the_count`) |
 | Areal mass | `pytest.approx` default and $10^{-12}$ relative (`test_ply_count_and_mass`, `test_leaving_out_a_mass_only_ply_closes_the_stack`) |
 | The ply table | as above (`test_a_table_worked_by_hand`, `test_the_mass_of_a_staggered_cap_worked_by_hand`, `test_bad_tables_are_refused`) |
+| Lists of different lengths | the error type and message (`test_areal_mass_refuses_lists_of_different_lengths`) |
 
 The ply table's are in `tests/test_report.py`, the others in `tests/test_book.py`.

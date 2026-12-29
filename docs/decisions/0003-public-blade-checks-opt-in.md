@@ -27,6 +27,6 @@ orchestrator would also invert the import direction.
   layer's name, one card per material, and a finite angle along the span; otherwise
   the book is refused naming the material. It names no blade.
 - Synthetic fixtures stay allowed: `tests/golden/wall_stagger.json` and the entries in
-  `tests/test_windio.py` are made-up inputs, not database data.
+  `tests/test_windio.py` are inputs made up, or rounded from the public source cited there, not database data.
 - Data problems the opt-in test finds in a blade file are reported to the blade database
   and fixed there, not worked around here.
