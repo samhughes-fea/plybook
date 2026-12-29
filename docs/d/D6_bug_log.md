@@ -21,7 +21,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-009](#pb-009) | ply book | Layers or groups that share a rounding do not always add up to their total | Fixed | #110 | Unreleased |
 | [PB-010](#pb-010) | windIO reader | `book_from_windio` gives an off-axis layer on the suction side the wrong sign | Open | – | – |
 | [PB-011](#pb-011) | ply book | `PlyBook.mass_per_area` leaves out layers when its two lists differ in length | Fixed | #117 | Unreleased |
-| [PB-012](#pb-012) | windIO reader | `material_card` drops extra or conflicting elastic constants | Open | – | – |
+| [PB-012](#pb-012) | windIO reader | `material_card` drops extra or conflicting elastic constants | Fixed | #118 | Unreleased |
 
 Areas: `PB` the ply book, its readers and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -453,13 +453,26 @@ now catches it; it fails before the fix. Kind of evidence: equations.
 (pb-012)=
 ## PB-012 · `material_card` drops extra or conflicting elastic constants
 
-**Affected versions.** 0.2.0, 0.3.0 and main. Issue [#113](https://github.com/samhughes-fea/plybook/issues/113).
+**Affected versions.** 0.2.0, 0.3.0, and main until #118. Issue [#113](https://github.com/samhughes-fea/plybook/issues/113).
 
 **Symptom.** A windIO material marked isotropic that lists different values takes the first in every direction. An
 orthotropic one that lists more than three keeps the first three. Neither gives an error.
 
-**Effect on results.** Only a file with such a fault. Whether a stored result is affected is not known yet.
+**Effect on results.** Only a file with such a fault. No known stored result is affected.
 
 **Evidence.** The script in #113: `E` of 40, 10 and 10 GPa on a material marked isotropic gives 40 GPa in every direction.
 
-**Fix.** Not made yet.
+**Root cause.** One helper read both kinds of material. It checked that there were enough values, and kept the ones it
+needed.
+
+**Why the tests missed it.** They cover too few values, not too many.
+
+**Similar code.** The isotropic strengths were read by the same helper, and are refused in the same way now. An
+orthotropic material's strengths are left off the card where fewer than the in-plane ones are given, as R3 says.
+
+**Fix.** `material_card` refuses both, naming the material and the constant. A list of equal values for an isotropic
+material is still taken, and so is a single shear strength for an orthotropic one.
+
+**Verification.** `tests/test_windio.py`: `test_an_isotropic_material_with_conflicting_values_is_refused` and
+`test_an_orthotropic_material_with_more_than_three_values_is_refused`, which are also the checks that now catch it; both
+fail before the fix. Kind of evidence: equations.

@@ -19,7 +19,8 @@ book, under the same names, so the kernel's layer keys bind to it with
    three Poisson ratios in windIO's order:
    $E = [E_1, E_2, E_3]$, $G = [G_{12}, G_{13}, G_{23}]$,
    $\nu = [\nu_{12}, \nu_{13}, \nu_{23}]$. An isotropic one gives scalars $E$, $\nu$
-   and optionally $G$.
+   and optionally $G$; a list is taken where its values are all equal. Any other number of values,
+   or an isotropic material with different ones, is a fault in the file and is refused.
 4. windIO fibre orientations are in degrees, on a grid of normalised span
    $s \in [0, 1]$, about $\mathbf e_1$ of the kernel's E frame.
 5. Published values only. A value the file does not give is not filled in.
