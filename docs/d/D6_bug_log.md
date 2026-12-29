@@ -38,7 +38,8 @@ took `min(s, max(room, 0))`, which returns the full ramp `s` when the room is Na
 **Effect on results.** The plies are too narrow in every tool that takes the extents. It needs a
 span sample of the stagger where the cap is split and a ramp that does not fit there. The law
 is linear between samples, so the error reaches the samples on either side.
-The orchestrator: no stored result affected (read from its code, not rerun).
+Any analysis given these extents inherits the fault. No known tool or stored result does (read from
+their code, not rerun).
 
 **Evidence.** Kernel gallery layout `2C-F-PA-0R`, cap `spar_cap_suction_surface_0`, split at
 $z = 8.0$ m with 0.071 m over both pieces; six plies of 1 mm, three to 9 m and three to 8 m,
