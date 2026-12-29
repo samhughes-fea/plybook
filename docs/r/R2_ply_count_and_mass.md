@@ -1,9 +1,10 @@
-# R2 · Ply count and areal mass
+# R2 · Ply count, areal mass and the ply table
 
 ## 1. Problem
 
 From the thickness of a layer, find how many plies of the definition it holds; from a
-stack of layers, find its mass per unit area.
+stack of layers, find its mass per unit area. From the layers of a set of elements, find the
+area, volume and mass of each ply.
 
 ## 2. Definitions and assumptions
 
@@ -50,17 +51,30 @@ Every layer counts in (R2.4), structural or not: a bond line has mass even when
 [R1](R1_binding.md) leaves it out of the stiffness. A limiting case: a single layer
 gives $m_A = \rho t$.
 
+**The ply table.** Element $e$ has area $A_e$ and holds ply $p$ with thickness $t_{pe}$. Where the ply covers only a
+share of the element's width, the kernel reports its thickness times that share, so the element's area times $t_{pe}$ is
+the ply's own volume there. Over the elements $E_p$ that hold the ply,
+
+\begin{equation*}
+A_p = \sum_{e \in E_p} A_e , \qquad V_p = \sum_{e \in E_p} A_e\, t_{pe} , \qquad m_p = \rho_p V_p .
+\tag{R2.5}
+\end{equation*}
+
+The masses of all plies add up to $\sum_e A_e\, m_{A,e}$ with (R2.4). $A_p$ counts the whole of an element that the ply
+covers in part, so it is at least the ply's own area.
+
 ## 4. Algorithm
 
 | Function | Steps |
 |---|---|
 | ply count | look up the definition; refuse one with no $t_\mathrm{p}$; (R2.1), (R2.2); refuse when (R2.3) fails |
 | areal mass | look up each key; (R2.4) |
+| ply table | refuse lists of different lengths and a bad area; (R2.5) for each layer key; rows in the book's order, then by ply number |
 
 ## 5. Implementation
 
 (R2.1)–(R2.3) in {py:meth}`~plybook.PlyBook.ply_count`; (R2.4) in
-{py:meth}`~plybook.PlyBook.mass_per_area`.
+{py:meth}`~plybook.PlyBook.mass_per_area`; (R2.5) in {py:func}`~plybook.ply_table`.
 
 ## 6. Limits
 
