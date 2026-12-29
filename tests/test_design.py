@@ -218,6 +218,20 @@ def test_inset_rates_match_differences_of_the_stagger(book, stack, rule, width):
     assert (tightened > 0) == (width == 0.12 and rule.sides == 2)
 
 
+def test_inset_rates_where_several_plies_stop_together(book):
+    """PB-005: next to such a station the deepest step sets the tightened stagger, and its rate is that of (R4.7)."""
+    stack = PlyStack([PlyGroup("bx", 3, 4.0, 8.0, n_end=3), PlyGroup("uc", 3, 4.0, 9.0, n_end=3)])
+    m, h, width, moving = DesignMap(stack, book, DropRule(20.0)), 1e-5, 0.0708, 0
+    for label in ("g0.end", "g1.end"):
+        v = _v(label)
+        up, down = (m.moved(v, m.value(v) + s * h)._stagger for s in (1, -1))
+        for z in (6.5, 7.0, 7.9, 8.05, 8.1, 8.3):
+            want = (up.inset(3, z, width) - down.inset(3, z, width)) / (2 * h)
+            assert m.inset_rate(v, "uc#1", z, width) == pytest.approx(want, rel=1e-5, abs=1e-8), (label, z)
+            moving += abs(want) > 1e-6
+    assert moving >= 6
+
+
 def test_a_tightened_stagger_with_plies_that_would_part_has_no_rate(book):
     rule = DropRule(ramp_ratio=50.0)
     m = DesignMap(PlyStack([PlyGroup("bx", 2, 0.0, 2.0, n_end=1), PlyGroup("uc", 3, 0.0, 3.0, n_end=1)]), book, rule)
@@ -238,6 +252,40 @@ def test_a_moving_edge_in_a_partly_covered_segment_waits_for_the_kernel(book, st
     # An angle moves no edge, and neither does a start where the stagger is not tightened.
     assert m.layer_rates(_v("g1.angle"), a.layers, a.layer_shares, jet.cut.z, hosts=a.hosts)
     assert m.layer_rates(_v("g1.start"), a.layers, a.layer_shares, jet.cut.z, hosts=a.hosts) == ()
+
+
+# ------------------------------------------------------------------ a cap that a web splits
+def test_a_region_named_in_on_takes_in_its_pieces(book, stack):
+    """PB-003: the kernel names a split cap's pieces ``<cap>:<piece>``; ``on=[cap]`` left them out."""
+    m = DesignMap(stack, book)
+    hosts = ["cap", "cap:bay_3", "cap:leading_edge", "cap_2:bay_3", "skin"]
+    layers, shares = [("uc#1",)] * 5, [(1.0,)] * 5
+
+    def reached(on):
+        return [r.laminate_id for r in m.layer_rates(_v("g1.thickness"), layers, shares, 0.7, hosts=hosts, on=on)]
+
+    assert reached(["cap"]) == [0, 1, 2]
+    assert reached(["cap:bay_3"]) == [1]
+    assert reached(["cap:bay_3", "cap"]) == [0, 1, 2]
+
+
+def test_a_moving_edge_on_a_piece_is_judged_by_the_width_of_the_cap(book, split_cap_blade):
+    """PB-004: the ramp fits the cap and not its pieces, so the edge moves with the ply thickness on every piece."""
+    cap, z = "spar_cap_suction_surface_0", 8.0
+    names = [r.name for r in split_cap_blade.section_at(z).shell_graph().loop if r.name.startswith(cap + ":")]
+    assert len(names) == 2
+    m = DesignMap(PlyStack([PlyGroup("uc", 6, 4.0, 9.0, n_end=6)]), book, DropRule(4.0), split_cap_blade)
+    size = _v("g0.thickness")
+    widths = [float(host_width(split_cap_blade, name, z)) for name in names]
+    assert m.inset_rate(size, "uc#1", z, sum(widths)) == pytest.approx(5 * 4.0 / 6)
+    assert all(m.inset_rate(size, "uc#1", z, w) == 0.0 for w in widths)
+    for host in (cap, *names):
+        for on in (None, [cap]):
+            with pytest.raises(NotImplementedError, match="moves the edge"):
+                m.layer_rates(size, [("uc#1",)], [(0.5,)], z, hosts=[host], on=on)
+    # A stack laid on one piece is tightened to that piece: its edge does not move, and the rate is the share's.
+    (r,) = m.layer_rates(size, [("uc#1",)], [(0.5,)], z, hosts=[names[0]], on=[names[0]])
+    assert r.rate == pytest.approx(0.5 / 6)
 
 
 # ------------------------------------------------------------------ rounding

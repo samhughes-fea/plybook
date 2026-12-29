@@ -31,12 +31,14 @@ its spacing.
 | $d/dx$ of $\int \mathbf A\,dz$ and $\int \mathbf D\,dz$ for start, end and spacing | $5 \times 10^{-11}$ relative |
 | Insets, the rule's ramp in force | $2 \times 10^{-12}$ relative |
 | Insets, tightened to the host | $1.1 \times 10^{-9}$ relative |
+| Insets next to a station where three plies stop together, where (R4.12) governs | within the test's tolerance |
 | Section stiffness, stack on a web, size and angle | size $6 \times 10^{-8}$, angle $3 \times 10^{-5}$ relative, both of the order of the difference's own error |
 | Rounding 5.6 mm tapering to 2.8 mm with 1 mm plies | 6 plies to 3 over the same 2 m, 0.8 mm largest difference, as worked by hand |
 | Rounding whole plies | no change |
 | Rounding two faces of one ply on one window, with and without drops (R6.10) | the plies of each face, worked by hand; the total within half a ply at both ends |
 | Rounding a short group inside a longer one's window | the longer keeps its own count and the short one takes the rest |
 | Groups of other plies, angles or windows that only overlap | as each group rounded alone, exact |
+| A cap a web splits: elements reached with `on=`, and a moving edge refused on every piece (R6 section 6) | exact |
 
 Refusals are checked too: a variable the group does not have, a tightened stagger whose
 plies would part, elements of one laminate with different rates, and a moving edge in a
@@ -57,6 +59,7 @@ partly covered segment.
 |---|---|
 | Layer rates against the kernel's report | $10^{-9}$ (`test_layer_rates_match_differences_of_the_kernels_report`) |
 | Station rates against a span integral | $10^{-8}$ relative (`test_station_rates_differentiate_a_span_integral`) |
-| Inset rates | $10^{-5}$ relative (`test_inset_rates_match_differences_of_the_stagger`) |
+| Inset rates | $10^{-5}$ relative (`test_inset_rates_match_differences_of_the_stagger`, `test_inset_rates_where_several_plies_stop_together`) |
+| Pieces of a split cap (equations: exact lists and refusals, the edge rate by hand) | exact; `pytest.approx` default (`test_a_region_named_in_on_takes_in_its_pieces`, `test_a_moving_edge_on_a_piece_is_judged_by_the_width_of_the_cap`) |
 | Rounding, refusals, names | `pytest.approx` default or exact (`tests/test_design.py`) |
 | Section stiffness (skips without the section model) | $10^{-3}$ relative (`tests/test_consumers.py`) |

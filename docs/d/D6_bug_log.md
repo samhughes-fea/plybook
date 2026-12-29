@@ -10,9 +10,11 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 
 | ID | Area | Summary | Status | PR | Release |
 |---|---|---|---|---|---|
-| [PB-001](#pb-001) | ply book | A stagger is not tightened where a web splits the spar cap | Open | – | – |
+| [PB-001](#pb-001) | ply book | A stagger is not tightened where a web splits the spar cap | Fixed | #90 | Unreleased |
 | [PB-002](#pb-002) | ply book | `layer_rates` loses a moving edge's rate where the kernel rounds the layer's share | Open | – | – |
-| [PB-003](#pb-003) | ply book | `layer_rates(on=[cap])` leaves out the elements on the cap's pieces | Open | – | – |
+| [PB-003](#pb-003) | ply book | `layer_rates(on=[cap])` leaves out the elements on the cap's pieces | Fixed | #94 | Unreleased |
+| [PB-004](#pb-004) | ply book | `layer_rates` judges a moving edge by the width of the cap's piece, not the cap | Fixed | #94 | Unreleased |
+| [PB-005](#pb-005) | ply book | A tightened stagger leaves a ply too narrow where several plies stop together | Fixed | #96 | Unreleased |
 | [PB-006](#pb-006) | ply book | Two layers of one material in a wall are rounded to whole plies one by one | Fixed | #100 | Unreleased |
 | [PB-007](#pb-007) | ply book | `round_to_whole_plies` rounds groups of one ply one by one | Fixed | #101 | Unreleased |
 | [PB-008](#pb-008) | ply book | `WholePlyRow.vanishes` misses a layer that tapers straight to nothing | Open | – | – |
@@ -21,28 +23,32 @@ Areas: `PB` the ply book and its tables, `DC` documentation, `PK` packaging and 
 
 No defect had been logged when the page was added (2026-12-05).
 
-The first three share a cause. Where a web's foot falls inside a spar cap, the geometry
+The first four share a cause. Where a web's foot falls inside a spar cap, the geometry
 kernel splits the cap into pieces named `<cap>:<piece>`, and plybook reads the cap as one host.
 
 (pb-001)=
 ## PB-001 · A stagger is not tightened where a web splits the spar cap
 
-**Affected versions.** 0.2.0, 0.3.0 and main, for `PlyStack.extents(rule=, geo=)`; 0.3.0 and
-main for `whole_ply_extents` with `rule=` and `geo=`. 0.1.0 has no `geo=`.
+**Affected versions.** 0.2.0 and 0.3.0, and main until #90, for `PlyStack.extents(rule=, geo=)`; 0.3.0 and
+main until #90 for `whole_ply_extents` with `rule=` and `geo=`. 0.1.0 has no `geo=`.
 Issue [#88](https://github.com/samhughes-fea/plybook/issues/88).
 
-**Symptom.** The kernel's `blade.host_width` gives NaN for the cap where it is in pieces.
-`Stagger.stagger` takes `min(s, max(room, 0))`, which returns the full ramp `s` when the room is
-NaN. The ply edges are then set too far in, with no error or warning.
+**Symptom.** The ply edges are set too far in where the cap is in pieces, with no error or
+warning.
+
+**Root cause.** The kernel's `blade.host_width` gives NaN for the cap there. `Stagger.stagger`
+took `min(s, max(room, 0))`, which returns the full ramp `s` when the room is NaN.
 
 **Effect on results.** The plies are too narrow in every tool that takes the extents. It needs a
 span sample of the stagger where the cap is split and a ramp that does not fit there. The law
 is linear between samples, so the error reaches the samples on either side.
+Any analysis given these extents inherits the fault. No known tool or stored result does (read from
+their code, not rerun).
 
 **Evidence.** Kernel gallery layout `2C-F-PA-0R`, cap `spar_cap_suction_surface_0`, split at
 $z = 8.0$ m with 0.071 m over both pieces; six plies of 1 mm, three to 9 m and three to 8 m,
 `DropRule(20.0)`. The innermost ply is inset 0.100 m from each edge at 8.0 m; R4's tightened
-stagger gives 0.038 m. Without a blade:
+stagger gives 0.038 m. Without a blade, before the fix:
 
 ```python
 import numpy as np
@@ -57,10 +63,29 @@ s.stagger(4.0, 0.0708)  # 0.0051: tightened
 s.stagger(4.0, np.nan)  # 0.0200: the full ramp, no error
 ```
 
-**Way round it.** Pass `zs=` with no sample where the cap is split.
+**Way round it in 0.2.0 and 0.3.0.** Pass `zs=` with no sample where the cap is split.
 
-**Planned fix.** The width of a region is the sum over its pieces, and a width that is still NaN
-raises an error.
+**Fix.** The width of a cap in pieces is the sum over the pieces (`drops.py`). A sample where the
+host is not on the blade is left out of the inset's law, as the kernel does, and a ply with no
+sample left, or a NaN width given to `Stagger`, raises an error. Extents change only where the
+stagger met a NaN width.
+
+**Verification.** `tests/test_drops.py`:
+`test_a_stagger_tightens_to_a_cap_that_a_web_splits`, on the blade above, and
+`test_a_stagger_leaves_out_samples_where_the_host_is_absent`. Both fail before the fix.
+
+**Kind of evidence.** The first is a numerical check of plybook against its own rule: the reference
+is R4's stagger at the sum of the pieces' widths, which the test takes from the kernel's
+`host_width` of each piece. Tolerance $10^{-6}$ relative (the `pytest.approx` default), because
+both sides do the same arithmetic and differ only by round-off. No independent code, published
+study or measurement checks it.
+
+**Why the tests missed it.** The blade in the stagger tests has a cap that no web splits, and the
+other tests give the width as a plain function, so no test met a NaN width.
+
+**Similar code.** `whole_ply_extents` and `DesignMap.layer_rates` read the width the same way and
+had the same fault; #90 fixes both. The search for other places that take a cap as one host found
+PB-003 and PB-004.
 
 (pb-002)=
 ## PB-002 · `layer_rates` loses a moving edge's rate where the kernel rounds the layer's share
@@ -91,14 +116,22 @@ m.layer_rates(size, [("uc#2",)], [(1.0,)], 1.0)    # a rate without the edge's p
 On the blade of PB-001 (kernel main `a4687e0`, `h=0.4`, `"span"`) both kinds of rounding occur
 as a layer's edge is swept across the split.
 
+**Why the tests missed it.** The rates are compared with differences on section cuts only, which do
+not round. No test takes the shares of a shell mesh.
+
+**Similar code.** `layer_rates` is the only place that judges by the share.
+
+**Check that will catch it.** None yet. It comes with the fix: the rates on a shell mesh with rounded
+shares.
+
 **Planned fix.** With the rest of plan step P10: read the kernel's `layer_share_rates` and its
 `rounded` flag, not the share.
 
 (pb-003)=
 ## PB-003 · `layer_rates(on=[cap])` leaves out the elements on the cap's pieces
 
-**Affected versions.** Main only, since #77 (`0cdf1db`), with kernel 0.9.19 or later, whose layer
-reports reach the pieces. Issue [#76](https://github.com/samhughes-fea/plybook/issues/76).
+**Affected versions.** Main only, from #77 (`0cdf1db`) to #94, with kernel 0.9.19 or later, whose layer
+reports reach the pieces. Issue [#91](https://github.com/samhughes-fea/plybook/issues/91).
 
 **Symptom.** `on=` is compared with each element's full host name, so `<cap>:<piece>` does not
 match the cap, and the element is skipped without an error.
@@ -114,7 +147,99 @@ m = DesignMap(PlyStack([PlyGroup("uc", 6, 0.0, 9.0, n_end=6)]), book)
 m.layer_rates(size, [("uc#1",)], [(1.0,)], 1.0, hosts=["cap:bay_3"], on=["cap"])  # ()
 ```
 
-**Planned fix.** With the rest of plan step P10: a region's name takes in its pieces.
+**Why the tests missed it.** The test of `on=` uses hosts with whole names, and the kernel release
+CI installs (0.9.18) does not report pieces.
+
+**Similar code.** `on=` is the only place that compares host names. The width of a piece's host is
+PB-004.
+
+**Fix.** A region named in `on` takes in its pieces (`design.py`). A piece named in `on` stands for
+itself.
+
+**Verification.** `tests/test_design.py`: `test_a_region_named_in_on_takes_in_its_pieces`, which fails
+before the fix. Kind of evidence: equations, the exact list of elements reached; the hosts are given
+by hand, because CI's kernel (0.9.18) does not report layers on pieces.
+
+(pb-004)=
+## PB-004 · `layer_rates` judges a moving edge by the width of the cap's piece, not the cap
+
+**Affected versions.** Main only, from #77 (`0cdf1db`) to #94, with a map made with `geo=` and kernel
+0.9.19 or later, whose layer reports name the pieces.
+Issue [#91](https://github.com/samhughes-fea/plybook/issues/91).
+
+**Symptom.** An element on `<cap>:<piece>` is given the width of its piece. The stagger was built
+on the whole cap. Where the ramp fits the cap and not the piece, the edge is taken as held by the
+host, so a change of ply thickness seems not to move it, and there is no error.
+
+**Effect on results.** The rate with respect to a group's size misses the edge's part in those
+elements.
+
+**Evidence.** The blade of PB-001 at $z = 8.0$ m: the cap is 0.071 m wide, its pieces 0.029 m and
+0.042 m. Six plies of 1 mm, `DropRule(4.0)`, a layer with a share of 0.5. With the cap as host
+`layer_rates` raises `NotImplementedError`, as intended. With either piece as host it returns the
+thickness rate alone.
+
+**Why the tests missed it.** As PB-003: no test has a cap in pieces in a design map. It was found by
+the search for code similar to PB-001.
+
+**Similar code.** `PlyStack.extents` and `whole_ply_extents` take the host the caller names, so they
+use the whole cap's width.
+
+**Fix.** The edge is judged by the width of the host the stack lies on: the cap, or the piece where
+`on` names the piece. Where `on` is not given it may be either, and the rate is refused if the edge
+moves on one of them.
+
+**Verification.** `tests/test_design.py`:
+`test_a_moving_edge_on_a_piece_is_judged_by_the_width_of_the_cap`, which fails before the fix. Kind of
+evidence: equations. The edge's rate on the whole cap is (R6.6) by hand, and the refusal is exact.
+
+(pb-005)=
+## PB-005 · A tightened stagger leaves a ply too narrow where several plies stop together
+
+**Affected versions.** 0.2.0 and 0.3.0, and main until #96, wherever a `DropRule` is tightened to a host.
+Issue [#93](https://github.com/samhughes-fea/plybook/issues/93).
+
+**Symptom.** A ply is left narrower than the rule's `min_width`, or its two edges cross. plybook gives no
+error. The kernel refuses a ply whose edges cross (`t_range gives t0 >= t1 at some z`) when it is
+meshed or cut; one that is only too narrow goes through.
+It needs a host narrow enough to tighten the stagger, and several plies that stop (or start) at one
+station with a short interval beyond it. A single `PlyGroup` kept its width in the cases tried.
+
+**Effect on results.** The laminate is too thin near that station. Any analysis given these extents
+inherits the fault. No known stored result is affected (read from code, not run). Layups without a
+drop rule are not affected (run).
+
+**Evidence.** With the book of PB-001:
+
+```python
+w = 0.0708
+rows = PlyStack([PlyGroup("uc", 3, 4.0, 8.0, n_end=3), PlyGroup("uc", 3, 4.0, 9.0, n_end=3)]).rows(book)
+w - 2 * Stagger(rows, DropRule(20.0)).inset(0, 8.0, w)                  # -0.0062: the edges cross
+w - 2 * Stagger(rows, DropRule(20.0, min_width=0.02)).inset(0, 8.0, w)  #  0.0156, below 0.02
+```
+
+Both values are from before the fix. After it they are 0.0118 and 0.0285.
+
+**Root cause.** The room is shared over $n(z) + 1$ gaps, (R4.7), with $n(z)$ interpolated between the
+midpoints of the intervals. Before a station where several plies stop, $n(z)$ is already well below
+the number of steps still there, 3.6 instead of 6 above. (R4.10) takes the deepest step to be at most
+$n - 1$, which the interpolated count does not keep.
+
+**Why the tests missed it.** The minimum width is tested on one group and at one station away from a
+drop. The stagger's reference is the code it was ported from, which has the same rule.
+
+**Similar code.** `extents` and `whole_ply_extents` both use `Stagger`. No other code shares the width.
+
+**Fix.** The room is shared over at least one gap more than the deepest step still there needs, (R4.12),
+held up to the station where the plies stop and let go linearly after it (`drops.py`). The rates of the
+design map follow. Layups move only where two or more steps stop or start at one station on a host that
+tightens the stagger. The plies there get wider and the ramp steeper.
+
+**Verification.** `tests/test_drops.py`: `test_plies_that_stop_together_keep_the_minimum_width` and
+`test_every_ply_keeps_the_minimum_width` (160 made-up stacks); both fail before the fix.
+`tests/test_design.py`: `test_inset_rates_where_several_plies_stop_together`. Kinds of evidence:
+equations ((R4.7) by hand, the bound (R4.10)) and numerics (the rates against differences). There is
+no independent code: the implementation the stagger was ported from has the same rule.
 
 (pb-006)=
 ## PB-006 · Two layers of one material in a wall are rounded to whole plies one by one

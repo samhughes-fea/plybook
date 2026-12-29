@@ -25,8 +25,9 @@ blade is the kernel's ([decision 0001](../decisions/0001-ply-book-not-band-shape
    $p$ plies per step, ramped edges (both, start or end; $c = 2$ or $1$ edges), the face
    that keeps the widest ply (outside or inside) and a minimum ply width
    $w_\mathrm{min}$.
-5. The host's width $W(z)$ in metres comes from the kernel (`host_width`). plybook
-   never measures geometry.
+5. The host's width $W(z)$ in metres comes from the kernel (`host_width`). Where a web's
+   foot splits a cap into pieces, it is the sum of the pieces' widths. plybook never
+   measures geometry.
 
 ## 3. Derivation
 
@@ -101,12 +102,25 @@ from the step before, which is a $1{:}R$ slope on the laminate surface.
 
 Let $n(z)$ be the number of distinct steps present. To keep the stagger continuous,
 $n$ is evaluated at the midpoint of each interval between window ends and interpolated
-linearly between those midpoints. A drop then never widens the plies that remain. With
-$c$ ramped edges, sharing the width the narrowest ply doesn't need evenly over
-$n + 1$ gaps gives the most the host allows,
+linearly between those midpoints. A drop then never widens the plies that remain.
+
+Before a station where several plies stop together, $n(z)$ falls while all of them are still
+there. So let $\sigma_\mathrm{d}(z)$ follow the deepest step present: its value in each interval at
+the interval's midpoint, the larger of the two neighbours' values at the station between them, and
+linear between those points. It is at least the deepest step of any ply present at $z$. The number of
+steps to make room for is
 
 \begin{equation*}
-s_W(z) = \frac{W(z) - w_\mathrm{min}}{c \, \bigl(n(z) + 1\bigr)} ,
+\hat n(z) = \max\bigl( n(z),\ \sigma_\mathrm{d}(z) \bigr) .
+\tag{R4.12}
+\end{equation*}
+
+Where the steps stop one at a time, from $n_i$ to $n_i - 1$, the count never falls below
+$n_i - 1 = \sigma_\mathrm{d}$, so $\hat n = n$. With $c$ ramped edges, sharing the
+width the narrowest ply doesn't need evenly over $\hat n + 1$ gaps gives the most the host allows,
+
+\begin{equation*}
+s_W(z) = \frac{W(z) - w_\mathrm{min}}{c \, \bigl(\hat n(z) + 1\bigr)} ,
 \tag{R4.7}
 \end{equation*}
 
@@ -124,16 +138,17 @@ Row $k$ stops
 \tag{R4.9}
 \end{equation*}
 
-in from each ramped edge. The deepest step is at most $n - 1$, so where (R4.7) governs
+in from each ramped edge. The deepest step is at most $\hat n$, so where (R4.7) governs
 and $W \ge w_\mathrm{min}$, the narrowest ply keeps
 
 \begin{equation*}
-W - c\,\sigma_\mathrm{max}\, s \;\ge\; W - c\, n\, s_W = \frac{W + n\, w_\mathrm{min}}{n + 1} \;\ge\; w_\mathrm{min} .
+W - c\,\sigma_\mathrm{max}\, s \;\ge\; W - c\, \hat n\, s_W = \frac{W + \hat n\, w_\mathrm{min}}{\hat n + 1} \;\ge\; w_\mathrm{min} .
 \tag{R4.10}
 \end{equation*}
 
 The slope reached is $R_\mathrm{eff}(z) = s(z) / t_\mathrm{st}(z)$. Where
-$R_\mathrm{eff} < R$ the stagger had to tighten, and the report flags it.
+$R_\mathrm{eff} < R$ the stagger had to tighten: the functions that make the extents warn, and the
+report flags it.
 
 ### 3.3 Drops along the span
 
@@ -155,20 +170,22 @@ fails is reported, not changed.
 | windows of a group | (R4.1), (R4.2); sort ends, inner first |
 | rows of a stack | each group's windows in order; layer keys numbered per book ply; thickness from the group or the book's $t_\mathrm p$ |
 | drop stations | (R4.3) over one stack or several |
-| stagger | ranks at window midpoints, (R4.4); $n(z)$ table; (R4.5)–(R4.8) at each sample |
+| stagger | ranks at window midpoints, (R4.4); $n(z)$ and $\sigma_\mathrm{d}(z)$ tables, (R4.12); (R4.5)–(R4.8) at each sample |
 | extents | without a rule: one kernel `LayerExtent` per row and host, window $t$ range as given; with a rule: (R4.9) at the span samples, each ramped end an `Inset` in metres (a `TableLaw` where it varies), `mesh_lines` from the rule |
 | reports | stagger report: $n$, $W$, $R$ and $R_\mathrm{eff}$ at each sample; span-drop report: pairs failing (R4.11) |
 
 The span samples are every window end, the midpoints between them and the kernel
 blade's stations inside the stack. The kernel interpolates the inset linearly between
-them.
+them. A sample where the host is not on the blade has no width and is left out, as the
+kernel leaves it out of an `Inset`; a ply with no other sample raises an error.
 
 ## 5. Implementation
 
 (R4.1)–(R4.3) in {py:class}`~plybook.PlyGroup`, {py:meth}`~plybook.PlyStack.rows` and
 {py:func}`~plybook.drop_stations`; (R4.4)–(R4.9) in {py:class}`~plybook.Stagger` and
 {py:meth}`~plybook.PlyStack.extents`; $R_\mathrm{eff}$ in
-{py:func}`~plybook.stagger_report`; (R4.11) in {py:func}`~plybook.span_drop_report`.
+{py:func}`~plybook.stagger_report`, and at the samples of the extents in
+{py:meth}`~plybook.PlyStack.ramp_report` and `WholePlies.ramps`; (R4.11) in {py:func}`~plybook.span_drop_report`.
 
 ## 6. Limits
 
@@ -180,7 +197,7 @@ them.
 - (R4.5) uses the mean ply thickness, so a step of mixed thicknesses ramps at $R$ on
   average, not ply by ply.
 - The inset is sampled and interpolated linearly between samples, so between samples
-  it follows $W(z)$ only to the accuracy of a chord.
+  it follows $W(z)$ only to the accuracy of a chord, and so does the width (R4.10) keeps.
 - (R4.11) compares consecutive drop stations of one stack only. The first drop is not
   checked against the start of its window, and drops of two stacks on the same host
   are not checked against each other.

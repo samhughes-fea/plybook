@@ -36,7 +36,7 @@ from typing import Any
 import numpy as np
 
 from plybook.book import PlyBook, PlyDefinition
-from plybook.drops import DropRule, Stagger
+from plybook.drops import DropRule, Stagger, _region_width
 from plybook.groups import PlyGroup, PlyStack
 from plybook.whole_plies import _interchangeable, _share
 
@@ -311,7 +311,9 @@ class DesignMap:
         on:
             The hosts this stack lies on. Give it where another stack uses the same
             layer keys on other hosts; by default every element's keys are read as
-            this stack's. An angle turns every layer of its ply whatever its host.
+            this stack's. A region takes in its pieces (``"<region>:<piece>"``, a spar
+            cap where a web splits it). An angle turns every layer of its ply whatever
+            its host.
         angles:
             The fibre angles the kernel reports (``ShellMesh.layer_angles``), as
             :meth:`PlyBook.laminate` takes them: a layer with a finite one takes its
@@ -351,15 +353,16 @@ class DesignMap:
         for i, (keys, shares) in enumerate(zip(layers, layer_shares)):
             if len(keys) != len(shares):
                 raise ValueError(f"element {i}: {len(keys)} layer keys but {len(shares)} shares")
-            if on is not None and hosts is not None and hosts[i] not in on:
+            places = _places(hosts[i], on) if hosts is not None else ()
+            if hosts is not None and not places:
                 continue
             for p, (key, share) in enumerate(zip(keys, shares)):
                 k = self._index.get(key)
                 if k is None:
                     continue
                 if self._stagger is not None and share < _WHOLE_SHARE and self._stagger.step[k]:
-                    width = self._width(hosts, i, float(zs[i]), widths)
-                    if abs(self._inset_rate(r, k, float(zs[i]), width)) > _NO_RATE:
+                    at = float(zs[i])
+                    if any(abs(self._inset_rate(r, k, at, w)) > _NO_RATE for w in self._widths(places, at, widths)):
                         raise NotImplementedError(
                             f"{variable.label} moves the edge of layer {key!r} across element {i}: the rate of its "
                             "share is not reported by the geometry kernel yet (plan P10)")
@@ -379,18 +382,27 @@ class DesignMap:
                     if key in self.book and self.book[key].name == ply and math.isnan(float(a))]
         return out
 
-    def _width(self, hosts: Sequence[str] | None, i: int, z: float,
-               known: dict[tuple[str, float], float]) -> float | None:
+    def _widths(self, places: Sequence[str], z: float, known: dict[tuple[str, float], float]) -> list[float | None]:
+        """Width at ``z`` of each host the stack may lie on there (``None``: the stagger is not tightened)."""
         if self.geo is None:
-            return None
-        if hosts is None:
+            return [None]
+        if not places:
             raise ValueError("a stagger tightened to the blade needs each element's host: give hosts=")
-        at = (hosts[i], z)
-        if at not in known:
-            from implicit_geometry_kernel.blade import host_width
+        for host in places:
+            if (host, z) not in known:
+                known[host, z] = _region_width(self.geo, host, z)
+        return [known[host, z] for host in places]
 
-            known[at] = float(host_width(self.geo, hosts[i], z))
-        return known[at]
+
+def _places(host: str, on: Sequence[str] | None) -> tuple[str, ...]:
+    """The hosts a stack may lie on where an element's host is ``host``; empty where it is on none of ``on``.
+
+    The kernel names the pieces of a region ``<region>:<piece>``, and a layer
+    hosted on the region covers them. A piece named in ``on`` itself comes before
+    its region; without ``on`` it may be either.
+    """
+    names = tuple(dict.fromkeys((host, host.split(":", 1)[0])))
+    return names if on is None else tuple(n for n in names if n in on)[:1]
 
 
 @dataclass(frozen=True)

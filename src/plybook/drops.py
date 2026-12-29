@@ -11,9 +11,11 @@ a given slope instead of stepping:
   width left after ``min_width`` evenly, ``(W - min_width) / (2 (n + 1))``
   per step with both edges ramped and ``(W - min_width) / (n + 1)`` with one,
   where ``W`` is the host's width and ``n`` the number of steps present (made
-  continuous between drops, so a drop never widens the plies that remain). The
-  narrowest ply then keeps at least ``min_width``, and the steeper slope is
-  reported (:func:`stagger_report`).
+  continuous between drops, so a drop never widens the plies that remain). Where
+  several plies stop together it counts them all up to the station where they stop. The
+  narrowest ply then keeps at least ``min_width``. The functions that make the
+  extents warn of the steeper slope, and :meth:`plybook.PlyStack.ramp_report`
+  lists it.
 * **Along the span.** Two drops of one stack closer than ``ramp_ratio`` times
   the dropped thickness overlap their ramps; :func:`span_drop_report` lists
   them.
@@ -28,6 +30,7 @@ edge but spreads a ply its edge crosses over the element at its covered share.
 from __future__ import annotations
 
 import math
+import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -94,7 +97,25 @@ class DropRule:
 
 @dataclass(frozen=True)
 class StaggerRow:
-    """The stagger at one span station: its steps, the host width and the slope it reaches."""
+    """The stagger at one span station: its steps, the host width and the slope it reaches.
+
+    Attributes
+    ----------
+    z:
+        Span position in metres.
+    host:
+        The host.
+    steps:
+        Number of steps of the stagger there (R4, continuous between drops).
+    width:
+        Width of the host in metres; infinite where none was given.
+    nominal_ratio:
+        The ramp the rule asks for: ramp length over the thickness it drops.
+    effective_ratio:
+        The ramp the stagger reaches. A smaller number is a steeper ramp.
+    layer:
+        The layer whose plies these are, for whole plies of a windIO layer; else empty.
+    """
 
     z: float
     host: str
@@ -102,6 +123,7 @@ class StaggerRow:
     width: float
     nominal_ratio: float
     effective_ratio: float
+    layer: str = ""
 
     @property
     def steeper(self) -> bool:
@@ -152,6 +174,14 @@ class Stagger:
         mids = 0.5 * (knots[1:] + knots[:-1]) if knots.size > 1 else knots
         self._n_z = mids
         self._n_val = np.array([self._steps_present(z) for z in mids], float)
+        # The deepest step present, continuous too: held up to the station where it stops (from the
+        # one where it starts), and linear from there to the midpoint of the interval without it.
+        deep = np.array([max((s for s, a in zip(self.step, self._active(z)) if a), default=0) for z in mids], float)
+        inner = knots[1:-1]
+        self._deep_z = np.empty(mids.size + inner.size)
+        self._deep_z[::2], self._deep_z[1::2] = mids, inner
+        self._deep_val = np.empty(self._deep_z.size)
+        self._deep_val[::2], self._deep_val[1::2] = deep, np.maximum(deep[1:], deep[:-1])
 
     def _active(self, z: float) -> np.ndarray:
         return (self._start <= z) & (z < self._end)
@@ -164,6 +194,10 @@ class Stagger:
         """Number of steps present, continuous along the span (linear between drop-interval midpoints)."""
         return np.interp(np.asarray(z, float), self._n_z, self._n_val)
 
+    def _gaps(self, z: float) -> float:
+        """Parts the room on one edge is shared into (R4.7): ``n + 1``, and one more than the deepest step present if that is more."""
+        return max(float(self.steps(z)), float(np.interp(z, self._deep_z, self._deep_val))) + 1.0
+
     def step_thickness(self, z: float) -> float:
         """Mean thickness of one step of the plies present at ``z`` (metres; windows closed, so a ply counts at its own end)."""
         on = (self._start <= z) & (z <= self._end)
@@ -175,19 +209,27 @@ class Stagger:
         return self.rule.ramp_ratio * self.step_thickness(z)
 
     def stagger(self, z: float, width: float | None = None) -> float:
-        """The stagger in metres at ``z`` on a host ``width`` metres wide (``None``: never tightened)."""
+        """The stagger in metres at ``z`` on a host ``width`` metres wide (``None``: never tightened).
+
+        Raises
+        ------
+        ValueError
+            ``width`` is NaN: the host is not there at ``z``.
+        """
         s = self.nominal(z)
         if width is None:
             return s
-        room = (float(width) - self.rule.min_width) / (self.rule.sides * (float(self.steps(z)) + 1.0))
+        if math.isnan(width):
+            raise ValueError(f"the host has no width at z = {z:g} m to tighten the stagger to")
+        room = (float(width) - self.rule.min_width) / (self.rule.sides * self._gaps(z))
         return min(s, max(room, 0.0))
 
     def inset(self, k: int, z: float, width: float | None = None) -> float:
         """Metres from each ramped edge at which ply ``k`` (index in ``rows``) stops."""
         return self.step[k] * self.stagger(z, width)
 
-    def _steps_rate(self, z: float, start: np.ndarray, end: np.ndarray) -> float:
-        """Rate of :meth:`steps` at fixed ``z`` as the window ends move at ``start`` and ``end`` (R6.8)."""
+    def _gaps_rate(self, z: float, start: np.ndarray, end: np.ndarray) -> float:
+        """Rate of :meth:`_gaps` at fixed ``z`` as the window ends move at ``start`` and ``end`` (R6.8)."""
         z_ends = np.concatenate([self._start, self._end])
         rates = np.concatenate([start, end])
         knots, inverse = np.unique(z_ends, return_inverse=True)
@@ -202,10 +244,11 @@ class Stagger:
         if not inside:
             return 0.0
         a, b, c = (float(moved[q][0]) for q in used)
-        m0, m1 = self._n_z[i], self._n_z[i + 1]
-        dm0, dm1 = 0.5 * (a + b), 0.5 * (b + c)
-        slope = (self._n_val[i + 1] - self._n_val[i]) / (m1 - m0)
-        return float(-slope * (dm0 + (z - m0) * (dm1 - dm0) / (m1 - m0)))
+        ends = (0.5 * (a + b), 0.5 * (b + c))  # of the midpoints
+        if self._gaps(z) == float(self.steps(z)) + 1.0:
+            return _knot_rate(z, self._n_z[i:i + 2], self._n_val[i:i + 2], ends)
+        j = 2 * i if z < self._deep_z[2 * i + 1] else 2 * i + 1
+        return _knot_rate(z, self._deep_z[j:j + 2], self._deep_val[j:j + 2], (ends[0], b) if j == 2 * i else (b, ends[1]))
 
     def inset_rate(self, k: int, z: float, width: float | None = None, *, thickness: ArrayLike,
                    start: ArrayLike, end: ArrayLike) -> float:
@@ -232,8 +275,72 @@ class Stagger:
         room = float(width) - self.rule.min_width
         if room <= 0.0:
             return 0.0
-        dn = self._steps_rate(z, np.asarray(start, float), np.asarray(end, float))
-        return self.step[k] * -room * dn / (self.rule.sides * (float(self.steps(z)) + 1.0) ** 2)
+        dn = self._gaps_rate(z, np.asarray(start, float), np.asarray(end, float))
+        return self.step[k] * -room * dn / (self.rule.sides * self._gaps(z) ** 2)
+
+
+def _knot_rate(z: float, at: np.ndarray, value: np.ndarray, moved: tuple[float, float]) -> float:
+    """Rate at fixed ``z`` of the line through two knots whose positions ``at`` move at the rates ``moved``."""
+    span = at[1] - at[0]
+    slope = (value[1] - value[0]) / span
+    return float(-slope * (moved[0] + (z - at[0]) * (moved[1] - moved[0]) / span))
+
+
+def _region_width(geo: Any, host: str, z: float) -> float:
+    """Width in metres of ``host`` at ``z``, over all its pieces; NaN where the blade has no such host.
+
+    The kernel's ``host_width`` knows a partition by its full name, and gives NaN for
+    a cap that a web's foot splits into pieces (``<cap>:<piece>``) there.
+    """
+    from implicit_geometry_kernel.blade import host_width
+
+    whole = float(host_width(geo, host, z))
+    if not math.isnan(whole):
+        return whole
+    names = [run.name for run in geo.section_at(float(z)).shell_graph().loop if run.name.startswith(f"{host}:")]
+    return sum(float(host_width(geo, name, z)) for name in names) if names else math.nan
+
+
+def _width_law(geo: Any, host: str) -> Callable[[float], float] | None:
+    """:func:`_region_width` of ``host`` as a function of ``z`` that measures each section once; ``None`` without a blade."""
+    if geo is None:
+        return None
+    known: dict[float, float] = {}
+
+    def width(z: float) -> float:
+        if z not in known:
+            known[z] = _region_width(geo, host, z)
+        return known[z]
+
+    return width
+
+
+def _ramps(stagger: Stagger, host: str, zs: Sequence[float], width: Callable[[float], float] | None,
+           layer: str = "") -> list[StaggerRow]:
+    """The slope at each of ``zs`` where a ply stops short of the host's edge; samples without the host are left out."""
+    out = []
+    for z in sorted({float(v) for v in zs}):
+        if not any(step and r.z_range[0] <= z <= r.z_range[1] for step, r in zip(stagger.step, stagger.rows)):
+            continue
+        w = math.inf if width is None else float(width(z))
+        if math.isnan(w):
+            continue
+        out.append(StaggerRow(z, host, float(stagger.steps(z)), w, stagger.rule.ramp_ratio,
+                              stagger.stagger(z, w) / stagger.step_thickness(z), layer))
+    return out
+
+
+def _warn_steep(rows: Sequence[StaggerRow], see: str) -> None:
+    """One warning per host whose ramp is steeper than its rule asks for, at the steepest sample."""
+    worst: dict[str, StaggerRow] = {}
+    for r in rows:
+        if r.steeper and (r.host not in worst or r.effective_ratio < worst[r.host].effective_ratio):
+            worst[r.host] = r
+    for r in worst.values():
+        of = f" of layer {r.layer!r}" if r.layer else ""
+        warnings.warn(f"the ply drops{of} on {r.host!r} are steeper than asked for: the ramp is 1:{r.effective_ratio:.3g} "
+                      f"at z = {r.z:g} m, where the host is {r.width:.3g} m wide, not 1:{r.nominal_ratio:g}. {see}",
+                      UserWarning, stacklevel=3)
 
 
 def _table(zs: Sequence[float], values: Sequence[float]) -> Any:
@@ -251,7 +358,13 @@ def staggered_t_range(stagger: Stagger, k: int, t_range: tuple[Any, Any], zs: Se
     whole host); each ramped end becomes ``Inset(end, metres)`` with the
     metres sampled at ``zs`` (a table law where they change). ``width`` gives
     the host's width at ``z`` (metres) for the stagger to tighten; ``None``
-    leaves it at the rule's ramp ratio.
+    leaves it at the rule's ramp ratio. Samples where the width is NaN (the host
+    is not there) are left out, as the kernel leaves them out of an ``Inset``.
+
+    Raises
+    ------
+    ValueError
+        The host has no width at any of ``zs``.
     """
     from implicit_geometry_kernel.structure import Inset
 
@@ -259,7 +372,12 @@ def staggered_t_range(stagger: Stagger, k: int, t_range: tuple[Any, Any], zs: Se
         return t_range
     rule = stagger.rule
     z = [float(v) for v in zs]
-    d = _table(z, [stagger.inset(k, zi, None if width is None else width(zi)) for zi in z])
+    widths = [None if width is None else float(width(zi)) for zi in z]
+    at = [(zi, w) for zi, w in zip(z, widths) if w is None or not math.isnan(w)]
+    if not at:
+        raise ValueError(f"ply {stagger.rows[k].key!r}: the host has no width at any span sample "
+                         f"({', '.join(f'{zi:g}' for zi in z)} m) to tighten the stagger to")
+    d = _table([zi for zi, _ in at], [stagger.inset(k, zi, w) for zi, w in at])
     lo, hi = t_range
     if rule.edges in ("both", "start"):
         lo = Inset("start", d) if lo == 0.0 else Inset(lo, d)
