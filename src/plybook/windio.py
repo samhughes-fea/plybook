@@ -24,6 +24,7 @@ modulus cannot become a card: pass its card in ``cards``.
 from __future__ import annotations
 
 import math
+import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Any
 
@@ -136,6 +137,25 @@ def _angle(layer: Mapping[str, Any], s_of_z: SpanMap | None) -> float | Callable
     return lambda z: float(np.interp(float(s_of_z(float(z))), g, v))
 
 
+def _warn_off_axis(layers: Sequence[Mapping[str, Any]], oriented: Collection[str]) -> None:
+    """One warning naming the layers whose fibre angle has the wrong sign on the suction side (bug PB-010).
+
+    ``oriented`` are the materials whose stiffness may depend on the angle. At 0 or 90 degrees the sign makes no
+    difference.
+    """
+    names = []
+    for layer in layers:
+        fo = layer.get("fiber_orientation", layer.get("fibre_orientation"))
+        if fo is not None and str(layer["material"]) in oriented:
+            turn = np.asarray(fo["values"], dtype=np.float64) % 90.0
+            if np.any(np.minimum(turn, 90.0 - turn) > 1e-9):
+                names.append(str(layer["name"]))
+    if names:
+        warnings.warn(f"windIO layers {', '.join(map(repr, names))} have fibres off 0 and 90 degrees: windIO turns a positive "
+                      "angle towards the leading edge, and the book turns it towards the trailing edge on the suction side "
+                      "(plybook issue 111)", UserWarning, stacklevel=3)
+
+
 def book_from_windio(materials: Sequence[Mapping[str, Any]], layers: Sequence[Mapping[str, Any]], *,
                      s_of_z: SpanMap | None = None, cards: Mapping[str, MaterialCard] | None = None,
                      non_structural: Collection[str] = (), name: str = "") -> PlyBook:
@@ -150,7 +170,9 @@ def book_from_windio(materials: Sequence[Mapping[str, Any]], layers: Sequence[Ma
     s_of_z:
         Normalised span ``s`` at span ``z`` in metres; needed only when a
         layer's fibre orientation varies along the span. windIO angles are in
-        degrees, about ``e1`` of the kernel's E frame.
+        degrees. The book takes them about the outward normal from ``e1`` of the
+        kernel's E frame, which is the wrong sign on the suction side; a
+        ``UserWarning`` names the layers it matters for (bug PB-010).
     cards:
         Material cards by windIO material name that replace the ones read from
         ``materials`` (a material with no modulus, or a card from a materials
@@ -182,6 +204,7 @@ def book_from_windio(materials: Sequence[Mapping[str, Any]], layers: Sequence[Ma
             str(layer["name"]), made[mat], _angle(layer, s_of_z),
             structural=not (mat in non_structural or str(layer["name"]) in non_structural),
             ply_thickness=float(ply_t) if ply_t is not None and float(ply_t) > 0.0 else None))
+    _warn_off_axis(layers, {m for m in made if m in cards or bool(float(by_name[m].get("orth", 0) or 0))})
     return PlyBook(plies, name=name)
 
 
