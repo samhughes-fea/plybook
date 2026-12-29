@@ -198,7 +198,6 @@ class _Counts:
     grid: np.ndarray
     n: np.ndarray
     kmax: int
-    shared: bool = False
 
     def windows(self) -> dict[int, list[tuple[float, float]]]:
         """Span windows of each ply ``k`` (from 1), where the count is at least ``k``."""
@@ -376,7 +375,7 @@ def _shared_counts(layers: Sequence[_Layer]) -> tuple[dict[int, _Counts], list[S
             for i in n.keys() & shared.keys():
                 grids[i] += [end] if grids[i] else [start, end]
                 counts[i].append(n[i])
-    return {i: _Counts(np.array(grids[i]), np.array(counts[i], float), max(counts[i]), True) for i in shared}, rows
+    return {i: _Counts(np.array(grids[i]), np.array(counts[i], float), max(counts[i])) for i in shared}, rows
 
 
 def _switches(lo: float, hi: float, band: _Band) -> np.ndarray:
@@ -535,7 +534,7 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         st["diff"] = max(st["diff"], tp * float(np.max(between)))
         st["file"] += tp * float(np.sum(0.5 * (c[1:] + c[:-1]) * np.diff(z)))
         st["ply"] += tp * sum(b - a for runs in windows.values() for a, b in runs)
-        gone = (counts.n < 1) & (cg[:-1] + cg[1:] > 0.0) if counts.shared else (cg > 0.0) & (cg < 0.5)
+        gone = (counts.n < 1) & (cg[:-1] + cg[1:] > 0.0) & (np.diff(grid) > 1e-12)
         st["vanish"] = st["vanish"] or bool(np.any(gone))
         if not per_ply:
             out.extend(_stepped(e, tp, counts, d._extent_options()))

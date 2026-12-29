@@ -23,7 +23,7 @@ kernel's drop stations and shell mesh layers are read back.
 | Largest difference from the file | 0.5 mm $= t_p/2$, the bound (R5.4) |
 | Thickness ratio against the hand integral | to $10^{-12}$ relative |
 | Layer with no `ply_thickness` | unchanged, reported continuous |
-| Layer under half a ply somewhere | reported as vanishing |
+| Layer under half a ply somewhere, also one that tapers straight to nothing | reported as vanishing, where ply 1 does not cover the span |
 | Layer that thins and regrows | ply 2 in two windows, unique names |
 | Constant thickness; a law read by sampling | three full-length plies; ends at 0.25, 0.75, 1.25, 1.75 m |
 | Two faces of one ply, eight pairs of thicknesses worked by hand | the plies of each face, exact |
