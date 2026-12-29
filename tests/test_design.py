@@ -218,6 +218,20 @@ def test_inset_rates_match_differences_of_the_stagger(book, stack, rule, width):
     assert (tightened > 0) == (width == 0.12 and rule.sides == 2)
 
 
+def test_inset_rates_where_several_plies_stop_together(book):
+    """PB-005: next to such a station the deepest step sets the tightened stagger, and its rate is that of (R4.7)."""
+    stack = PlyStack([PlyGroup("bx", 3, 4.0, 8.0, n_end=3), PlyGroup("uc", 3, 4.0, 9.0, n_end=3)])
+    m, h, width, moving = DesignMap(stack, book, DropRule(20.0)), 1e-5, 0.0708, 0
+    for label in ("g0.end", "g1.end"):
+        v = _v(label)
+        up, down = (m.moved(v, m.value(v) + s * h)._stagger for s in (1, -1))
+        for z in (6.5, 7.0, 7.9, 8.05, 8.1, 8.3):
+            want = (up.inset(3, z, width) - down.inset(3, z, width)) / (2 * h)
+            assert m.inset_rate(v, "uc#1", z, width) == pytest.approx(want, rel=1e-5, abs=1e-8), (label, z)
+            moving += abs(want) > 1e-6
+    assert moving >= 6
+
+
 def test_a_tightened_stagger_with_plies_that_would_part_has_no_rate(book):
     rule = DropRule(ramp_ratio=50.0)
     m = DesignMap(PlyStack([PlyGroup("bx", 2, 0.0, 2.0, n_end=1), PlyGroup("uc", 3, 0.0, 3.0, n_end=1)]), book, rule)
@@ -238,6 +252,40 @@ def test_a_moving_edge_in_a_partly_covered_segment_waits_for_the_kernel(book, st
     # An angle moves no edge, and neither does a start where the stagger is not tightened.
     assert m.layer_rates(_v("g1.angle"), a.layers, a.layer_shares, jet.cut.z, hosts=a.hosts)
     assert m.layer_rates(_v("g1.start"), a.layers, a.layer_shares, jet.cut.z, hosts=a.hosts) == ()
+
+
+# ------------------------------------------------------------------ a cap that a web splits
+def test_a_region_named_in_on_takes_in_its_pieces(book, stack):
+    """PB-003: the kernel names a split cap's pieces ``<cap>:<piece>``; ``on=[cap]`` left them out."""
+    m = DesignMap(stack, book)
+    hosts = ["cap", "cap:bay_3", "cap:leading_edge", "cap_2:bay_3", "skin"]
+    layers, shares = [("uc#1",)] * 5, [(1.0,)] * 5
+
+    def reached(on):
+        return [r.laminate_id for r in m.layer_rates(_v("g1.thickness"), layers, shares, 0.7, hosts=hosts, on=on)]
+
+    assert reached(["cap"]) == [0, 1, 2]
+    assert reached(["cap:bay_3"]) == [1]
+    assert reached(["cap:bay_3", "cap"]) == [0, 1, 2]
+
+
+def test_a_moving_edge_on_a_piece_is_judged_by_the_width_of_the_cap(book, split_cap_blade):
+    """PB-004: the ramp fits the cap and not its pieces, so the edge moves with the ply thickness on every piece."""
+    cap, z = "spar_cap_suction_surface_0", 8.0
+    names = [r.name for r in split_cap_blade.section_at(z).shell_graph().loop if r.name.startswith(cap + ":")]
+    assert len(names) == 2
+    m = DesignMap(PlyStack([PlyGroup("uc", 6, 4.0, 9.0, n_end=6)]), book, DropRule(4.0), split_cap_blade)
+    size = _v("g0.thickness")
+    widths = [float(host_width(split_cap_blade, name, z)) for name in names]
+    assert m.inset_rate(size, "uc#1", z, sum(widths)) == pytest.approx(5 * 4.0 / 6)
+    assert all(m.inset_rate(size, "uc#1", z, w) == 0.0 for w in widths)
+    for host in (cap, *names):
+        for on in (None, [cap]):
+            with pytest.raises(NotImplementedError, match="moves the edge"):
+                m.layer_rates(size, [("uc#1",)], [(0.5,)], z, hosts=[host], on=on)
+    # A stack laid on one piece is tightened to that piece: its edge does not move, and the rate is the share's.
+    (r,) = m.layer_rates(size, [("uc#1",)], [(0.5,)], z, hosts=[names[0]], on=[names[0]])
+    assert r.rate == pytest.approx(0.5 / 6)
 
 
 # ------------------------------------------------------------------ rounding
@@ -269,3 +317,36 @@ def test_rounding_reports_the_part_of_the_span_left_without_a_ply(book):
     (row,) = round_to_whole_plies(PlyStack([PlyGroup("uc", 5, 0.0, 6.0, n_end=1, thickness=0.0004)]), book).report
     assert (row.n_start, row.n_end) == (2, 0)
     assert row.vanishes
+
+
+def _face(start, end=None, z=(0.0, 6.0), n=None, ply="uc"):
+    """A group of ``start`` book plies' thickness at its start, dropping to ``end``."""
+    n = n or (1 if end is None else 10)
+    return PlyGroup(ply, n, *z, n_end=None if end is None else round(n * end / start), thickness=start * 0.001 / n)
+
+
+@pytest.mark.parametrize("inner, outer, plies", [
+    ((1.5,), (1.5,), ((1, 1), (2, 2))), ((1.3,), (1.3,), ((1, 1), (2, 2))), ((1.2,), (1.2,), ((1, 1), (1, 1))),
+    ((1.4,), (3.4,), ((1, 1), (4, 4))), ((2.0,), (2.0,), ((2, 2), (2, 2))), ((0.7,), (0.7,), ((0, 0), (1, 1))),
+    ((5.0, 1.5), (5.0, 1.5), ((5, 1), (5, 2))), ((1.3,), (1.3, 1.17), ((1, 1), (2, 1)))])
+def test_groups_of_one_ply_round_to_the_nearest_whole_stack(book, inner, outer, plies):
+    design = PlyStack([_face(*inner), PlyGroup("core", 1, 0.0, 6.0, thickness=0.02), _face(*outer)])
+    r = round_to_whole_plies(design, book)
+    assert tuple((g.n_start, g.n_end) for g in r.report if not g.continuous) == plies
+    for z in (1e-6, 6.0 - 1e-6):  # the ends of the window
+        got, want = (sum(t for k, t in zip(*s.keys_at(book, z)) if k.startswith("uc")) for s in (r.stack, design))
+        assert abs(got - want) <= 0.0005 + 1e-12
+    assert r.report[0].vanishes == (plies[0][0] == 0)
+
+
+def test_a_short_group_takes_what_the_longer_one_leaves(book):
+    for groups in ([_face(1.4), _face(1.4, z=(1.0, 3.0))], [_face(1.4, z=(1.0, 3.0)), _face(1.4)]):
+        counts = {g.z_end: g.n_start for g in round_to_whole_plies(PlyStack(groups), book).stack.groups}
+        assert counts == {6.0: 1, 3.0: 2}  # 1.4 plies alone: 1; 2.8 plies together: 3
+
+
+@pytest.mark.parametrize("other", [_face(1.5, ply="tw"), _face(1.5, z=(3.0, 9.0)), _face(1.5, z=(6.0, 9.0))])
+def test_other_groups_round_on_their_own(book, other):
+    first = _face(1.5)
+    r = round_to_whole_plies(PlyStack([first, other]), book)
+    assert r.stack.groups == tuple(round_to_whole_plies(PlyStack([g]), book).stack.groups[0] for g in (first, other))

@@ -148,3 +148,103 @@ def test_a_staggered_cap_meshes_and_keeps_its_plies_volume(book, geo):
                           if r.z_range[0] <= z < r.z_range[1]) for z, wz in zip(zs, w)])
     exact = float(np.sum(0.5 * (per_z[1:] + per_z[:-1]) * np.diff(zs)))
     assert vol == pytest.approx(exact, rel=2e-3)
+
+
+def test_a_stagger_tightens_to_a_cap_that_a_web_splits(book, split_cap_blade):
+    """PB-001: the kernel's ``host_width`` is NaN for a cap in pieces; the stagger tightens to their summed width."""
+    from implicit_geometry_kernel.blade import host_width
+
+    blade = split_cap_blade
+    host = "spar_cap_suction_surface_0"
+    pieces = [r.name for r in blade.section_at(8.0).shell_graph().loop if r.name.startswith(host + ":")]
+    assert len(pieces) == 2 and np.isnan(host_width(blade, host, 8.0))
+    width = sum(float(host_width(blade, name, 8.0)) for name in pieces)
+
+    stack = PlyStack([PlyGroup("uc", 6, 4.0, 9.0, n_end=6)])
+    rule = DropRule(20.0)
+    lo, hi = stack.extents(book, [host], rule=rule, geo=blade, zs=(6.0, 8.0, 9.0))[0].t_range
+    want = Stagger(stack.rows(book), rule).inset(0, 8.0, width)
+    assert want < 0.5 * width < 0.1  # tightened; the full ramp is 0.1 m
+    assert lo.metres(8.0) == pytest.approx(want) and hi.metres(8.0) == pytest.approx(want)
+
+
+def test_a_stagger_leaves_out_samples_where_the_host_is_absent(book):
+    st = Stagger(PlyStack([PlyGroup("uc", 3, 0.0, 2.0)]).rows(book), DropRule())
+    width = lambda z: np.nan if z > 1.5 else 0.1 + 0.1 * z  # noqa: E731
+    lo, _ = staggered_t_range(st, 0, (0.0, 1.0), [0.0, 0.5, 2.0], width)
+    assert list(lo.metres.z) == [0.0, 0.5]
+    with pytest.raises(ValueError, match="no width at any span sample"):
+        staggered_t_range(st, 0, (0.0, 1.0), [1.6, 2.0], width)
+    with pytest.raises(ValueError, match="no width at z = 1"):
+        st.stagger(1.0, np.nan)
+
+
+# ------------------------------------------------------------------ a ramp steeper than asked for
+def _split_cap_stack():
+    return PlyStack([PlyGroup("uc", 6, 4.0, 9.0, n_end=6)])
+
+
+def test_extents_warn_once_per_host_of_the_steepest_ramp(book, split_cap_blade):
+    hosts = ["spar_cap_suction_surface_0", "spar_cap_pressure_surface_0"]
+    args = dict(rule=DropRule(20.0), geo=split_cap_blade, zs=(6.0, 8.0))
+    with pytest.warns(UserWarning, match="steeper than asked for") as caught:
+        ex = _split_cap_stack().extents(book, hosts, **args)
+    assert len(caught) == len(hosts) and all(w.filename == __file__ for w in caught)
+    report = _split_cap_stack().ramp_report(book, hosts, **args)
+    assert [(r.host, r.z) for r in report] == [(h, z) for h in hosts for z in (6.0, 8.0)]
+    for host, w in zip(hosts, caught):
+        worst = min((r for r in report if r.host == host), key=lambda r: r.effective_ratio)
+        assert worst.steeper and repr(host) in str(w.message)
+        assert f"1:{worst.effective_ratio:.3g} at z = {worst.z:g} m" in str(w.message)
+    # The ramp reported is the one in the extents: the second ply stops one step of 1 mm in from the edge.
+    for r in report:
+        inset = next(e for e in ex if e.name == f"{r.host}:uc#5").t_range[0].metres
+        assert r.effective_ratio == pytest.approx(inset(r.z) / 0.001)
+
+
+def test_a_ramp_that_fits_gives_no_warning(book, split_cap_blade, recwarn):
+    host = "spar_cap_suction_surface_0"
+    stack, one = _split_cap_stack(), PlyStack([PlyGroup("uc", 1, 4.0, 9.0)])
+    zs = (6.0, 8.0)
+    stack.extents(book, [host], rule=DropRule(4.0), geo=split_cap_blade, zs=zs)
+    stack.extents(book, [host], rule=DropRule(20.0))  # no blade: never tightened
+    one.extents(book, [host], rule=DropRule(500.0), geo=split_cap_blade, zs=zs)  # no ply stops short of the edge
+    assert not recwarn.list
+    assert not any(r.steeper for r in stack.ramp_report(book, [host], rule=DropRule(4.0), geo=split_cap_blade, zs=zs))
+    assert one.ramp_report(book, [host], rule=DropRule(500.0), geo=split_cap_blade, zs=zs) == ()
+    assert stack.ramp_report(book, [host]) == ()
+    with pytest.raises(ValueError, match="at least one host"):
+        stack.ramp_report(book, [], rule=DropRule())
+
+
+# ------------------------------------------------------------------ several plies that stop at one station
+def _narrowest(stagger, width):
+    """The least width any ply is left with, over its window's ends and a fine grid."""
+    zs = np.unique([z for r in stagger.rows for z in (*r.z_range, *np.linspace(*r.z_range, 101))])
+    return min(width - stagger.rule.sides * stagger.inset(k, float(z), width)
+               for z in zs for k, r in enumerate(stagger.rows) if r.z_range[0] <= z <= r.z_range[1])
+
+
+def test_plies_that_stop_together_keep_the_minimum_width(book):
+    """PB-005: three of six plies stop at 8 m, 1 m before the others; the count is 3.6 there and the deepest step 5."""
+    rows = PlyStack([PlyGroup("uc", 3, 4.0, 8.0, n_end=3), PlyGroup("uc", 3, 4.0, 9.0, n_end=3)]).rows(book)
+    st = Stagger(rows, DropRule(20.0, min_width=0.02))
+    assert st.stagger(8.0, 0.0708) == pytest.approx((0.0708 - 0.02) / (2 * 6))
+    # After the station the deepest step falls linearly, from 5 at 8 m to 2 at 8.5 m, and the count takes over.
+    assert st.stagger(8.1, 0.0708) == pytest.approx((0.0708 - 0.02) / (2 * (5 - 3 * 0.1 / 0.5 + 1)))
+    assert st.stagger(8.4, 0.0708) == pytest.approx((0.0708 - 0.02) / (2 * (6 - 3 * 2.4 / 2.5 + 1)))
+
+
+@pytest.mark.parametrize("edges", ["both", "end"])
+@pytest.mark.parametrize("widest", ["outside", "inside"])
+def test_every_ply_keeps_the_minimum_width(book, widest, edges):
+    rng = np.random.default_rng(93)
+    tightened = 0
+    for _ in range(40):
+        groups = [PlyGroup("uc", int(rng.integers(1, 6)), float(rng.integers(0, 4)), float(rng.integers(5, 10)))
+                  for _ in range(int(rng.integers(1, 5)))]
+        rule = DropRule(20.0, plies_per_step=int(rng.integers(1, 3)), widest=widest, edges=edges, min_width=0.02)
+        st = Stagger(PlyStack(groups).rows(book), rule)
+        assert _narrowest(st, 0.07) > 0.02, groups
+        tightened += st.stagger(5.0, 0.07) < st.nominal(5.0)
+    assert tightened > 10
