@@ -1,9 +1,9 @@
-# V2 · Ply count and areal mass
+# V2 · Ply count, areal mass and the ply table
 
 ## Scope
 
-Checks [R2](../r/R2_ply_count_and_mass.md): the ply count (R2.1)–(R2.3) and the areal
-mass (R2.4).
+Checks [R2](../r/R2_ply_count_and_mass.md): the ply count (R2.1)–(R2.3), the areal
+mass (R2.4) and the ply table (R2.5).
 
 ## Method
 
@@ -25,6 +25,16 @@ with $\sum \rho_k t_k$ evaluated by hand from the material cards' densities.
 | Areal mass of a stack with a mass-only bond line | $\rho \sum t_k$ to $10^{-12}$, bond included |
 | More layer keys than thicknesses, or fewer | refused, with both lengths |
 
+### The ply table
+
+Kind of evidence: equations.
+
+| Check | Tolerance, and why |
+|---|---|
+| Three elements of 2, 3 and 5 m², one covered in part: every row's elements, thinnest and thickest share, area, volume and mass, worked by hand | counts and thicknesses exact; the rest $10^{-12}$ relative, for round-off |
+| The table's mass against (R2.4) summed over the elements | $10^{-12}$ relative, for round-off |
+| Six 1 mm plies to two over a straight 6 m cap at 1:20, on the kernel's shell mesh: each ply's mass, as density times thickness times length times the width its ramp leaves | $10^{-3}$ relative: the mesh's flat elements are $4 \times 10^{-4}$ narrower than the cap's arc, as in [V4](V4_ply_groups_and_drop_rules.md) |
+
 ## Limits
 
 The densities are those of the default material library, and the 0.94 mm ply of the test book is that of a triaxial glass
@@ -37,6 +47,7 @@ blade's laminate mass against a weighed part.
 |---|---|
 | Counts and refusals | exact (`test_ply_count_and_mass`, `test_ply_count_tolerance_is_relative_to_the_count`) |
 | Areal mass | `pytest.approx` default and $10^{-12}$ relative (`test_ply_count_and_mass`, `test_leaving_out_a_mass_only_ply_closes_the_stack`) |
+| The ply table | as above (`test_a_table_worked_by_hand`, `test_the_mass_of_a_staggered_cap_worked_by_hand`, `test_bad_tables_are_refused`) |
 | Lists of different lengths | the error type and message (`test_areal_mass_refuses_lists_of_different_lengths`) |
 
-All in `tests/test_book.py`.
+The ply table's are in `tests/test_report.py`, the others in `tests/test_book.py`.
