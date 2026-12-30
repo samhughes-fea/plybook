@@ -15,9 +15,9 @@ All notable changes to this project are listed here. The format follows
 - Four staggered ply schedules worked by hand check every ply's end station, inset and volume, in the extents and on the kernel's shell mesh. V4 (#106).
 - An opt-in check of `whole_ply_extents` against a published ply schedule, read from a local copy of the report (NREL/CP-5000-50658). V5 says how to round a minimum thickness up: plybook rounds to the nearest whole ply (#107).
 - Whole-ply rounding is checked on 200 made-up walls and 600 made-up designs: the plies hold the design's total, every ply gained or lost is reported, and the order of the layers does not change the total. R5 says how far layers whose bands overlap can be from it. R5, V5, V6 (#109).
+- `key_by_surface` and `surface_key`: the side of the blade in the key of an off-axis windIO layer (#116).
 - `ply_table` has its definition in R2 and hand-worked checks in V2, down to the mass of a staggered cap on the kernel's mesh (#124).
 - An opt-in code-to-code check of `book_from_windio` and `whole_ply_extents` against Sandia's pyNuMAD on public blade files: every material constant, layer angle and ply count (#122).
-- `book_from_windio` warns, naming the layers, where a windIO fibre angle is not 0° or 90°: its sign is wrong on the suction side (bug log PB-010, open). No angle changes (#115).
 
 ### Known issues
 
@@ -38,6 +38,7 @@ All notable changes to this project are listed here. The format follows
 - A drop rule tightened to a narrow host keeps every ply at least `min_width` wide where several plies stop or start at one station (bug log PB-005). They could be left narrower, or with crossed edges, which the kernel refuses. Layups move only there: the plies get wider and the ramp steeper (#96).
 - `whole_ply_extents` rounds layers of one ply that share a band of a wall together, such as the two faces of a web or the outer and inner skin (bug log PB-006). Each was rounded on its own, so the wall could be a ply too thick or too thin; it is now the nearest whole number of plies, and an odd ply between equal faces goes to the outer one. **This moves layups made by 0.3.0** where a table splits one material into two layers of a wall, by at most one ply a layer; other walls keep theirs. `WholePlies.splits` (`SplitLayerRow`) lists where a layer has a ply more or fewer for it, or none (`without_ply`): a wall of two faces under 1.5 plies in total keeps a ply on one face only, and should not be used for web buckling or local bending there. R5, V5, U3 (#100).
 - Groups of one ply on a window inside a longer group's (`round_to_whole_plies`), and layers of one ply on a band under two wider ones that overlap (`whole_ply_extents`), add up to the wall's rounded total (bug log PB-009). They could be a ply or more off it. Unreleased code only; other layups do not move. R5, R6, V6 (#110).
+- `book_from_windio` turns a positive windIO fibre angle towards the leading edge on both sides of the blade, as windIO defines it (bug log PB-010). On the suction side it turned it towards the trailing edge. A layer whose fibres are off 0° and 90° is now two plies, `"<layer>@suction"` and `"<layer>@pressure"`; pass the kernel's extents through `key_by_surface`, or `whole_ply_extents`, which does it itself (#116).
 - `material_card` and `book_from_windio` refuse an isotropic windIO material that lists different values, and an orthotropic one with more than three (bug log PB-012). The extra values were dropped (#118).
 - `PlyBook.mass_per_area` raises when its keys and thicknesses differ in number (bug log PB-011). It left out the extra layers, and the mass was too small (#117).
 

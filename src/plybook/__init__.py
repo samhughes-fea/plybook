@@ -7,7 +7,7 @@ from plybook.drops import DropRule, SpanDropRow, Stagger, StaggerRow, span_drop_
 from plybook.report import PlyTableRow, ply_table
 from plybook.groups import KEY_SEPARATOR, PlyGroup, PlyRow, PlyStack, drop_stations, layer_key, ply_name
 from plybook.whole_plies import SplitLayerRow, WholePlies, WholePlyRow, whole_ply_extents
-from plybook.windio import SpanMap, book_from_windio, material_card
+from plybook.windio import SpanMap, book_from_windio, key_by_surface, material_card, surface_key
 
 __version__ = "0.4.0"
 
@@ -17,5 +17,5 @@ __all__ = [
     "layer_key", "material_card", "ply_name", "ply_table", "span_drop_report", "stagger_report",
     "SplitLayerRow", "WholePlies", "WholePlyRow", "whole_ply_extents",
     "DESIGN_KINDS", "DesignMap", "DesignVariable", "LayupRate", "RoundedGroup", "RoundedStack", "StationRate",
-    "round_to_whole_plies",
+    "round_to_whole_plies", "key_by_surface", "surface_key",
 ]
