@@ -24,6 +24,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-012](#pb-012) | windIO reader | `material_card` drops extra or conflicting elastic constants | Fixed | #118 | Unreleased |
 | [PB-013](#pb-013) | ply book | A section cut exactly where plies end counts the plies that end there | Open | – | – |
 | [PB-014](#pb-014) | ply book | `keys_at` gives both groups where they meet at one station but for round-off | Fixed | #131 | Unreleased |
+| [PB-015](#pb-015) | ply book | Two ends at one station but for round-off count as two stations in a tightened stagger | Open | – | – |
 
 Areas: `PB` the ply book, its readers and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -565,3 +566,19 @@ tolerance and the design map's (`groups.py`). What it returns changes only withi
 **Verification.** `tests/test_groups.py`:
 `test_groups_that_meet_at_one_station_but_for_round_off_hand_over_there`, which fails before the fix both ways round. Kind of
 evidence: equations, exact membership.
+
+(pb-015)=
+## PB-015 · Two ends at one station but for round-off count as two stations in a tightened stagger
+
+**Affected versions.** 0.2.0, 0.3.0 and main. 0.1.0 has no drop rule. Issue [#132](https://github.com/samhughes-fea/plybook/issues/132).
+
+**Symptom.** Where two groups end or start at one station, but the two numbers differ in their last digits, a tightened stagger
+changes over at once beyond the station instead of along the interval. `span_drop_report` can list a pair of drops that is not
+there, and `drop_stations` one station twice. There is no error.
+
+**Effect on results.** The plies' edges beside such a station, in every tool that takes the extents: only with a `DropRule` tightened to
+the blade, and only where a span sample, such as a blade station, lies in the half interval beside it. Every ply keeps the rule's minimum
+width. Whether a stored result is affected is not known yet.
+
+**Evidence.** The script in #132: on a host 0.1 m wide the stagger 0.05 m past the station is 0.0071 m where the two numbers are equal
+and 0.0167 m where they differ by $6 \times 10^{-17}$ m.
