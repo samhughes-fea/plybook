@@ -490,7 +490,7 @@ fail before the fix. Kind of evidence: equations.
 (pb-013)=
 ## PB-013 · A section cut exactly where plies end counts the plies that end there
 
-**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main, seen with kernels 0.9.12, 0.9.18 and
+**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main, with kernels 0.9.12 to
 0.9.19. Issue [#127](https://github.com/samhughes-fea/plybook/issues/127).
 
 **Symptom.** A section cut at a span station where plies end has those plies as well as the ones that go on or start
@@ -498,24 +498,28 @@ there. `PlyStack.keys_at` leaves them out at the same station. There is no error
 
 **Effect on results.** The section at that station is too thick and too stiff. Where a group of plies ends and
 the next one starts, the wall has both: with the numbers below, twice the plies. A single drop adds one ply. The
-thin-walled and the solid section get the same extra plies, so comparing the two does not show it. Shell meshes are
-not affected: each element takes its plies from its own bay. A beam with a node at every drop and its sections cut at
+thin-walled and the solid section get the same extra plies, so comparing the two does not show it. Shell meshes
+are right when the mesher is given the extents (`sub_partitions=`). A
+layered solid mesh raises an error. A beam with a node at every drop and its sections cut at
 mid-element is not affected either. Whether a stored result is affected is not known yet.
 
 **Evidence.** The script in #127, numbers made up: twelve 1 mm plies in a cap from 0 to 3 m and twelve from 3 to 6 m. The
 cut has 12 plies at 3 m - 1e-6 m and at 3 m + 1e-6 m, and 24 at 3 m. `keys_at` gives 12 at all three.
 
-**Root cause.** The two sides count a ply's ends differently. `keys_at` takes a ply from its start up to, not
-including, its end. The kernel's cut includes both ends. Which one the kernel means is not known yet; it looks at its side
-under its own number BG-336.
+**Root cause.** In the geometry kernel, under its number BG-336: a cut takes a ply to be there at both its ends, so two that
+meet at the cut both count. It reaches the cut's `layer_assignment` and `point_layers`, and `section_solid_mesh` with
+extents from kernel 0.9.18. By reading the code, not by running it, the layer rates on a cut follow the same rule.
+`keys_at` takes a ply from its start up to, not including, its end.
 
 **Why the tests missed it.** They cut 0.05 m to either side of a drop station and never at one.
 
-**Similar code.** At the tip `keys_at` gives no plies, where the kernel's cut still has them. The samples of a
-stagger include both ends on purpose, so that a ply's inset is set at its own end.
+**Similar code.** Without `sub_partitions=`, a shell element whose middle is exactly at a ply's end has both plies too; the
+mesh lists it in `straddles`. At the tip `keys_at` gives no plies, where the kernel's cut still has them. The
+samples of a stagger include both ends on purpose, so that a ply's inset is set at its own end.
 
 **Check that will catch it.** None yet for a cut at the station itself. It comes with the fix.
 `test_a_cut_just_beside_a_drop_has_the_plies_of_keys_at` checks the workaround. Kind of evidence: code to code.
 
-**Fix.** Not made yet; it waits for the kernel's answer. Until then, cut about 1e-6 m to the side of the station that the
+**Fix.** Not made yet. It belongs in the kernel, which will set the rule for a ply's end; `keys_at` then has to
+agree with it. Until then, cut about 1e-6 m to the side of the station that the
 section stands for ([U3](../u/U3_handing_laminates_to_the_tools.md)).
