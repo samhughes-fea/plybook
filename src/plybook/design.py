@@ -36,8 +36,8 @@ from typing import Any
 import numpy as np
 
 from plybook.book import PlyBook, PlyDefinition
-from plybook.drops import DropRule, Stagger, _region_width
-from plybook.groups import _SAME_Z, PlyGroup, PlyStack
+from plybook.drops import _SAME_Z, DropRule, Stagger, _region_width
+from plybook.groups import PlyGroup, PlyStack
 from plybook.whole_plies import _interchangeable, _share
 
 #: What a :class:`DesignVariable` may move.

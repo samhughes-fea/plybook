@@ -24,7 +24,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-012](#pb-012) | windIO reader | `material_card` drops extra or conflicting elastic constants | Fixed | #118 | Unreleased |
 | [PB-013](#pb-013) | ply book | A section cut exactly where plies end counts the plies that end there | Open | – | – |
 | [PB-014](#pb-014) | ply book | `keys_at` gives both groups where they meet at one station but for round-off | Fixed | #131 | Unreleased |
-| [PB-015](#pb-015) | ply book | Two ends at one station but for round-off count as two stations in a tightened stagger | Open | – | – |
+| [PB-015](#pb-015) | ply book | Two ends at one station but for round-off count as two stations in a tightened stagger | Fixed | #131 | Unreleased |
 
 Areas: `PB` the ply book, its readers and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -555,8 +555,8 @@ no error.
 
 **Why the tests missed it.** They ask at least 1e-6 m from a station, or at stations whose numbers are exact.
 
-**Similar code.** `_present` in the design map has the tolerance. `_profile` there and the ranks of a stagger compare exactly, but only
-at the middle of a span, where round-off does not matter.
+**Similar code.** `_present` in the design map has the tolerance. `_profile` there compares exactly, but only at the middle of a
+span, where round-off does not matter. The stagger and the span-drop report had the fault: [PB-015](#pb-015).
 
 **Fix.** `keys_at` counts a ply for $z_\mathrm s - \epsilon \le z < z_\mathrm e - \epsilon$ with $\epsilon = 10^{-9}$ m, the kernel's
 tolerance and the design map's (`groups.py`). What it returns changes only within $10^{-9}$ m of a ply's start or end.
@@ -570,15 +570,37 @@ evidence: equations, exact membership.
 (pb-015)=
 ## PB-015 · Two ends at one station but for round-off count as two stations in a tightened stagger
 
-**Affected versions.** 0.2.0, 0.3.0 and main. 0.1.0 has no drop rule. Issue [#132](https://github.com/samhughes-fea/plybook/issues/132).
+**Affected versions.** 0.2.0, 0.3.0, and main until #131. 0.1.0 has no drop rule. Issue [#132](https://github.com/samhughes-fea/plybook/issues/132).
 
 **Symptom.** Where two groups end or start at one station, but the two numbers differ in their last digits, a tightened stagger
 changes over at once beyond the station instead of along the interval. `span_drop_report` can list a pair of drops that is not
 there, and `drop_stations` one station twice. There is no error.
 
 **Effect on results.** The plies' edges beside such a station, in every tool that takes the extents: only with a `DropRule` tightened to
-the blade, and only where a span sample, such as a blade station, lies in the half interval beside it. Every ply keeps the rule's minimum
-width. Whether a stored result is affected is not known yet.
+the blade, and only where a span sample, such as a blade station, lies in the half interval beside it. On main every ply keeps the
+rule's minimum width. Whether a stored result is affected is not known yet.
 
 **Evidence.** The script in #132: on a host 0.1 m wide the stagger 0.05 m past the station is 0.0071 m where the two numbers are equal
 and 0.0167 m where they differ by $6 \times 10^{-17}$ m.
+
+**Root cause.** The stagger's table has a point at the middle of every interval between ends, and the ends were compared exactly. Two
+numbers for one station made an interval of no length, whose point ends the change-over there. The report and the
+lists of stations put numbers together by rounding them to $10^{-12}$ m, which can separate two that are one floating-point step apart, and the
+report compared the last station exactly.
+
+**Why the tests missed it.** Their groups have the same number for a station they share.
+
+**Similar code.** The rank (R4.4) compared the middle of a window with the other ends exactly, and a sample at a ply's own end
+could be left out; both have the tolerance now. `DesignMap.station_rates` still puts stations together by rounding: it can
+list one in two rows, but the sum of the rates is right.
+
+**Fix.** Ends within $10^{-9}$ m are one station in the stagger, the span-drop report, the span samples and both `drop_stations`
+(`_one_station` in `drops.py`). Layups move only where two ends differ by less than that and are not equal.
+
+**Check that now catches it.** 200 made-up stacks whose groups share stations, against the same stacks with every number moved by a few
+floating-point steps.
+
+**Verification.** `tests/test_drops.py`: `test_a_stagger_takes_ends_at_one_station_but_for_round_off_as_one`,
+`test_round_off_in_the_stations_does_not_move_a_stagger` and `test_span_drops_at_one_station_but_for_round_off_are_one`;
+`tests/test_groups.py`: `test_a_station_given_twice_with_round_off_is_listed_once`. All fail before the fix. Kinds of evidence: equations
+((R4.7) and (R4.12) by hand) and numerics (the made-up stacks, $10^{-9}$ relative for round-off).

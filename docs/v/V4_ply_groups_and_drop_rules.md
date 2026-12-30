@@ -101,4 +101,5 @@ every volume is $4 \times 10^{-4}$ below the hand's, because the flat elements a
 | Ply volume on the kernel's mesh | $2 \times 10^{-3}$ relative (`test_a_staggered_cap_meshes_and_keeps_its_plies_volume`) |
 | Plies of a cut $10^{-6}$ m to either side of a drop station, against `keys_at` (code to code) | exact membership (`test_a_cut_just_beside_a_drop_has_the_plies_of_keys_at`) |
 | Plies at a station where one group ends and the next starts but for round-off (equations) | exact membership (`test_groups_that_meet_at_one_station_but_for_round_off_hand_over_there`) |
+| Stations that differ by round-off (equations: (R4.7) and (R4.12) by hand; numerics: 200 stacks against the same ones moved by round-off) | `pytest.approx` default; $10^{-9}$ relative, for round-off (`test_a_stagger_takes_ends_at_one_station_but_for_round_off_as_one`, `test_round_off_in_the_stations_does_not_move_a_stagger`, `test_span_drops_at_one_station_but_for_round_off_are_one`) |
 | Drop keys in the kernel's reports | exact membership; stations to $10^{-9}$ m (`tests/test_drop_keys.py`) |

@@ -65,7 +65,7 @@ $(z_\mathrm{min}, z_\mathrm{max})$,
 \tag{R4.3}
 \end{equation*}
 
-with ends within $10^{-12}$ m taken as one. The kernel puts a mesh station at each of
+with ends within $10^{-9}$ m taken as one, here, in the stagger and in (R4.11). The kernel puts a mesh station at each of
 them, so no element straddles a drop.
 
 `PlyStack.keys_at` takes a ply to be present for $z_\mathrm s \le z < z_\mathrm e$, with positions within $10^{-9}$ m taken as one. A section cut of the

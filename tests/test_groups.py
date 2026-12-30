@@ -78,6 +78,16 @@ def test_drop_stations_are_the_interior_span_ends(book):
     assert drop_stations([a, b], 0.0, 6.0) == pytest.approx((1.0, 2.0, 4.0))
 
 
+def test_a_station_given_twice_with_round_off_is_listed_once(book):
+    # bug log PB-015: a pair of numbers one floating-point step apart that rounding to 1e-12 keeps apart
+    z = next(z for z in np.random.default_rng(15).uniform(1.0, 5.0, 10_000) if round(z, 12) != round(np.nextafter(z, 9.0), 12))
+    a, b = PlyStack([PlyGroup("uc", 1, 0.0, z), PlyGroup("uc", 1, 0.0, 6.0)]), PlyStack([PlyGroup("uc", 1, 0.0, np.nextafter(z, 9.0))])
+    both = PlyStack(a.groups + b.groups)
+    assert len(both.drop_stations(0.0, 6.0)) == len(drop_stations([a, b], 0.0, 6.0)) == 1
+    assert both.drop_stations(0.0, np.nextafter(6.0, 9.0)) == pytest.approx((z,))  # 6 m is the end, not inside it
+    assert len(both.samples(book)) == 5  # three ends and two midpoints
+
+
 def test_extents_go_to_the_kernel_one_per_ply_and_host(book):
     pytest.importorskip("implicit_geometry_kernel.structure", reason="needs the kernel's layer extents")
     from implicit_geometry_kernel.structure import LayerExtent, check_layer_extents

@@ -30,13 +30,21 @@ from dataclasses import dataclass
 from typing import Any
 
 from plybook.book import PlyBook
-from plybook.drops import DropRule, Stagger, StaggerRow, _ramps, _warn_steep, _width_law, staggered_t_range
+from plybook.drops import (
+    _SAME_Z,
+    DropRule,
+    Stagger,
+    StaggerRow,
+    _covers,
+    _ramps,
+    _stations,
+    _warn_steep,
+    _width_law,
+    staggered_t_range,
+)
 
 #: Separator between a ply's book name and its number in a layer key.
 KEY_SEPARATOR = "#"
-
-#: Metres within which two span positions are one, as in the kernel's cuts.
-_SAME_Z = 1e-9
 
 
 def layer_key(ply: str, number: int) -> str:
@@ -166,9 +174,7 @@ class PlyStack:
 
     def drop_stations(self, z_min: float = -math.inf, z_max: float = math.inf) -> tuple[float, ...]:
         """Sorted span positions where a ply of the stack starts or stops, strictly inside ``(z_min, z_max)``."""
-        zs = {round(z, 12): z for g in self.groups for w in g.windows() for z in w
-              if z_min < z < z_max}
-        return tuple(sorted(zs.values()))
+        return _stations((z for g in self.groups for w in g.windows() for z in w), z_min, z_max)
 
     def keys_at(self, book: PlyBook, z: float) -> tuple[tuple[str, ...], tuple[float, ...]]:
         """Layer keys and thicknesses present at span ``z`` (each window half-open, ``z0 <= z < z1``), inside first.
@@ -222,7 +228,7 @@ class PlyStack:
         for host in hosts:
             width = _width_law(geo, host)
             for k, r in enumerate(rows):
-                inside = [z for z in samples if r.z_range[0] <= z <= r.z_range[1]] or list(r.z_range)
+                inside = [z for z in samples if _covers(r.z_range, z)] or list(r.z_range)
                 out.append(LayerExtent(f"{host}:{r.key}", host,
                                        staggered_t_range(stagger, k, t_range, inside, width),
                                        r.thickness, r.z_range, position=float(position) + k,
@@ -253,19 +259,18 @@ class PlyStack:
 
     def samples(self, book: PlyBook, geo: Any = None) -> tuple[float, ...]:
         """Span samples for a stagger law: every ply's window ends, the midpoints between them and ``geo``'s stations."""
-        ends = sorted({round(z, 12): z for r in self.rows(book) for z in r.z_range}.values())
+        ends = _stations(z for r in self.rows(book) for z in r.z_range)
         mids = [0.5 * (a + b) for a, b in zip(ends, ends[1:])]
         stations = [float(s.z) for s in getattr(geo, "stations", ())] if geo is not None else []
         lo, hi = ends[0], ends[-1]
         zs = [*ends, *mids, *(z for z in stations if lo < z < hi)]
-        return tuple(sorted({round(z, 12): z for z in zs}.values()))
+        return _stations(zs)
 
 
 def drop_stations(stacks: Iterable[PlyStack], z_min: float = -math.inf,
                   z_max: float = math.inf) -> tuple[float, ...]:
     """Sorted span positions where any ply of ``stacks`` starts or stops, strictly inside ``(z_min, z_max)``."""
-    zs = {round(z, 12): z for s in stacks for z in s.drop_stations(z_min, z_max)}
-    return tuple(sorted(zs.values()))
+    return _stations((z for s in stacks for z in s.drop_stations(z_min, z_max)), z_min, z_max)
 
 
 __all__ = ["KEY_SEPARATOR", "PlyGroup", "PlyRow", "PlyStack", "drop_stations", "layer_key", "ply_name"]

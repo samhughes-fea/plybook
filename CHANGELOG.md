@@ -43,6 +43,7 @@ All notable changes to this project are listed here. The format follows
 - `material_card` and `book_from_windio` refuse an isotropic windIO material that lists different values, and an orthotropic one with more than three (bug log PB-012). The extra values were dropped (#118).
 - `PlyBook.mass_per_area` raises when its keys and thicknesses differ in number (bug log PB-011). It left out the extra layers, and the mass was too small (#117).
 - `PlyStack.keys_at` takes positions within 1e-9 m as one (bug log PB-014). Where one group ended and the next started at one station but for round-off, it gave both groups, or neither. What it returns changes only within 1e-9 m of a ply's start or end; the extents do not change (#131).
+- Ends of plies within 1e-9 m are one station in a tightened stagger, the span-drop report and `drop_stations` (bug log PB-015). Two groups that end at one station but for round-off could change the stagger beside it, and the report could list a pair of drops that is not there. **This moves layups made by 0.2.0 and 0.3.0** with a drop rule tightened to the blade where two ends differ by less than 1e-9 m and are not equal; others keep theirs (#131).
 
 ## [0.3.0] - 2026-12-26
 
