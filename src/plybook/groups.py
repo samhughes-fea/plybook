@@ -35,6 +35,9 @@ from plybook.drops import DropRule, Stagger, StaggerRow, _ramps, _warn_steep, _w
 #: Separator between a ply's book name and its number in a layer key.
 KEY_SEPARATOR = "#"
 
+#: Metres within which two span positions are one, as in the kernel's cuts.
+_SAME_Z = 1e-9
+
 
 def layer_key(ply: str, number: int) -> str:
     """The layer key of the ``number``-th ply (from 1) named ``ply`` in a stack."""
@@ -173,8 +176,11 @@ class PlyStack:
         A ply is left out at its own end, also at the end of the wall it lies on (the blade's tip, or where a
         web, cap or skin bay stops): the stack does not know where a wall ends. For the plies that reach
         a wall's end, ask just inside it, such as ``z - 1e-6``.
+
+        Positions within 1e-9 m are one, so where one group ends and the next starts at one
+        station but for round-off, the next one is there and the first is not.
         """
-        rows = [r for r in self.rows(book) if r.z_range[0] <= z < r.z_range[1]]
+        rows = [r for r in self.rows(book) if r.z_range[0] <= z + _SAME_Z and z < r.z_range[1] - _SAME_Z]
         return tuple(r.key for r in rows), tuple(r.thickness for r in rows)
 
     def extents(self, book: PlyBook, hosts: Sequence[str], t_range: tuple[Any, Any] = (0.0, 1.0),

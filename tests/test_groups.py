@@ -59,6 +59,18 @@ def test_layer_keys_number_each_ply_and_the_book_reads_them(book):
     assert keys == ("triax#1", "triax#2", "uc#3")  # the inner uc plies dropped at 3 and 6 m
 
 
+@pytest.mark.parametrize("end, start", [(0.1 + 0.2, 0.3), (0.3, 0.1 + 0.2)], ids=["overlap", "gap"])
+def test_groups_that_meet_at_one_station_but_for_round_off_hand_over_there(book, end, start):
+    # bug log PB-014: the two numbers differ by 6e-17 m, and the overlap gave both groups, the gap neither
+    assert end != start
+    stack = PlyStack([PlyGroup("uc", 2, 0.0, end), PlyGroup("triax", 3, start, 6.0)])
+    before, after = ("uc#1", "uc#2"), ("triax#1", "triax#2", "triax#3")
+    for z in (0.3, 0.1 + 0.2):
+        assert stack.keys_at(book, z)[0] == after
+    assert stack.keys_at(book, 0.3 - 1e-6)[0] == before
+    assert stack.keys_at(book, 0.3 + 1e-6)[0] == after
+
+
 def test_drop_stations_are_the_interior_span_ends(book):
     a = PlyStack([PlyGroup("uc", 3, 0.0, 6.0, n_end=1)])
     b = PlyStack([PlyGroup("triax", 2, 0.0, 2.0, n_end=1)])

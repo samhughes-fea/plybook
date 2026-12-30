@@ -37,7 +37,7 @@ import numpy as np
 
 from plybook.book import PlyBook, PlyDefinition
 from plybook.drops import DropRule, Stagger, _region_width
-from plybook.groups import PlyGroup, PlyStack
+from plybook.groups import _SAME_Z, PlyGroup, PlyStack
 from plybook.whole_plies import _interchangeable, _share
 
 #: What a :class:`DesignVariable` may move.
@@ -510,10 +510,6 @@ def _whole_counts(stack: PlyStack, book: PlyBook) -> dict[int, tuple[int, int]]:
                 ends.append(most)
             out.update({i: (start, end) for i, start, end in zip(members, *ends)})
     return out
-
-
-#: Metres within which two span positions are one.
-_SAME_Z = 1e-9
 
 
 def _plies_at_end(g: PlyGroup, book: PlyBook, last: bool) -> float:

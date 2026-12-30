@@ -23,7 +23,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-011](#pb-011) | ply book | `PlyBook.mass_per_area` leaves out layers when its two lists differ in length | Fixed | #117 | Unreleased |
 | [PB-012](#pb-012) | windIO reader | `material_card` drops extra or conflicting elastic constants | Fixed | #118 | Unreleased |
 | [PB-013](#pb-013) | ply book | A section cut exactly where plies end counts the plies that end there | Open | – | – |
-| [PB-014](#pb-014) | ply book | `keys_at` gives both groups where they meet at one station but for round-off | Open | – | – |
+| [PB-014](#pb-014) | ply book | `keys_at` gives both groups where they meet at one station but for round-off | Fixed | #131 | Unreleased |
 
 Areas: `PB` the ply book, its readers and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -527,8 +527,8 @@ skin bay). It is not merged; it is meant for kernel 0.9.20.
 
 `keys_at` already follows it at every ply end inside a wall. It differs in two places. At the end of a wall it gives
 no plies where the cut keeps those that reach it: the stack does not know where a wall ends, so its docstring, R4 and U3 say to ask
-just inside. Where two ends are one station but for round-off it gives both plies
-([PB-014](#pb-014)). This was checked on single drops, handovers and staggered plies on one spar cap, on kernel
+just inside. Where two ends are one station but for round-off it gave both plies until
+[PB-014](#pb-014) was fixed. This was checked on single drops, handovers and staggered plies on one spar cap, on kernel
 0.9.19 with the rule patched in, not on the kernel's own fix.
 
 When the kernel releases it: move the pin, cut at the station itself in
@@ -539,7 +539,7 @@ section stands for ([U3](../u/U3_handing_laminates_to_the_tools.md)).
 (pb-014)=
 ## PB-014 · `keys_at` gives both groups where they meet at one station but for round-off
 
-**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main. Issue [#129](https://github.com/samhughes-fea/plybook/issues/129).
+**Affected versions.** 0.1.0, 0.2.0, 0.3.0, and main until #131. Issue [#129](https://github.com/samhughes-fea/plybook/issues/129).
 
 **Symptom.** Where one group of plies ends and the next starts at the same station, but the two numbers differ in their last
 digits (`0.1 + 0.2` and `0.3`), `PlyStack.keys_at` at that station gives both groups. A gap of that size gives neither. There is
@@ -557,8 +557,11 @@ no error.
 **Similar code.** `_present` in the design map has the tolerance. `_profile` there and the ranks of a stagger compare exactly, but only
 at the middle of a span, where round-off does not matter.
 
-**Check that will catch it.** None yet; it comes with the fix.
+**Fix.** `keys_at` counts a ply for $z_\mathrm s - \epsilon \le z < z_\mathrm e - \epsilon$ with $\epsilon = 10^{-9}$ m, the kernel's
+tolerance and the design map's (`groups.py`). What it returns changes only within $10^{-9}$ m of a ply's start or end.
 
-**Fix.** Not made yet. Proposed: count a ply for $z_\mathrm s - \epsilon \le z < z_\mathrm e - \epsilon$ with $\epsilon = 10^{-9}$ m, the kernel's
-tolerance. It changes what `keys_at` returns within 1e-9 m of a ply's end or start, so it needs the maintainer's yes. Until then, ask 1e-6 m to
-one side of the station.
+**Check that now catches it.** The plies at a handover whose two numbers differ by round-off, overlapping and with a gap.
+
+**Verification.** `tests/test_groups.py`:
+`test_groups_that_meet_at_one_station_but_for_round_off_hand_over_there`, which fails before the fix both ways round. Kind of
+evidence: equations, exact membership.
