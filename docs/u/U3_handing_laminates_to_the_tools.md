@@ -68,6 +68,14 @@ stiffness is far below the file's. `WholePlies.splits` lists these spans; look f
 is not empty ([R5](../r/R5_whole_plies.md), section 5).
 :::
 
+:::{warning}
+Do not cut a section exactly at a station where plies end. The cut then has the plies that end there as well as
+those that go on or start there, with no error: where one group of plies ends and the next starts, the wall
+is twice as thick. The thin-walled and the solid section both take the extra plies. Cut about 1e-6 m to the side of
+the station that the section stands for. `drop_stations` lists the stations inside the span
+(bug log [PB-013](../d/D6_bug_log.md#pb-013)).
+:::
+
 ## The ply table
 
 `ply_table(book, layers, thicknesses, areas)` reads the same keys back: one row per

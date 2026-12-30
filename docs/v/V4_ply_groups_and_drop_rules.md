@@ -99,4 +99,5 @@ every volume is $4 \times 10^{-4}$ below the hand's, because the flat elements a
 | Minimum width (equations: (R4.7) by hand, and the bound (R4.10) itself) | `pytest.approx` default; the bound with no tolerance, since every ply keeps a margin over it (`test_plies_that_stop_together_keep_the_minimum_width`, `test_every_ply_keeps_the_minimum_width`) |
 | Ramp warning and report (equations: the inset of one step over its thickness, both by the same arithmetic) | `pytest.approx` default (`test_extents_warn_once_per_host_of_the_steepest_ramp`, `test_a_ramp_that_fits_gives_no_warning`, `test_whole_plies_report_and_warn_of_the_ramp`) |
 | Ply volume on the kernel's mesh | $2 \times 10^{-3}$ relative (`test_a_staggered_cap_meshes_and_keeps_its_plies_volume`) |
+| Plies of a cut $10^{-6}$ m to either side of a drop station, against `keys_at` (code to code) | exact membership (`test_a_cut_just_beside_a_drop_has_the_plies_of_keys_at`) |
 | Drop keys in the kernel's reports | exact membership; stations to $10^{-9}$ m (`tests/test_drop_keys.py`) |

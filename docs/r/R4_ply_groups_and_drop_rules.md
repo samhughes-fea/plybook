@@ -68,6 +68,10 @@ $(z_\mathrm{min}, z_\mathrm{max})$,
 with ends within $10^{-12}$ m taken as one. The kernel puts a mesh station at each of
 them, so no element straddles a drop.
 
+`PlyStack.keys_at` takes a ply to be present for $z_\mathrm s \le z < z_\mathrm e$. A section cut of the
+kernel includes $z = z_\mathrm e$ too, so the two differ at a drop station and at the tip (bug log
+[PB-013](../d/D6_bug_log.md#pb-013)).
+
 ### 3.2 The stagger across the wall
 
 Order the rows from the face that keeps the widest ply. The rank $r_k$ of row $k$ is
