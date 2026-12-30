@@ -3,10 +3,15 @@
 import math
 import warnings
 
+import numpy as np
 import pytest
 from laminate_constitutive_model import MaterialCard, create_default_library
 
-from plybook import book_from_windio, material_card
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel.mesh import apply_layer_extents, shell_mesh
+from implicit_geometry_kernel.mesh.shell.frames import element_axes
+from implicit_geometry_kernel.structure import LayerExtent
+from plybook import book_from_windio, key_by_surface, material_card, surface_key, whole_ply_extents
 
 # windIO entries in the schema's shapes. UD is made up, with a different value for each index the reader must keep apart.
 # blade-numbers: published, windIO file of the IEA 15 MW reference turbine (Gaertner et al. 2020; Apache-2.0 licence),
@@ -91,29 +96,100 @@ def test_fibre_orientation_is_read_in_degrees_and_mapped_along_the_span():
     fo = {"grid": [0.0, 0.5, 1.0], "values": [0.0, 10.0, 30.0]}
     with pytest.raises(ValueError, match="s_of_z"):
         book_from_windio([UD], [_layer("cap", "ud", fo)])
-    with pytest.warns(UserWarning, match="'cap', 'flat'"):
-        book = book_from_windio([UD], [_layer("cap", "ud", fo), _layer("flat", "ud", {"grid": [0, 1], "values": [45, 45]})],
-                                s_of_z=lambda z: z / 50.0)
-    assert book["cap"].angle_at(25.0) == pytest.approx(10.0)
-    assert book["cap"].angle_at(37.5) == pytest.approx(20.0)
-    assert book["flat"].angle == 45.0
+    book = book_from_windio([UD], [_layer("cap", "ud", fo), _layer("flat", "ud", {"grid": [0, 1], "values": [45, 45]})],
+                            s_of_z=lambda z: z / 50.0)
+    assert list(book) == ["cap@suction", "cap@pressure", "flat@suction", "flat@pressure"]
+    for side, sign in (("suction", -1.0), ("pressure", 1.0)):  # (R3.4)
+        cap = book[surface_key("cap", side)]
+        assert cap.angle_at(25.0) == pytest.approx(sign * 10.0)
+        assert cap.angle_at(37.5) == pytest.approx(sign * 20.0)
+        assert book[surface_key("flat", side)].angle == sign * 45.0
 
 
-def test_layers_off_axis_are_named_in_a_warning():
-    """Their sign is wrong on the suction side (bug PB-010); at 0 or 90 degrees and in isotropic materials it has no effect."""
-    def at(*angles):
-        return {"grid": [i / (len(angles) - 1) for i in range(len(angles))], "values": list(angles)}
+def _at(*angles):
+    return {"grid": [i / (len(angles) - 1) for i in range(len(angles))], "values": list(angles)}
 
-    quiet = [_layer("a", "ud", at(0.0, 0.0)), _layer("b", "ud", at(90.0, 90.0)), _layer("c", "ud", at(-90.0, 180.0)),
-             _layer("core", "foam", at(20.0, 20.0))]
+
+def test_only_a_layer_whose_sign_matters_is_held_by_side():
+    layers = [_layer("a", "ud", _at(0.0, 0.0)), _layer("b", "ud", _at(90.0, 90.0)), _layer("c", "ud", _at(-90.0, 180.0)),
+              _layer("core", "foam", _at(20.0, 20.0))]
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        book_from_windio([UD, FOAM], quiet, s_of_z=lambda z: z)
-    loud = [*quiet, _layer("cap_ss", "ud", at(10.0, 10.0)), _layer("skin", "ud", at(0.0, -5.0))]
-    with pytest.warns(UserWarning, match="layers 'cap_ss', 'skin' have fibres off") as caught:
-        book = book_from_windio([UD, FOAM], loud, s_of_z=lambda z: z)
+        book = book_from_windio([UD, FOAM], [*layers, _layer("skin", "ud", _at(0.0, -5.0))], s_of_z=lambda z: z)
+    assert list(book) == ["a", "b", "c", "core", "skin@suction", "skin@pressure"]
+    with pytest.warns(UserWarning, match="'web_glass' are on a web") as caught:
+        book = book_from_windio([UD], [_layer("web_glass", "ud", _at(45.0, 45.0), web="web0")])
     assert len(caught) == 1 and caught[0].filename == __file__
-    assert book["cap_ss"].angle == 10.0  # the warning changes no angle
+    assert list(book) == ["web_glass"] and book["web_glass"].angle == 45.0
+
+
+@pytest.fixture(scope="module")
+def geo():
+    stations = [Station(0.0, 1.0, Airfoil.naca4("2424"), pitch_axis=0.3),
+                Station(3.0, 0.7, Airfoil.naca4("2418"), pitch_axis=0.3)]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.02, shear_web_thickness=0.004,
+                         pitch_axis=0.3, trailing_edge="pinch")
+
+
+@pytest.mark.parametrize("whole", [False, True])
+def test_a_positive_windio_angle_turns_the_fibre_towards_the_leading_edge_on_both_sides(geo, whole):
+    """windIO's definition of ``fiber_orientation``, read as a direction on the kernel's mesh (bug PB-010)."""
+    angle = 10.0
+    book = book_from_windio([UD], [_layer("cap", "ud", _at(angle, angle)), _layer("axial", "ud")])
+    hosts = ("spar_cap_suction_surface", "spar_cap_pressure_surface")
+    extents = [LayerExtent(f"{layer}:{host}", host, (0.0, 1.0), 0.002, (0.0, 3.0), position=float(k), layer=layer)
+               for host in hosts for k, layer in enumerate(("cap", "axial"))]
+    placed = whole_ply_extents(extents, book).extents if whole else key_by_surface(extents, book)
+    mesh = apply_layer_extents(shell_mesh(geo, h=0.5, sub_partitions=placed), geo, placed)
+    axes = element_axes(mesh, geo)
+    seen = set()
+    for i, host in enumerate(mesh.partition):
+        if host not in hosts:
+            continue
+        seen.add(host)
+        plies = book.laminate(mesh.layers[i], mesh.layer_thicknesses[i]).plies
+        off = [p for p in plies if p.name.startswith("cap@")]
+        assert len(off) == (2 if whole else 1) and all(p.angle == 0.0 for p in plies if p not in off)
+        e1, e3 = axes.e1[i], axes.e3[i]
+        towards_le = np.cross(e3, e1) * (1.0 if host == hosts[1] else -1.0)
+        assert towards_le[0] < -0.9  # the kernel's x grows from the leading edge to the trailing edge
+        for p in off:
+            a = math.radians(p.angle)
+            fibre = math.cos(a) * e1 + math.sin(a) * np.cross(e3, e1)
+            assert fibre @ towards_le == pytest.approx(math.sin(math.radians(angle)), abs=1e-12)
+    assert seen == set(hosts)
+
+
+def test_a_positive_angle_on_a_web_turns_the_fibre_towards_the_pressure_side(geo):
+    """plybook's rule for webs, (R3.5), read as a direction on every web of the kernel's mesh."""
+    angle = 30.0
+    with pytest.warns(UserWarning, match="towards the pressure side"):
+        book = book_from_windio([UD], [_layer("glass", "ud", _at(angle, angle), web="web0")])
+    webs = ("shear_web_0", "shear_web_1")
+    extents = key_by_surface([LayerExtent(f"glass:{w}", w, (0.0, 1.0), 0.002, (0.0, 3.0), layer="glass") for w in webs], book)
+    mesh = apply_layer_extents(shell_mesh(geo, h=0.5, sub_partitions=extents), geo, extents)
+    axes = element_axes(mesh, geo)
+    seen = set()
+    for i, host in enumerate(mesh.partition):
+        if host in webs:
+            seen.add(host)
+            (ply,) = book.laminate(mesh.layers[i], mesh.layer_thicknesses[i]).plies
+            a = math.radians(ply.angle)
+            fibre = math.cos(a) * axes.e1[i] + math.sin(a) * np.cross(axes.e3[i], axes.e1[i])
+            # The kernel's y grows from the pressure side to the suction side. The webs taper by a few degrees at most.
+            assert fibre[1] == pytest.approx(-math.sin(math.radians(angle)), abs=0.05)
+    assert seen == set(webs)
+
+
+def test_an_off_axis_layer_on_neither_side_is_refused():
+    book = book_from_windio([UD], [_layer("cap", "ud", _at(10.0, 10.0)), _layer("axial", "ud")])
+    base = [LayerExtent(f"{layer}@te", "trailing_edge_base", (0.0, 1.0), 0.002, (0.0, 3.0), layer=layer)
+            for layer in ("axial", "cap")]
+    assert key_by_surface(base[:1], book) == (base[0],)
+    with pytest.raises(ValueError, match="neither the suction nor the pressure side"):
+        key_by_surface(base, book)
+    with pytest.raises(ValueError, match="side must be one of"):
+        surface_key("cap", "upper")
 
 
 def test_cards_passed_in_replace_the_file_and_cover_materials_it_cannot_make():

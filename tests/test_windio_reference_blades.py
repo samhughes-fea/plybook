@@ -15,7 +15,8 @@ from pathlib import Path
 import pytest
 from laminate_constitutive_model import MaterialCard
 
-from plybook import book_from_windio, material_card
+from plybook import book_from_windio, material_card, surface_key
+from plybook.windio import SIDES
 
 yaml = pytest.importorskip("yaml")
 
@@ -86,12 +87,13 @@ def test_every_layer_gets_a_ply_or_the_book_names_the_material_it_cannot_make(pa
             book_from_windio(materials, layers, s_of_z=lambda z: z)
         return
     book = book_from_windio(materials, layers, s_of_z=lambda z: z)
-    assert list(book) == [layer["name"] for layer in layers]
+    # An off-axis layer is held once for each side of the blade (R3.4).
+    names = {layer["name"]: [layer["name"]] if layer["name"] in book else [surface_key(layer["name"], s) for s in SIDES]
+             for layer in layers}
+    assert list(book) == [name for layer in layers for name in names[layer["name"]]]
     by_material: dict[str, MaterialCard] = {}
     for layer in layers:
-        ply = book[layer["name"]]
-        assert ply.material is by_material.setdefault(layer["material"], ply.material)
-        assert ply.material.name == layer["material"]
-        angle = ply.angle
-        for s in (0.0, 0.5, 1.0):
-            assert math.isfinite(angle(s) if callable(angle) else angle)
+        for ply in (book[name] for name in names[layer["name"]]):
+            assert ply.material is by_material.setdefault(layer["material"], ply.material)
+            assert ply.material.name == layer["material"]
+            assert all(math.isfinite(ply.angle_at(s)) for s in (0.0, 0.5, 1.0))

@@ -3,7 +3,7 @@
 ## Scope
 
 Checks [R3](../r/R3_windio_book.md): the elastic mapping (R3.1)–(R3.2), the
-strength rule, the fibre angle (R3.3) and the book's names, cards and flags.
+strength rule, the fibre angle (R3.3), its sign (R3.4), (R3.5) and the book's names, cards and flags.
 
 ## Method
 
@@ -27,6 +27,9 @@ with skin, cap, web and coating layers is read into a book and bound to a lamina
 | An isotropic material with different values in a list; an orthotropic one with four values | refused, naming the material and the constant |
 | One ply per layer, named as the layer; one card per material; `ply_t` | as given |
 | Angle varying along the span, without and with $s(z)$ | refused; (R3.3) at two spans |
+| A layer at $10°$ on both caps of a kernel blade: the fibre's part towards the leading edge, with and without whole plies (R3.4) | $\sin 10°$ on every element of both caps, to $10^{-12}$ |
+| A layer at $30°$ on both webs: the fibre's part towards the pressure side (R3.5) | $\sin 30°$ to 0.05, for the taper of the webs; the wrong sense is off by 1 |
+| Layers at $0°$ or $90°$, an isotropic one, one on a web; an off-axis one on neither side | one ply, as in the file; refused |
 | Cards passed in, an unknown material, a duplicate layer | used; refused; refused |
 
 ## Against pyNuMAD
@@ -41,8 +44,8 @@ plybook. An opt-in test reads public blade files with both. It was run on the si
 | Ply thickness | $10^{-12}$ relative, for pyNuMAD's change to millimetres |
 | Each layer's material, and its angle where that is constant | exact; $10^{-12}$ degrees, for pyNuMAD's mean |
 
-The files have no layer off $0°$ and $90°$, so this does not check the sign of an angle. Where a file gives no ply thickness
-pyNuMAD assumes 1 mm and plybook none, so those are not compared. The ply counts are in [V5](V5_whole_plies.md).
+The files have no layer off $0°$ and $90°$, so this does not check the sign of an angle; the kernel mesh check above does.
+Where a file gives no ply thickness pyNuMAD assumes 1 mm and plybook none, so those are not compared. The ply counts are in [V5](V5_whole_plies.md).
 
 ## Limits
 
@@ -55,5 +58,7 @@ with the orchestrator's is the orchestrator's global check.
 
 ## In CI
 
-All exact or `pytest.approx` default, in `tests/test_windio.py`.
+The fibre's direction is of the equations: the reference is the schema's definition, and the tolerance of $10^{-12}$ is for
+round-off (`test_a_positive_windio_angle_turns_the_fibre_towards_the_leading_edge_on_both_sides`). The others are exact or
+`pytest.approx` default. All are in `tests/test_windio.py`.
 Not in CI: `tests/test_code_to_code_windio.py`, which needs pyNuMAD and a public blade file; its docstring says how to run it.

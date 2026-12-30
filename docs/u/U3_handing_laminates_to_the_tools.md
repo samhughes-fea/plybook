@@ -23,6 +23,10 @@ The mesh must carry the extents: `apply_layer_extents(shell_mesh(geo, h=..., sub
 A segment or element no extent reaches keeps the kernel's wall labels, so a book
 that covers only some plies needs a fallback for those labels.
 
+A windIO layer whose fibres are off 0° and 90° has two plies in the book, one for each side of the blade, because windIO
+turns a positive angle towards the leading edge on both ([R3](../r/R3_windio_book.md)). Pass the kernel's extents through
+`key_by_surface(extents, book)` before they reach the mesh. `whole_ply_extents` does it itself.
+
 When a ply carries a fibre rule (`PlyDefinition(fibre=)`), the kernel gives each
 layer's angle beside its key: `ShellMesh.layer_angles` for elements and, from kernel
 0.9.18, `CutLayerAssignment.layer_angles` for wall segments. Pass one element's or
