@@ -490,8 +490,8 @@ fail before the fix. Kind of evidence: equations.
 (pb-013)=
 ## PB-013 · A section cut exactly where plies end counts the plies that end there
 
-**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main, seen with kernels 0.9.18 and 0.9.19. Earlier kernels: not known
-yet. Issue [#127](https://github.com/samhughes-fea/plybook/issues/127).
+**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main, seen with kernels 0.9.12, 0.9.18 and
+0.9.19. Issue [#127](https://github.com/samhughes-fea/plybook/issues/127).
 
 **Symptom.** A section cut at a span station where plies end has those plies as well as the ones that go on or start
 there. `PlyStack.keys_at` leaves them out at the same station. There is no error or warning.
