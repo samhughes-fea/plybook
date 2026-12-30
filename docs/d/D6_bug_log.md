@@ -22,6 +22,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-010](#pb-010) | windIO reader | `book_from_windio` gives an off-axis layer on the suction side the wrong sign | Open | – | – |
 | [PB-011](#pb-011) | ply book | `PlyBook.mass_per_area` leaves out layers when its two lists differ in length | Fixed | #117 | Unreleased |
 | [PB-012](#pb-012) | windIO reader | `material_card` drops extra or conflicting elastic constants | Fixed | #118 | Unreleased |
+| [PB-013](#pb-013) | ply book | A section cut exactly where plies end counts the plies that end there | Open | – | – |
 
 Areas: `PB` the ply book, its readers and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -476,3 +477,36 @@ material is still taken, and so is a single shear strength for an orthotropic on
 **Verification.** `tests/test_windio.py`: `test_an_isotropic_material_with_conflicting_values_is_refused` and
 `test_an_orthotropic_material_with_more_than_three_values_is_refused`, which are also the checks that now catch it; both
 fail before the fix. Kind of evidence: equations.
+
+(pb-013)=
+## PB-013 · A section cut exactly where plies end counts the plies that end there
+
+**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main, seen with kernels 0.9.18 and 0.9.19. Earlier kernels: not known
+yet. Issue [#127](https://github.com/samhughes-fea/plybook/issues/127).
+
+**Symptom.** A section cut at a span station where plies end has those plies as well as the ones that go on or start
+there. `PlyStack.keys_at` leaves them out at the same station. There is no error or warning.
+
+**Effect on results.** The section at that station is too thick and too stiff. Where a group of plies ends and
+the next one starts, the wall has both: with the numbers below, twice the plies. A single drop adds one ply. The
+thin-walled and the solid section get the same extra plies, so comparing the two does not show it. Shell meshes are
+not affected: each element takes its plies from its own bay. A beam with a node at every drop and its sections cut at
+mid-element is not affected either. Whether a stored result is affected is not known yet.
+
+**Evidence.** The script in #127, numbers made up: twelve 1 mm plies in a cap from 0 to 3 m and twelve from 3 to 6 m. The
+cut has 12 plies at 3 m - 1e-6 m and at 3 m + 1e-6 m, and 24 at 3 m. `keys_at` gives 12 at all three.
+
+**Root cause.** The two sides count a ply's ends differently. `keys_at` takes a ply from its start up to, not
+including, its end. The kernel's cut includes both ends. Which one the kernel means is not known yet; it looks at its side
+under its own number BG-336.
+
+**Why the tests missed it.** They cut 0.05 m to either side of a drop station and never at one.
+
+**Similar code.** At the tip `keys_at` gives no plies, where the kernel's cut still has them. The samples of a
+stagger include both ends on purpose, so that a ply's inset is set at its own end.
+
+**Check that will catch it.** None yet for a cut at the station itself. It comes with the fix.
+`test_a_cut_just_beside_a_drop_has_the_plies_of_keys_at` checks the workaround. Kind of evidence: code to code.
+
+**Fix.** Not made yet; it waits for the kernel's answer. Until then, cut about 1e-6 m to the side of the station that the
+section stands for ([U3](../u/U3_handing_laminates_to_the_tools.md)).

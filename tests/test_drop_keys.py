@@ -96,3 +96,15 @@ def test_every_drop_key_reaches_the_kernel_reports_at_its_station(geo, field, bo
     for z, key in starts:
         has = np.array([key in keys for keys in mesh.layers])
         assert has.any() and owner[has].min() >= z - 1e-9, f"{key} on an element owned before its start at {z:g}"
+
+
+def test_a_cut_just_beside_a_drop_has_the_plies_of_keys_at(field, book):
+    # At the station itself the cut also has the plies that end there (bug log PB-013), so users cut beside it.
+    stack = PlyStack([PlyGroup("uc", 4, 0.0, 1.5, n_end=2), PlyGroup("bx", 3, 1.5, 2.6)])
+    extents = stack.extents(book, (HOST,))
+    stations = stack.drop_stations(0.0, 3.0)
+    assert 1.5 in stations and len(stations) == 4
+    for z in stations:
+        for side in (-1e-6, 1e-6):
+            keys, _ = stack.keys_at(book, z + side)
+            assert _cut_keys(field, extents, z + side) & {e.layer for e in extents} == set(keys)

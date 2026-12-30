@@ -22,6 +22,7 @@ All notable changes to this project are listed here. The format follows
 ### Known issues
 
 - `DesignMap.layer_rates` can lose the rate of a moving edge where the kernel rounds a layer's share. Bug log PB-002 (#89).
+- A section cut exactly at a station where plies end also counts the plies that end there, so the wall can be twice as thick. U3 gives a workaround. Bug log PB-013 (#128).
 
 ### Changed
 
