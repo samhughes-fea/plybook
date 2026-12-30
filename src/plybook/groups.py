@@ -168,7 +168,12 @@ class PlyStack:
         return tuple(sorted(zs.values()))
 
     def keys_at(self, book: PlyBook, z: float) -> tuple[tuple[str, ...], tuple[float, ...]]:
-        """Layer keys and thicknesses present at span ``z`` (each window half-open, ``z0 <= z < z1``), inside first."""
+        """Layer keys and thicknesses present at span ``z`` (each window half-open, ``z0 <= z < z1``), inside first.
+
+        A ply is left out at its own end, also at the end of the wall it lies on (the blade's tip, or where a
+        web, cap or skin bay stops): the stack does not know where a wall ends. For the plies that reach
+        a wall's end, ask just inside it, such as ``z - 1e-6``.
+        """
         rows = [r for r in self.rows(book) if r.z_range[0] <= z < r.z_range[1]]
         return tuple(r.key for r in rows), tuple(r.thickness for r in rows)
 

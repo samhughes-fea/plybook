@@ -70,7 +70,9 @@ them, so no element straddles a drop.
 
 `PlyStack.keys_at` takes a ply to be present for $z_\mathrm s \le z < z_\mathrm e$. A section cut of the
 kernel includes $z = z_\mathrm e$ too, so the two differ at a drop station and at the tip (bug log
-[PB-013](../d/D6_bug_log.md#pb-013)).
+[PB-013](../d/D6_bug_log.md#pb-013)). The kernel has chosen the same half-open window for its cut, not
+released yet, with one exception: a ply that runs to the end of the wall it lies on stays in a cut at that end.
+`keys_at` keeps no such ply, because a stack does not know where a wall ends; ask it just inside the end.
 
 ### 3.2 The stagger across the wall
 
