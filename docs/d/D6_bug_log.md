@@ -25,6 +25,14 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-013](#pb-013) | ply book | A section cut exactly where plies end counts the plies that end there | Open | – | – |
 | [PB-014](#pb-014) | ply book | `keys_at` gives both groups where they meet at one station but for round-off | Fixed | #131 | Unreleased |
 | [PB-015](#pb-015) | ply book | Two ends at one station but for round-off count as two stations in a tightened stagger | Fixed | #131 | Unreleased |
+| [PB-016](#pb-016) | ply book | A layer of half a ply over a whole number can lose that ply to round-off | Open | – | – |
+| [PB-017](#pb-017) | ply book | A tightened stagger uses the width of the whole host, not of the band the plies lie on | Open | – | – |
+| [PB-018](#pb-018) | ply book | `whole_ply_extents` tightens the stagger only at a layer's own ends and drops | Open | – | – |
+| [PB-019](#pb-019) | ply book | A drop rule ramps the plies at a joint between two hosts that they run across | Open | – | – |
+| [PB-020](#pb-020) | ply book | A stagger leaves the host's edge bare where the plies on the widest side stop first | Open | – | – |
+| [PB-021](#pb-021) | ply book | A book ply named like a numbered layer key takes another ply's place | Open | – | – |
+| [PB-022](#pb-022) | ply book | `book_from_materials` ignores an angle given for a name that is not in the book | Open | – | – |
+| [PB-023](#pb-023) | reports | The ply table and the areal mass take a negative or NaN thickness | Open | – | – |
 
 Areas: `PB` the ply book, its readers and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -604,3 +612,160 @@ floating-point steps.
 `test_round_off_in_the_stations_does_not_move_a_stagger` and `test_span_drops_at_one_station_but_for_round_off_are_one`;
 `tests/test_groups.py`: `test_a_station_given_twice_with_round_off_is_listed_once`. All fail before the fix. Kinds of evidence: equations
 ((R4.7) and (R4.12) by hand) and numerics (the made-up stacks, $10^{-9}$ relative for round-off).
+
+(pb-016)=
+## PB-016 · A layer of half a ply over a whole number can lose that ply to round-off
+
+**Affected versions.** 0.3.0 and main for `whole_ply_extents`; main only for `round_to_whole_plies`. Issue [#133](https://github.com/samhughes-fea/plybook/issues/133).
+
+**Symptom.** (R5.1) rounds a half up. A thickness of exactly $k + \tfrac12$ plies divided by the ply thickness can come out one
+floating-point step below the half, and then it goes down. Whether the layer gets the ply depends on its decimals. There is
+no error or warning.
+
+**Effect on results.** One ply too few against the documented rule, wherever such a layer is $k + \tfrac12$ plies thick. It is still
+within half a ply of the file, and the report gives the difference. Whether a stored result is affected is not known yet: any
+blade with whole plies and a thickness of an exact half can be.
+
+**Evidence.** The script in #133, numbers made up. 1.5 plies give 2 where the numbers are 0.0015 and 0.001 m, and 1 where they are 0.00015 and 0.0001 m.
+
+**Why the tests missed it.** They round halves of a 1 mm and a 0.5 mm ply, whose quotients are exact.
+
+**Similar code.** Totals shared by several layers or groups have a tolerance of $10^{-9}$ ply already. The count of a layer or
+group on its own is the only place without it.
+
+**Check that will catch it.** None yet. It comes with the fix.
+
+(pb-017)=
+## PB-017 · A tightened stagger uses the width of the whole host, not of the band the plies lie on
+
+**Affected versions.** 0.2.0, 0.3.0 and main, with `rule=` and `geo=`. Issue [#134](https://github.com/samhughes-fea/plybook/issues/134).
+
+**Symptom.** Where the plies lie on a part of a host (`t_range=`, or the arc window of a windIO layer), the stagger is tightened to
+the width of the whole host. The narrowest ply is left narrower than the rule's `min_width`, and the ramp report has the wrong ramp or none.
+The kernel refuses a ply only where its edges cross.
+
+**Effect on results.** The plies are too narrow on a band narrower than its host. Plies on a whole host, and layups without
+`geo=`, are not affected. No known stored result is affected (a search of the callers' code found no drop rule with `geo=`; not rerun).
+
+**Evidence.** The script in #134, numbers made up. On a band 0.053 m wide the narrowest ply is 0.023 m, for a `min_width` of 0.04 m.
+
+**Why the tests missed it.** Every test of a tightened stagger lays the plies on the whole host.
+
+**Similar code.** `PlyStack.extents`, `ramp_report`, `whole_ply_extents` and `DesignMap.layer_rates` share the width and the fault.
+
+**Check that will catch it.** None yet. It comes with the fix.
+
+(pb-018)=
+## PB-018 · `whole_ply_extents` tightens the stagger only at a layer's own ends and drops
+
+**Affected versions.** 0.3.0 and main, with `rule=` and `geo=`. Issue [#135](https://github.com/samhughes-fea/plybook/issues/135).
+
+**Symptom.** The host's width is read at the layer's thickness knots and ply ends only. A layer of constant thickness has no knots, so
+only its two ends are read. Where the host is narrower between them the stagger is not tightened, without a warning.
+
+**Effect on results.** The plies are too narrow there and `min_width` is not kept. No known stored result is affected, as for [PB-017](#pb-017).
+
+**Evidence.** The script in #135, numbers made up. On a cap with a waist, six plies of a constant layer leave the narrowest 0.038 m at the waist, for a `min_width` of
+0.08 m. `PlyStack.extents` gives the same plies 0.102 m.
+
+**Why the tests missed it.** The blade in them tapers one way, so its narrowest place is an end of the layer.
+
+**Similar code.** `PlyStack.extents` reads the blade's stations and the midpoints between drops too, as R4 says.
+
+**Check that will catch it.** None yet. It comes with the fix.
+
+(pb-019)=
+## PB-019 · A drop rule ramps the plies at a joint between two hosts that they run across
+
+**Affected versions.** 0.2.0, 0.3.0 and main, with a `rule`. Issue [#136](https://github.com/samhughes-fea/plybook/issues/136).
+
+**Symptom.** A stack given on several hosts that meet, such as a skin on the panels and the caps, is staggered on each host
+on its own. The plies step back from both edges of every host, also where they run on into the next one. There is no
+warning about it.
+
+**Effect on results.** Only the widest ply is left at each joint. No known stored result is affected, as for [PB-017](#pb-017).
+
+**Evidence.** The script in #136, numbers made up. A skin of four plies round the whole section with `DropRule(20.0)` keeps 83 % of its material at one section.
+
+**Why the tests missed it.** Every test with a rule has one host.
+
+**Similar code.** `whole_ply_extents` does the same to each layer that covers more than one host.
+
+**Check that will catch it.** None yet. It comes with the fix.
+
+(pb-020)=
+## PB-020 · A stagger leaves the host's edge bare where the plies on the widest side stop first
+
+**Affected versions.** 0.2.0, 0.3.0 and main, with a `rule`. Issue [#137](https://github.com/samhughes-fea/plybook/issues/137).
+
+**Symptom.** A ply's step is fixed at the middle of its window (R4.4), which holds only where the plies on its widest side run past it.
+With `widest="inside"` every `PlyGroup` that drops plies breaks this, and so does an outer group that stops before an inner one. Past the
+drops the plies left keep their inset. R4 has it as a limit, but nothing warns.
+
+**Effect on results.** The plies left are too narrow, by up to the ramp of those that stopped. No known stored result is affected, as for
+[PB-017](#pb-017).
+
+**Evidence.** The script in #137, numbers made up. Ten plies dropping to four with `widest="inside"`: at the end the four stop 0.06, 0.08, 0.10 and 0.12 m short of the
+edge, where the first should reach it.
+
+**Why the tests missed it.** `widest="inside"` is tested on a group without drops only.
+
+**Similar code.** The plies of one windIO layer always end inner first with the outside widest, so `whole_ply_extents` has it only with
+`widest="inside"`.
+
+**Check that will catch it.** None yet. It comes with the fix.
+
+(pb-021)=
+## PB-021 · A book ply named like a numbered layer key takes another ply's place
+
+**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main. Issue [#138](https://github.com/samhughes-fea/plybook/issues/138).
+
+**Symptom.** A stack numbers its plies `<ply>#<n>`. In a book that also defines a ply named `uc#2`, the second ply of a `uc` group is
+bound to that definition, with no error. `ply_table` fails with an unclear `KeyError` for a ply whose own name ends in `#<n>`.
+
+**Effect on results.** The wrong material, angle and density in every laminate with that key. It needs a book with both names. No known stored
+result is affected.
+
+**Evidence.** The script in #138, numbers made up. Three carbon plies at 0° come out with a glass ply at 45° in the middle.
+
+**Why the tests missed it.** No test has a ply name with the separator in it.
+
+**Similar code.** The side of the blade in a windIO key (`<layer>@suction`) can not collide: a book refuses two plies of one name.
+
+**Check that will catch it.** None yet. It comes with the fix.
+
+(pb-022)=
+## PB-022 · `book_from_materials` ignores an angle given for a name that is not in the book
+
+**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main. Issue [#139](https://github.com/samhughes-fea/plybook/issues/139).
+
+**Symptom.** An angle under a name that is not among the cards is dropped, and the ply lies at 0°. There is no error.
+
+**Effect on results.** The ply's angle is wrong, for a caller that misspells a name. No known stored result is affected.
+
+**Evidence.** The script in #139, numbers made up. An angle of 45° given for `T300-5208` leaves the ply `T300/5208` at 0°.
+
+**Why the tests missed it.** They give angles for names that exist.
+
+**Similar code.** `book_from_windio(cards=, non_structural=)` ignores names that the file does not have too. That is left as it is: a caller may
+pass one list for many blades.
+
+**Check that will catch it.** None yet. It comes with the fix.
+
+(pb-023)=
+## PB-023 · The ply table and the areal mass take a negative or NaN thickness
+
+**Affected versions.** 0.1.0 (`mass_per_area`), 0.2.0, 0.3.0 and main. Issue [#140](https://github.com/samhughes-fea/plybook/issues/140).
+
+**Symptom.** `PlyBook.mass_per_area` and `ply_table` take a negative thickness off the mass, and `ply_table` leaves a NaN out of the
+thinnest and thickest share. There is no error.
+
+**Effect on results.** Only a caller that passes such a thickness; the kernel does not report one. No known stored result is affected.
+
+**Evidence.** The script in #140, numbers made up. Layers of 2 mm and −1 mm have the mass of 1 mm.
+
+**Why the tests missed it.** They test bad areas and lengths, not bad thicknesses.
+
+**Similar code.** `PlyBook.laminate` refuses both. `ply_count` refuses them too, as not a whole number of plies.
+
+**Check that will catch it.** None yet. It comes with the fix.
