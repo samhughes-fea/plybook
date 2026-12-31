@@ -25,7 +25,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-013](#pb-013) | ply book | A section cut exactly where plies end counts the plies that end there | Open | – | – |
 | [PB-014](#pb-014) | ply book | `keys_at` gives both groups where they meet at one station but for round-off | Fixed | #131 | Unreleased |
 | [PB-015](#pb-015) | ply book | Two ends at one station but for round-off count as two stations in a tightened stagger | Fixed | #131 | Unreleased |
-| [PB-016](#pb-016) | ply book | A layer of half a ply over a whole number can lose that ply to round-off | Open | – | – |
+| [PB-016](#pb-016) | ply book | A layer of half a ply over a whole number can lose that ply to round-off | Fixed | #144 | Unreleased |
 | [PB-017](#pb-017) | ply book | A tightened stagger uses the width of the whole host, not of the band the plies lie on | Open | – | – |
 | [PB-018](#pb-018) | ply book | `whole_ply_extents` tightens the stagger only at a layer's own ends and drops | Open | – | – |
 | [PB-019](#pb-019) | ply book | A drop rule ramps the plies at a joint between two hosts that they run across | Open | – | – |
@@ -616,7 +616,7 @@ floating-point steps.
 (pb-016)=
 ## PB-016 · A layer of half a ply over a whole number can lose that ply to round-off
 
-**Affected versions.** 0.3.0 and main for `whole_ply_extents`; main only for `round_to_whole_plies`. Issue [#133](https://github.com/samhughes-fea/plybook/issues/133).
+**Affected versions.** 0.3.0, and main until #144, for `whole_ply_extents`; main only, from #77 to #144, for `round_to_whole_plies`. Issue [#133](https://github.com/samhughes-fea/plybook/issues/133).
 
 **Symptom.** (R5.1) rounds a half up. A thickness of exactly $k + \tfrac12$ plies divided by the ply thickness can come out one
 floating-point step below the half, and then it goes down. Whether the layer gets the ply depends on its decimals. There is
@@ -633,7 +633,15 @@ blade with whole plies and a thickness of an exact half can be.
 **Similar code.** Totals shared by several layers or groups have a tolerance of $10^{-9}$ ply already. The count of a layer or
 group on its own is the only place without it.
 
-**Check that will catch it.** None yet. It comes with the fix.
+**Root cause.** The count was `floor(T / t_p + 0.5)`, and a decimal thickness over a decimal ply thickness is not exact.
+
+**Fix.** The nearest whole number has the tolerance of $10^{-9}$ ply everywhere (`_nearest` in `whole_plies.py`). **Layups move** only
+where a layer or group on its own is within $10^{-9}$ ply below $k + \tfrac12$ plies: it gains one ply there.
+
+**Check that now catches it.** Every half from $\tfrac12$ to $19\tfrac12$ plies of nine ply thicknesses.
+
+**Verification.** `tests/test_whole_plies.py`: `test_a_half_ply_rounds_up_whatever_the_decimals`, which fails before the fix, and
+`test_a_thickness_below_a_half_by_more_than_round_off_rounds_down`. Kind of evidence: equations, exact counts.
 
 (pb-017)=
 ## PB-017 · A tightened stagger uses the width of the whole host, not of the band the plies lie on

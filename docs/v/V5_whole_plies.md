@@ -26,6 +26,7 @@ kernel's drop stations and shell mesh layers are read back.
 | Layer under half a ply somewhere, also one that tapers straight to nothing | reported as vanishing, where ply 1 does not cover the span |
 | Layer that thins and regrows | ply 2 in two windows, unique names |
 | Constant thickness; a law read by sampling | three full-length plies; ends at 0.25, 0.75, 1.25, 1.75 m |
+| Half a ply over 0 to 19 whole plies, for nine ply thicknesses; $10^{-6}$ ply below a half | always up; down |
 | Two faces of one ply, eight pairs of thicknesses worked by hand | the plies of each face, exact |
 | Two faces tapering at different rates, 600 span positions | wall within $t_p/2$ of the file, each face within $t_p$; the same with one extent per layer |
 | Two equal faces tapering from 2 plies to 1 | odd total from 1.75 to 1.25 plies a face, reported once; every ply in one piece |

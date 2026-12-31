@@ -216,9 +216,13 @@ class _Counts:
         return out
 
 
+#: Plies by which a thickness may miss a half or a whole number through round-off.
+_ROUND_OFF = 1e-9
+
+
 def _nearest(c: Any) -> np.ndarray:
-    """The nearest whole number, a half rounding up (R5.1)."""
-    return np.floor(np.asarray(c, float) + 0.5)
+    """The nearest whole number, a half rounding up, also one that round-off left just below it (R5.1)."""
+    return np.floor(np.asarray(c, float) + 0.5 + _ROUND_OFF)
 
 
 def _own_counts(z: np.ndarray, c: np.ndarray) -> _Counts:
@@ -233,8 +237,6 @@ def _own_counts(z: np.ndarray, c: np.ndarray) -> _Counts:
 BAND_TOLERANCE = 0.01
 #: The most of a narrow band's own width that may stick out at either edge of the layer over it.
 BAND_SLACK = 0.1
-#: Plies by which a sum of layers may miss a half or a whole number through round-off.
-_ROUND_OFF = 1e-9
 
 
 @dataclass(frozen=True)
@@ -366,7 +368,7 @@ def _shared_counts(layers: Sequence[_Layer]) -> tuple[dict[int, _Counts], list[S
                 alone = [int(_nearest(v)) for v in c]
                 found = alone
                 if len(c) > 1 or band.wider:
-                    total = int(_nearest(sum(c) + sum(float(a.plies(mid)) for a in band.wider) + _ROUND_OFF))
+                    total = int(_nearest(sum(c) + sum(float(a.plies(mid)) for a in band.wider)))
                     total = max(0, total - sum(n[a.index] for a in band.wider))
                     found = _share(total, c) if len(c) > 1 else [total]
                 n.update(zip((a.index for a in band.layers), found))

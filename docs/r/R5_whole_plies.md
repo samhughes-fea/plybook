@@ -34,6 +34,9 @@ n(z) = \left\lfloor \frac{T(z)}{t_p} + \tfrac12 \right\rfloor .
 \tag{R5.1}
 $$
 
+A half rounds up. A count within $10^{-9}$ ply below a half is taken as the half, because the quotient of two decimal
+thicknesses is not exact: 0.15 mm over 0.1 mm comes out just below 1.5.
+
 **Windows.** Ply $k \ge 1$ lies where $n(z) \ge k$, that is where
 $T(z) \ge (k - \tfrac12)\,t_p$ (R5.2). On a piecewise linear $T$ the ends of that set
 are the crossings of the level, found exactly on each linear piece (R5.3):
