@@ -59,11 +59,33 @@ def test_layer_keys_number_each_ply_and_the_book_reads_them(book):
     assert keys == ("triax#1", "triax#2", "uc#3")  # the inner uc plies dropped at 3 and 6 m
 
 
+@pytest.mark.parametrize("end, start", [(0.1 + 0.2, 0.3), (0.3, 0.1 + 0.2)], ids=["overlap", "gap"])
+def test_groups_that_meet_at_one_station_but_for_round_off_hand_over_there(book, end, start):
+    # bug log PB-014: the two numbers differ by 6e-17 m, and the overlap gave both groups, the gap neither
+    assert end != start
+    stack = PlyStack([PlyGroup("uc", 2, 0.0, end), PlyGroup("triax", 3, start, 6.0)])
+    before, after = ("uc#1", "uc#2"), ("triax#1", "triax#2", "triax#3")
+    for z in (0.3, 0.1 + 0.2):
+        assert stack.keys_at(book, z)[0] == after
+    assert stack.keys_at(book, 0.3 - 1e-6)[0] == before
+    assert stack.keys_at(book, 0.3 + 1e-6)[0] == after
+
+
 def test_drop_stations_are_the_interior_span_ends(book):
     a = PlyStack([PlyGroup("uc", 3, 0.0, 6.0, n_end=1)])
     b = PlyStack([PlyGroup("triax", 2, 0.0, 2.0, n_end=1)])
     assert a.drop_stations(0.0, 6.0) == pytest.approx((2.0, 4.0))
     assert drop_stations([a, b], 0.0, 6.0) == pytest.approx((1.0, 2.0, 4.0))
+
+
+def test_a_station_given_twice_with_round_off_is_listed_once(book):
+    # bug log PB-015: a pair of numbers one floating-point step apart that rounding to 1e-12 keeps apart
+    z = next(z for z in np.random.default_rng(15).uniform(1.0, 5.0, 10_000) if round(z, 12) != round(np.nextafter(z, 9.0), 12))
+    a, b = PlyStack([PlyGroup("uc", 1, 0.0, z), PlyGroup("uc", 1, 0.0, 6.0)]), PlyStack([PlyGroup("uc", 1, 0.0, np.nextafter(z, 9.0))])
+    both = PlyStack(a.groups + b.groups)
+    assert len(both.drop_stations(0.0, 6.0)) == len(drop_stations([a, b], 0.0, 6.0)) == 1
+    assert both.drop_stations(0.0, np.nextafter(6.0, 9.0)) == pytest.approx((z,))  # 6 m is the end, not inside it
+    assert len(both.samples(book)) == 5  # three ends and two midpoints
 
 
 def test_extents_go_to_the_kernel_one_per_ply_and_host(book):

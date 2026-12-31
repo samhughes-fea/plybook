@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -42,6 +42,30 @@ from numpy.typing import ArrayLike
 EDGES = ("both", "start", "end")
 #: Faces that may keep the widest ply.
 WIDEST = ("outside", "inside")
+
+#: Metres within which two span positions are one, as in the kernel's cuts.
+_SAME_Z = 1e-9
+
+
+def _one_station(zs: Iterable[float]) -> dict[float, float]:
+    """Each span position with the first of those within 1e-9 m that it is one station with."""
+    out: dict[float, float] = {}
+    at = -math.inf
+    for z in sorted({float(v) for v in zs}):
+        if z - at > _SAME_Z:
+            at = z
+        out[z] = at
+    return out
+
+
+def _stations(zs: Iterable[float], z_min: float = -math.inf, z_max: float = math.inf) -> tuple[float, ...]:
+    """The span stations among ``zs``, sorted, each listed once, strictly inside ``(z_min, z_max)``."""
+    return tuple(z for z in dict.fromkeys(_one_station(zs).values()) if z_min + _SAME_Z < z < z_max - _SAME_Z)
+
+
+def _covers(window: tuple[float, float], z: float) -> bool:
+    """Whether ``z`` is in the span window, both ends included."""
+    return window[0] - _SAME_Z <= z <= window[1] + _SAME_Z
 
 
 @dataclass(frozen=True)
@@ -164,10 +188,13 @@ class Stagger:
         rank = [0] * len(self.rows)
         for pos, k in enumerate(order):
             mid = 0.5 * sum(self.rows[k].z_range)
-            rank[k] = sum(1 for j in order[:pos] if self.rows[j].z_range[0] <= mid < self.rows[j].z_range[1])
+            rank[k] = sum(1 for j in order[:pos]
+                          if self.rows[j].z_range[0] <= mid + _SAME_Z and mid < self.rows[j].z_range[1] - _SAME_Z)
         self.step = tuple(r // rule.plies_per_step for r in rank)
-        starts = np.array([r.z_range[0] for r in self.rows], float)
-        ends = np.array([r.z_range[1] for r in self.rows], float)
+        # Ends at one station but for round-off are one knot, or a sliver between them would count as an interval.
+        at = _one_station(z for r in self.rows for z in r.z_range)
+        starts = np.array([at[float(r.z_range[0])] for r in self.rows], float)
+        ends = np.array([at[float(r.z_range[1])] for r in self.rows], float)
         self._start, self._end = starts, ends
         self._t = np.array([r.thickness for r in self.rows], float)
         knots = np.unique(np.concatenate([starts, ends]))
@@ -200,7 +227,7 @@ class Stagger:
 
     def step_thickness(self, z: float) -> float:
         """Mean thickness of one step of the plies present at ``z`` (metres; windows closed, so a ply counts at its own end)."""
-        on = (self._start <= z) & (z <= self._end)
+        on = (self._start <= z + _SAME_Z) & (z - _SAME_Z <= self._end)
         n = int(on.sum())
         return float(self._t[on].mean()) * self.rule.plies_per_step if n else 0.0
 
@@ -269,7 +296,7 @@ class Stagger:
         z = float(z)
         s = self.nominal(z)
         if width is None or self.stagger(z, width) >= s:
-            on = (self._start <= z) & (z <= self._end)
+            on = (self._start <= z + _SAME_Z) & (z - _SAME_Z <= self._end)
             mean = float(np.asarray(thickness, float)[on].mean()) if on.any() else 0.0
             return self.step[k] * self.rule.ramp_ratio * self.rule.plies_per_step * mean
         room = float(width) - self.rule.min_width
@@ -320,7 +347,7 @@ def _ramps(stagger: Stagger, host: str, zs: Sequence[float], width: Callable[[fl
     """The slope at each of ``zs`` where a ply stops short of the host's edge; samples without the host are left out."""
     out = []
     for z in sorted({float(v) for v in zs}):
-        if not any(step and r.z_range[0] <= z <= r.z_range[1] for step, r in zip(stagger.step, stagger.rows)):
+        if not any(step and _covers(r.z_range, z) for step, r in zip(stagger.step, stagger.rows)):
             continue
         w = math.inf if width is None else float(width(z))
         if math.isnan(w):
@@ -408,10 +435,11 @@ def span_drop_report(rows: Sequence[Any], rule: DropRule) -> list[SpanDropRow]:
     drop must hold a ramp of the dropped thickness at the rule's ratio.
     """
     by_end: dict[float, list[Any]] = {}
-    z_tip = max(r.z_range[1] for r in rows)
+    at = _one_station(r.z_range[1] for r in rows)
+    z_tip = max(at.values())
     for r in rows:
-        if r.z_range[1] < z_tip:
-            by_end.setdefault(round(r.z_range[1], 12), []).append(r)
+        if at[float(r.z_range[1])] < z_tip:
+            by_end.setdefault(at[float(r.z_range[1])], []).append(r)
     ends = sorted(by_end)
     out = []
     for a, b in zip(ends, ends[1:]):

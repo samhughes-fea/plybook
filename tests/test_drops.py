@@ -88,6 +88,50 @@ def test_span_drop_report_flags_ramps_that_overlap(book):
     assert span_drop_report(rows, DropRule(ramp_ratio=10.0)) == []
 
 
+def _off(z, steps):
+    """``z`` moved by a few floating-point steps, up or down."""
+    for _ in range(abs(steps)):
+        z = np.nextafter(z, np.inf if steps > 0 else -np.inf)
+    return float(z)
+
+
+def test_a_stagger_takes_ends_at_one_station_but_for_round_off_as_one(book):
+    # bug log PB-015. By hand, (R4.12): the deepest step is 7 up to 0.3 m and falls on a line to 1 at 0.6 m, so it is
+    # 7 - 6 (0.05 / 0.3) = 6 at 0.35 m, more than the count of steps there, 8 - 6 (0.2 / 0.45) = 5.3. The 0.1 m host is
+    # shared into 6 + 1 parts on each side.
+    for end in (0.3, 0.1 + 0.2, _off(0.3, -3)):
+        rows = PlyStack([PlyGroup("uc", 3, 0.0, 0.3), PlyGroup("uc", 3, 0.0, end), PlyGroup("uc", 2, 0.0, 0.9)]).rows(book)
+        assert Stagger(rows, DropRule(20.0)).stagger(0.35, 0.1) == pytest.approx(0.1 / 14)
+
+
+def test_round_off_in_the_stations_does_not_move_a_stagger(book):
+    # 200 made-up stacks whose groups share stations, against the same stacks with every number a few steps off
+    rng = np.random.default_rng(15)
+    for _ in range(200):
+        at = np.sort(rng.choice(np.arange(1, 60), 5, replace=False)) * 0.1
+        pairs = [sorted(rng.choice(5, 2, replace=False)) for _ in range(4)]
+        sizes = rng.integers(1, 5, 4)
+        exact, moved = (
+            Stagger(PlyStack([PlyGroup("uc", int(n), _off(at[i], s * int(rng.integers(-3, 4))),
+                                       _off(at[j], s * int(rng.integers(-3, 4))))
+                              for n, (i, j) in zip(sizes, pairs)]).rows(book), DropRule(20.0)) for s in (0, 1))
+        assert exact.step == moved.step
+        lo, hi = min(at[i] for i, _ in pairs), max(at[j] for _, j in pairs)
+        for z in [*(z for z in at if lo <= z <= hi), *rng.uniform(lo, hi, 8)]:
+            assert moved.stagger(z, 0.05) == pytest.approx(exact.stagger(z, 0.05), rel=1e-9)
+
+
+def test_span_drops_at_one_station_but_for_round_off_are_one(book):
+    # bug log PB-015: one ply stops at 0.29 m and the others at the stack's last station, so no pair overlaps
+    for end in (0.1 + 0.2, _off(0.3, -3)):
+        rows = PlyStack([PlyGroup("uc", 1, 0.0, z) for z in (0.29, 0.3, end)]).rows(book)
+        assert span_drop_report(rows, DropRule(20.0)) == []
+    # two plies that stop together inside the stack need the ramp of both
+    rows = PlyStack([PlyGroup("uc", 1, 0.0, z) for z in (0.27, 0.3, 0.1 + 0.2, 0.9)]).rows(book)
+    (row,) = span_drop_report(rows, DropRule(20.0))
+    assert row.keys == ("uc#2", "uc#3") and row.required == pytest.approx(0.04) and row.spacing == pytest.approx(0.03)
+
+
 def test_staggered_windows_become_kernel_insets(book):
     from implicit_geometry_kernel.structure import Inset, TableLaw
 
