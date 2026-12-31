@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0028",
+  "module": "src/plybook",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/plybook)",
+      "result": {
+        "cohesion": 0.09,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/design.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/drops.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/groups.py",
+            "jaccard": 0.18181818181818182
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/whole_plies.py",
+            "jaccard": 0.06666666666666667
+          },
+          {
+            "a": "src/plybook/book.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/design.py",
+            "b": "src/plybook/drops.py",
+            "jaccard": 0.25
+          },
+          {
+            "a": "src/plybook/design.py",
+            "b": "src/plybook/groups.py",
+            "jaccard": 0.2
+          },
+          {
+            "a": "src/plybook/design.py",
+            "b": "src/plybook/report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/design.py",
+            "b": "src/plybook/whole_plies.py",
+            "jaccard": 0.25
+          },
+          {
+            "a": "src/plybook/design.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/drops.py",
+            "b": "src/plybook/groups.py",
+            "jaccard": 0.5
+          },
+          {
+            "a": "src/plybook/drops.py",
+            "b": "src/plybook/report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/drops.py",
+            "b": "src/plybook/whole_plies.py",
+            "jaccard": 0.15384615384615385
+          },
+          {
+            "a": "src/plybook/drops.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/groups.py",
+            "b": "src/plybook/report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/groups.py",
+            "b": "src/plybook/whole_plies.py",
+            "jaccard": 0.21428571428571427
+          },
+          {
+            "a": "src/plybook/groups.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/report.py",
+            "b": "src/plybook/whole_plies.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/report.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/plybook/whole_plies.py",
+            "b": "src/plybook/windio.py",
+            "jaccard": 0.07142857142857142
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/plybook, max_tokens=8000)",
+    "bundle_hash": "sha256:8cf19d437765add45b695aa4259ed24ca464edaff4a1fa6a32e1cdfc32fa01ac",
+    "tokens": 5969
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

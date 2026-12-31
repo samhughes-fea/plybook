@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0024",
+  "module": "src/plybook/design.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "plybook.design",
+          "to": "plybook.drops",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "plybook.drops._band_width"
+        },
+        {
+          "from": "plybook.design",
+          "to": "plybook.whole_plies",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "plybook.whole_plies._interchangeable"
+        },
+        {
+          "from": "plybook.design",
+          "to": "plybook.whole_plies",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "plybook.whole_plies._nearest"
+        },
+        {
+          "from": "plybook.design",
+          "to": "plybook.whole_plies",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "plybook.whole_plies._share"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/plybook/design.py, max_tokens=8000)",
+    "bundle_hash": "sha256:a537d376118569d62a3065d0e191e50d6c40de72a98925be58fbfcd9297e4330",
+    "tokens": 3757,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0012",
+  "module": "src/plybook/drops.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R5_whole_plies.md)",
+      "result": {
+        "doc": "docs/r/R5_whole_plies.md",
+        "broken": [
+          {
+            "ref": "WholePlies.splits",
+            "line": 125
+          },
+          {
+            "ref": "WholePlyRow.max_difference",
+            "line": 142
+          },
+          {
+            "ref": "WholePlies.splits",
+            "line": 147
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R5_whole_plies.md#L125"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/plybook/drops.py, max_tokens=8000)",
+    "bundle_hash": "sha256:403a3423dc0f650c985e70474622cbaae1f1cbfaf90b481705f290894f0d1dd6",
+    "tokens": 4644,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

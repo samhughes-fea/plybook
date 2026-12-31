@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0004",
+  "module": "src/plybook/groups.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "plybook.groups.PlyGroup.drops",
+          "plybook.groups.PlyGroup.ply_thickness",
+          "plybook.groups.PlyGroup.spacing",
+          "plybook.groups.PlyGroup.windows",
+          "plybook.groups.PlyRow",
+          "plybook.groups.PlyStack.drop_stations",
+          "plybook.groups.PlyStack.samples",
+          "plybook.groups.layer_key",
+          "plybook.groups.ply_name"
+        ],
+        "coverage": 0.446,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/plybook/groups.py, max_tokens=8000)",
+    "bundle_hash": "sha256:11185d47a20189fcf0121d9dd1aca74244519ae8b366d555ec207a3af74e456f",
+    "tokens": 3769,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

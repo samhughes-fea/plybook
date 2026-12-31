@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0002",
+  "module": "src/plybook/design.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "plybook.design",
+          "plybook.design.DesignMap.inset_rate",
+          "plybook.design.DesignMap.moved",
+          "plybook.design.DesignMap.value",
+          "plybook.design.DesignMap.variables",
+          "plybook.design.DesignVariable.label",
+          "plybook.design.LayupRate",
+          "plybook.design.LayupRate.label",
+          "plybook.design.RoundedGroup",
+          "plybook.design.RoundedGroup.continuous",
+          "plybook.design.RoundedStack",
+          "plybook.design.StationRate"
+        ],
+        "coverage": 0.446,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/plybook/design.py, max_tokens=8000)",
+    "bundle_hash": "sha256:a537d376118569d62a3065d0e191e50d6c40de72a98925be58fbfcd9297e4330",
+    "tokens": 3757,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}
