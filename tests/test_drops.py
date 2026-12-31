@@ -361,7 +361,7 @@ def waisted_blade():
 CAP = "spar_cap_suction_surface"
 
 
-def _narrowest(extents, blade, z):
+def _narrowest_placed(extents, blade, z):
     """The narrowest ply at ``z`` in metres, as the kernel places it at the blade's stations."""
     from implicit_geometry_kernel.blade import host_width, resolve_insets
 
@@ -385,12 +385,12 @@ def test_a_stagger_tightens_to_the_band_the_plies_lie_on(book, waisted_blade, ba
     stack = PlyStack([PlyGroup("uc", 6, 0.0, 3.0)])
     with pytest.warns(UserWarning, match="steeper than asked for"):
         extents = stack.extents(book, [CAP], t_range=band, rule=rule, geo=waisted_blade)
-    assert _narrowest(extents, waisted_blade, 1.0) == pytest.approx(want, rel=1e-9)
+    assert _narrowest_placed(extents, waisted_blade, 1.0) == pytest.approx(want, rel=1e-9)
     row = next(r for r in stack.ramp_report(book, [CAP], t_range=band, rule=rule, geo=waisted_blade) if r.z == 1.0)
     assert row.width == pytest.approx(w, rel=1e-9) and row.steeper
     layer = LayerExtent("uc@cap", CAP, band, TableLaw([0.0, 1.0, 3.0], [0.006] * 3), (0.0, 3.0), layer="uc")
     whole = _warnings(lambda: whole_ply_extents([layer], book, rule=rule, geo=waisted_blade))[0]
-    assert _narrowest(whole.extents, waisted_blade, 1.0) == pytest.approx(want, rel=1e-9)
+    assert _narrowest_placed(whole.extents, waisted_blade, 1.0) == pytest.approx(want, rel=1e-9)
 
 
 def test_whole_plies_tighten_where_the_host_narrows_between_a_layers_ends(book, waisted_blade):
@@ -400,7 +400,7 @@ def test_whole_plies_tighten_where_the_host_narrows_between_a_layers_ends(book, 
     whole = _warnings(lambda: whole_ply_extents([layer], book, rule=rule, geo=waisted_blade))[0]
     stack = _warnings(lambda: PlyStack([PlyGroup("uc", 6, 0.0, 3.0)]).extents(book, [CAP], rule=rule, geo=waisted_blade))[0]
     for z in (0.0, 1.0, 1.5, 2.0, 3.0):
-        got = _narrowest(whole.extents, waisted_blade, z)
-        assert got == pytest.approx(_narrowest(stack, waisted_blade, z), rel=1e-12)
+        got = _narrowest_placed(whole.extents, waisted_blade, z)
+        assert got == pytest.approx(_narrowest_placed(stack, waisted_blade, z), rel=1e-12)
         assert got >= 0.08
     assert {1.0, 2.0} <= {r.z for r in whole.ramps if r.steeper}
