@@ -73,7 +73,8 @@ Do not cut a section exactly at a station where plies end. The cut then has the 
 those that go on or start there, with no error: where one group of plies ends and the next starts, the wall
 is twice as thick. The thin-walled and the solid section both take the extra plies. Cut about 1e-6 m to the side of
 the station that the section stands for. `drop_stations` lists the stations inside the span
-(bug log [PB-013](../d/D6_bug_log.md#pb-013)).
+(bug log [PB-013](../d/D6_bug_log.md#pb-013)). `PlyStack.keys_at` leaves out the plies that end at the station it is given,
+so at the end of a wall, such as the blade's tip, it gives none: ask it about 1e-6 m inside the end.
 :::
 
 ## The ply table

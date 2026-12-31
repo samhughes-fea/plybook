@@ -23,6 +23,7 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-011](#pb-011) | ply book | `PlyBook.mass_per_area` leaves out layers when its two lists differ in length | Fixed | #117 | Unreleased |
 | [PB-012](#pb-012) | windIO reader | `material_card` drops extra or conflicting elastic constants | Fixed | #118 | Unreleased |
 | [PB-013](#pb-013) | ply book | A section cut exactly where plies end counts the plies that end there | Open | – | – |
+| [PB-014](#pb-014) | ply book | `keys_at` gives both groups where they meet at one station but for round-off | Open | – | – |
 
 Areas: `PB` the ply book, its readers and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -520,6 +521,44 @@ samples of a stagger include both ends on purpose, so that a ply's inset is set 
 **Check that will catch it.** None yet for a cut at the station itself. It comes with the fix.
 `test_a_cut_just_beside_a_drop_has_the_plies_of_keys_at` checks the workaround. Kind of evidence: code to code.
 
-**Fix.** Not made yet. It belongs in the kernel, which will set the rule for a ply's end; `keys_at` then has to
-agree with it. Until then, cut about 1e-6 m to the side of the station that the
+**Fix.** Not made yet. It belongs in the kernel (implicit-geometry-kernel #766), which has chosen its rule: a layer counts for
+$z_\mathrm s \le z < z_\mathrm e$, and at $z_\mathrm e$ only where its own wall ends there (the blade's tip, or the end of a web, cap or
+skin bay). It is not merged; it is meant for kernel 0.9.20.
+
+`keys_at` already follows it at every ply end inside a wall. It differs in two places. At the end of a wall it gives
+no plies where the cut keeps those that reach it: the stack does not know where a wall ends, so its docstring, R4 and U3 say to ask
+just inside. Where two ends are one station but for round-off it gives both plies
+([PB-014](#pb-014)). This was checked on single drops, handovers and staggered plies on one spar cap, on kernel
+0.9.19 with the rule patched in, not on the kernel's own fix.
+
+When the kernel releases it: move the pin, cut at the station itself in
+`test_a_cut_just_beside_a_drop_has_the_plies_of_keys_at`, take the warning out of U3 for that version and later, and close this entry.
+Until then, cut about 1e-6 m to the side of the station that the
 section stands for ([U3](../u/U3_handing_laminates_to_the_tools.md)).
+
+(pb-014)=
+## PB-014 · `keys_at` gives both groups where they meet at one station but for round-off
+
+**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main. Issue [#129](https://github.com/samhughes-fea/plybook/issues/129).
+
+**Symptom.** Where one group of plies ends and the next starts at the same station, but the two numbers differ in their last
+digits (`0.1 + 0.2` and `0.3`), `PlyStack.keys_at` at that station gives both groups. A gap of that size gives neither. There is
+no error.
+
+**Effect on results.** Only a call within about 1e-9 m of such a station; the laminate made from it has twice the plies, or none.
+`extents` does not use `keys_at`, so the plies handed to the kernel are right. No known stored result is affected.
+
+**Evidence.** The script in #129: twelve plies everywhere, and `keys_at` gives 12, 24 and 12 at 0.299999, 0.3 and 0.300001 m.
+
+**Root cause.** `keys_at` compares positions exactly. The design map and the kernel's cuts take positions within 1e-9 m as one.
+
+**Why the tests missed it.** They ask at least 1e-6 m from a station, or at stations whose numbers are exact.
+
+**Similar code.** `_present` in the design map has the tolerance. `_profile` there and the ranks of a stagger compare exactly, but only
+at the middle of a span, where round-off does not matter.
+
+**Check that will catch it.** None yet; it comes with the fix.
+
+**Fix.** Not made yet. Proposed: count a ply for $z_\mathrm s - \epsilon \le z < z_\mathrm e - \epsilon$ with $\epsilon = 10^{-9}$ m, the kernel's
+tolerance. It changes what `keys_at` returns within 1e-9 m of a ply's end or start, so it needs the maintainer's yes. Until then, ask 1e-6 m to
+one side of the station.
