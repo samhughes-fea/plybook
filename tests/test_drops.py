@@ -345,3 +345,62 @@ def test_plies_ramped_at_a_joint_they_run_across_are_named(book, split_cap_blade
     assert len(whole) == 1 and "plies of layer 'uc' run on from" in whole[0]
     alone = [e for e in layers if e.host == caps[0]]
     assert _warnings(lambda: whole_ply_extents(alone, book, rule=rule, geo=split_cap_blade))[1] == []
+
+
+@pytest.fixture(scope="module")
+def waisted_blade():
+    """A blade whose cap is half as wide at 1 m and 2 m as at its ends, 0 m and 3 m."""
+    from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+
+    foil = Airfoil.naca4("2420")
+    stations = [Station(z, chord, foil, pitch_axis=0.3) for z, chord in ((0.0, 1.0), (1.0, 0.5), (2.0, 0.45), (3.0, 1.0))]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.02, shear_web_thickness=0.004,
+                         pitch_axis=0.3, trailing_edge="pinch")
+
+
+CAP = "spar_cap_suction_surface"
+
+
+def _narrowest(extents, blade, z):
+    """The narrowest ply at ``z`` in metres, as the kernel places it at the blade's stations."""
+    from implicit_geometry_kernel.blade import host_width, resolve_insets
+
+    ends = [e.t_window(z) for e in resolve_insets(extents, blade, (0.0, 1.0, 2.0, 3.0))]
+    return min(float(b - a) for a, b in ends) * float(host_width(blade, CAP, z))
+
+
+@pytest.mark.parametrize("band", [(0.4, 0.7), "laws", "inset"])
+def test_a_stagger_tightens_to_the_band_the_plies_lie_on(book, waisted_blade, band):
+    # bug log PB-017. By hand, (R4.7): six plies on a band of w metres keep w - 5 (w - 0.04) / 7 at the narrowest.
+    from implicit_geometry_kernel.blade import host_width
+    from implicit_geometry_kernel.structure import Inset
+
+    width = float(host_width(waisted_blade, CAP, 1.0))
+    rule, w = DropRule(12.0, min_width=0.04), 0.3 * width
+    if band == "laws":
+        band = (TableLaw([0.0, 1.0, 3.0], [0.3, 0.4, 0.5]), TableLaw([0.0, 1.0, 3.0], [0.5, 0.7, 0.95]))
+    elif band == "inset":  # flush at an edge given in metres, ramped at the other
+        rule, band, w = DropRule(12.0, edges="start", min_width=0.04), (0.4, Inset("end", 0.03)), 0.6 * width - 0.03
+    want = w - 5 * (w - 0.04) / 7
+    stack = PlyStack([PlyGroup("uc", 6, 0.0, 3.0)])
+    with pytest.warns(UserWarning, match="steeper than asked for"):
+        extents = stack.extents(book, [CAP], t_range=band, rule=rule, geo=waisted_blade)
+    assert _narrowest(extents, waisted_blade, 1.0) == pytest.approx(want, rel=1e-9)
+    row = next(r for r in stack.ramp_report(book, [CAP], t_range=band, rule=rule, geo=waisted_blade) if r.z == 1.0)
+    assert row.width == pytest.approx(w, rel=1e-9) and row.steeper
+    layer = LayerExtent("uc@cap", CAP, band, TableLaw([0.0, 1.0, 3.0], [0.006] * 3), (0.0, 3.0), layer="uc")
+    whole = _warnings(lambda: whole_ply_extents([layer], book, rule=rule, geo=waisted_blade))[0]
+    assert _narrowest(whole.extents, waisted_blade, 1.0) == pytest.approx(want, rel=1e-9)
+
+
+def test_whole_plies_tighten_where_the_host_narrows_between_a_layers_ends(book, waisted_blade):
+    # bug log PB-018: a constant thickness has no knots, and only 0 m and 3 m were read
+    rule = DropRule(12.0, min_width=0.08)
+    layer = LayerExtent("uc@cap", CAP, (0.0, 1.0), 0.006, (0.0, 3.0), layer="uc")
+    whole = _warnings(lambda: whole_ply_extents([layer], book, rule=rule, geo=waisted_blade))[0]
+    stack = _warnings(lambda: PlyStack([PlyGroup("uc", 6, 0.0, 3.0)]).extents(book, [CAP], rule=rule, geo=waisted_blade))[0]
+    for z in (0.0, 1.0, 1.5, 2.0, 3.0):
+        got = _narrowest(whole.extents, waisted_blade, z)
+        assert got == pytest.approx(_narrowest(stack, waisted_blade, z), rel=1e-12)
+        assert got >= 0.08
+    assert {1.0, 2.0} <= {r.z for r in whole.ramps if r.steeper}

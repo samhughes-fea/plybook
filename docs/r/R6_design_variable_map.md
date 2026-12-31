@@ -179,7 +179,8 @@ drops stand elsewhere and the difference can be larger; its largest value is rep
 - Where a web splits a region, the kernel names its pieces `<region>:<piece>`. The stagger is that of
   the host the stack lies on, so $W$ is the region's width on every piece, or the piece's where the
   stack is given on the piece (`on=`).
-- The host's width $W$ is held: a change of the blade's shape is not a ply-group parameter.
+- The stagger is that of the band the stack lies on. Give the map the `t_range` the extents were made with.
+- The width $W$ is held: a change of the blade's shape is not a ply-group parameter.
 - When a skin or cap layer thickens, its stack keeps its outer face and its middle moves
   inward by half the change. That is where the wall sits, not the laminate: a tool whose ply
   derivative holds the laminate's offset has to add it. The section model's does, and offers no

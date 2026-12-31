@@ -37,6 +37,7 @@ from plybook.drops import (
     StaggerRow,
     _covers,
     _ramps,
+    _samples,
     _stations,
     _warn_joints,
     _warn_short,
@@ -219,7 +220,7 @@ class PlyStack:
         (:mod:`plybook.drops`): each ramped end of ``t_range`` becomes a
         kernel ``Inset`` in metres, and the extents take the rule's
         ``mesh_lines``. With ``geo`` (the kernel blade) the stagger tightens
-        where a host is too narrow for the rule, sampled at ``zs`` (default
+        where the band ``t_range`` of a host is too narrow for the rule, sampled at ``zs`` (default
         the drop stations, the midpoints between them and the blade's
         stations). The ramp is steeper than the rule's there, and a
         ``UserWarning`` names the steepest one on each host;
@@ -245,7 +246,7 @@ class PlyStack:
         out = []
         ramps: list[StaggerRow] = []
         for host in hosts:
-            width = _width_law(geo, host)
+            width = _width_law(geo, host, t_range)
             for k, r in enumerate(rows):
                 inside = [z for z in samples if _covers(r.z_range, z)] or list(r.z_range)
                 out.append(LayerExtent(f"{host}:{r.key}", host,
@@ -267,7 +268,7 @@ class PlyStack:
         """The ramp the stagger reaches on each host at the span samples of :meth:`extents`.
 
         Takes the arguments of :meth:`extents`, so one call can be copied into the
-        other; ``t_range`` and ``position`` do not change the ramp. A sample is left out
+        other; ``position`` does not change the ramp. A sample is left out
         where no ply stops short of the host's edge, and where the host is not on the
         blade. ``row.steeper`` is true where the ramp is steeper than the rule's. Empty
         without a ``rule``.
@@ -278,16 +279,11 @@ class PlyStack:
             return ()
         stagger = Stagger(self.rows(book), rule)
         samples = self.samples(book, geo) if zs is None else tuple(float(z) for z in zs)
-        return tuple(row for host in hosts for row in _ramps(stagger, host, samples, _width_law(geo, host)))
+        return tuple(row for host in hosts for row in _ramps(stagger, host, samples, _width_law(geo, host, t_range)))
 
     def samples(self, book: PlyBook, geo: Any = None) -> tuple[float, ...]:
         """Span samples for a stagger law: every ply's window ends, the midpoints between them and ``geo``'s stations."""
-        ends = _stations(z for r in self.rows(book) for z in r.z_range)
-        mids = [0.5 * (a + b) for a, b in zip(ends, ends[1:])]
-        stations = [float(s.z) for s in getattr(geo, "stations", ())] if geo is not None else []
-        lo, hi = ends[0], ends[-1]
-        zs = [*ends, *mids, *(z for z in stations if lo < z < hi)]
-        return _stations(zs)
+        return _samples((z for r in self.rows(book) for z in r.z_range), geo)
 
 
 def drop_stations(stacks: Iterable[PlyStack], z_min: float = -math.inf,

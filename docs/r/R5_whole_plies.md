@@ -110,7 +110,7 @@ takes position $p + \tfrac12 (K - k)/K$. That is inside the layer's place, short
 innermost and ply 1 outermost.
 
 **Stagger.** With a `DropRule`, the layer's plies (inside first) are staggered across
-the wall by (R4.4) to (R4.6), each ramped end of the kernel's band becoming an `Inset`
+the wall by (R4.4) to (R4.12), tightened to the width of the layer's band and sampled as there, each ramped end of the kernel's band becoming an `Inset`
 from that end.
 
 ## 4. Algorithm

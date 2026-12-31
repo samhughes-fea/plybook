@@ -41,7 +41,7 @@ from typing import Any
 import numpy as np
 
 from plybook.book import PlyBook, PlyDefinition
-from plybook.drops import (DropRule, Stagger, StaggerRow, _ramps, _warn_joints, _warn_short, _warn_steep, _width_law,
+from plybook.drops import (DropRule, Stagger, StaggerRow, _covers, _ramps, _samples, _stations, _warn_joints, _warn_short, _warn_steep, _width_law,
                            staggered_t_range)
 from plybook.groups import PlyRow, _new_key
 from plybook.windio import key_by_surface
@@ -488,8 +488,9 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         :meth:`PlyStack.extents` does, the extents taking the rule's ``mesh_lines``.
         Without one, every ply keeps the band's full arc window.
     geo:
-        The kernel blade, for a ``rule`` to tighten its stagger where a host is too
-        narrow (``blade.host_width``). The ramp is steeper than the rule's there, and a
+        The kernel blade, for a ``rule`` to tighten its stagger where a layer's band on a host is too
+        narrow (``blade.host_width``), read at the layer's thickness knots and at the samples of
+        :meth:`PlyStack.extents`. The ramp is steeper than the rule's there, and a
         ``UserWarning`` names the steepest one on each host. Another one says where a layer runs
         on from one host to the next and the rule ramps it at the joint.
     zs:
@@ -555,16 +556,20 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         plies = [(k, j, w) for k in range(kmax, 0, -1) for j, w in enumerate(windows[k])]
         rows = [PlyRow(_new_key(book, e.layer, k), e.layer, tp, w) for k, _, w in plies]
         stagger = Stagger(rows, rule) if rule is not None and rows else None
-        width = _width_law(geo, e.host) if stagger is not None else None
+        width = _width_law(geo, e.host, e.t_range) if stagger is not None else None
+        # Without a blade the inset is one number. With one it follows the band's width, sampled as in PlyStack.extents too.
+        at = [float(v) for v in grid]
+        if width is not None:
+            at = list(_stations([*at, *_samples((z for r in rows for z in r.z_range), geo)]))
         if stagger is not None:
-            ramps += _ramps(stagger, e.host, [float(v) for v in grid], width, e.layer)
+            ramps += _ramps(stagger, e.host, at, width, e.layer)
             _warn_short(stagger, repr(e.host), e.layer)
             if any(stagger.step):
                 bands.setdefault(named[index], []).append((e.host, e.t_range, (float(grid[0]), float(grid[-1]))))
         for i, ((k, j, w), r) in enumerate(zip(plies, rows)):
             t_range = e.t_range
             if stagger is not None:
-                inside = [float(v) for v in grid if w[0] <= v <= w[1]] or list(w)
+                inside = [v for v in at if _covers(w, v)] or list(w)
                 t_range = staggered_t_range(stagger, i, e.t_range, inside, width)
             out.append(LayerExtent(
                 f"{e.name}#{k}" + (f".{j}" if j else ""), e.host, t_range, tp, w,

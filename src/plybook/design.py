@@ -36,7 +36,7 @@ from typing import Any
 import numpy as np
 
 from plybook.book import PlyBook, PlyDefinition
-from plybook.drops import _SAME_Z, DropRule, Stagger, _region_width
+from plybook.drops import _SAME_Z, DropRule, Stagger, _band_width
 from plybook.groups import PlyGroup, PlyStack
 from plybook.whole_plies import _interchangeable, _nearest, _share
 
@@ -172,13 +172,18 @@ class DesignMap:
     geo:
         The kernel blade, when the stagger was tightened to it
         (``PlyStack.extents(rule=, geo=)``).
+    t_range:
+        The arc window its extents were made with (``PlyStack.extents(t_range=)``), to whose
+        width the stagger was tightened.
     """
 
-    def __init__(self, stack: PlyStack, book: PlyBook, rule: DropRule | None = None, geo: Any = None) -> None:
+    def __init__(self, stack: PlyStack, book: PlyBook, rule: DropRule | None = None, geo: Any = None,
+                 t_range: tuple[Any, Any] = (0.0, 1.0)) -> None:
         self.stack = stack
         self.book = book
         self.rule = rule
         self.geo = geo
+        self.t_range = t_range
         self.rows = stack.rows(book)
         self._index = {r.key: k for k, r in enumerate(self.rows)}
         self._stagger = None if rule is None else Stagger(self.rows, rule)
@@ -232,7 +237,7 @@ class DesignMap:
         if variable.kind == "angle":
             book = PlyBook((replace(d, angle=value) if name == g.ply else d for name, d in self.book.items()),
                            self.book.name)
-            return DesignMap(self.stack, book, self.rule, self.geo)
+            return DesignMap(self.stack, book, self.rule, self.geo, self.t_range)
         if variable.kind == "thickness":
             new = replace(g, thickness=value / g.n_start)
         else:
@@ -240,7 +245,7 @@ class DesignMap:
             new = replace(g, **{field: value})  # type: ignore[arg-type]
         groups = list(self.stack.groups)
         groups[variable.group] = new
-        return DesignMap(PlyStack(groups, self.stack.name), self.book, self.rule, self.geo)
+        return DesignMap(PlyStack(groups, self.stack.name), self.book, self.rule, self.geo, self.t_range)
 
     def _row_rates(self, variable: DesignVariable) -> _RowRates:
         g = self._group(variable)
@@ -272,7 +277,7 @@ class DesignMap:
     def inset_rate(self, variable: DesignVariable, key: str, z: float, width: float | None = None) -> float:
         """Rate of the distance at which ply ``key`` stops in from each ramped edge (metres per unit).
 
-        At fixed span ``z`` on a host ``width`` metres wide (``None``: never
+        At fixed span ``z`` on a band ``width`` metres wide (``None``: never
         tightened); zero without a drop rule. It is the rate of the rule itself
         (R4.9), which the extents carry exactly at their span samples ``zs``.
         """
@@ -390,7 +395,7 @@ class DesignMap:
             raise ValueError("a stagger tightened to the blade needs each element's host: give hosts=")
         for host in places:
             if (host, z) not in known:
-                known[host, z] = _region_width(self.geo, host, z)
+                known[host, z] = _band_width(self.geo, host, z, self.t_range)
         return [known[host, z] for host in places]
 
 
