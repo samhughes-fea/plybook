@@ -38,7 +38,7 @@ import numpy as np
 from plybook.book import PlyBook, PlyDefinition
 from plybook.drops import _SAME_Z, DropRule, Stagger, _region_width
 from plybook.groups import PlyGroup, PlyStack
-from plybook.whole_plies import _interchangeable, _share
+from plybook.whole_plies import _interchangeable, _nearest, _share
 
 #: What a :class:`DesignVariable` may move.
 DESIGN_KINDS = ("start", "end", "drop_spacing", "angle", "thickness")
@@ -498,14 +498,14 @@ def _whole_counts(stack: PlyStack, book: PlyBook) -> dict[int, tuple[int, int]]:
             for last in (False, True):
                 c = [_plies_at_end(stack.groups[i], book, last) for i in members]
                 if len(members) == 1 and not over:
-                    most = [math.floor(c[0] + 0.5)]
+                    most = [int(_nearest(c[0]))]
                 else:
                     z = stack.groups[w[0]].z_end if last else stack.groups[w[0]].z_start
                     design = sum(_present(stack.groups[i], z, last) * stack.groups[i].ply_thickness(book)
                                  / float(book[stack.groups[i].ply].ply_thickness or 1.0) for i in over)
                     rounded = [_whole_group(stack.groups[i], *out[i]) for i in over]
                     whole = sum(_present(r, z, last) for r in rounded if r is not None)
-                    total = max(0, math.floor(sum(c) + design + 0.5 + 1e-9) - whole)
+                    total = max(0, int(_nearest(sum(c) + design)) - whole)
                     most = [min(total, most[0]) if most else total] if len(c) == 1 else _share(total, c, most)
                 ends.append(most)
             out.update({i: (start, end) for i, start, end in zip(members, *ends)})

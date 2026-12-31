@@ -9,7 +9,7 @@ from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.mesh import apply_layer_extents, shell_mesh
 from implicit_geometry_kernel.structure import LayerExtent, TableLaw, check_layer_extents
 from implicit_geometry_kernel.structure import drop_stations as kernel_drop_stations
-from plybook import DropRule, PlyBook, PlyDefinition, whole_ply_extents
+from plybook import DropRule, PlyBook, PlyDefinition, PlyGroup, PlyStack, round_to_whole_plies, whole_ply_extents
 
 HOST = "spar_cap_suction_surface"
 TP = 0.001  # ply thickness of "uc", metres
@@ -363,3 +363,26 @@ def test_the_splits_say_where_a_face_has_no_ply(web_book, front, back, plies, on
         [] if one_sided is None else [((0.0, 1.0), plies, one_sided)])
     if one_sided:
         assert out.splits[0].without_ply == (("back",) if plies[1] == 0 else ("front",))
+
+
+@pytest.mark.parametrize("ply", [0.0001, 0.000125, 0.00025, 0.0003, 0.0006, 0.0009, 0.00094, 0.001, 0.0012])
+def test_a_half_ply_rounds_up_whatever_the_decimals(ply):
+    # bug log PB-016: 0.00015 / 0.0001 is one floating-point step below 1.5, and gave one ply
+    one = PlyBook([PlyDefinition("uc", create_default_library().get("T300/5208"), 0.0, ply_thickness=ply)])
+    for k in range(20):
+        thickness = round((k + 0.5) * ply, 9)
+        flat = LayerExtent("uc@cap", "cap", (0.0, 1.0), thickness, (0.0, 2.0), layer="uc")
+        out = whole_ply_extents([flat], one)
+        assert [e.z_range for e in out.extents] == [(0.0, 2.0)] * (k + 1)
+        assert len(whole_ply_extents([flat], one, per_ply=False).extents) == 1
+        group = PlyStack([PlyGroup("uc", 1, 0.0, 2.0, thickness=thickness)])
+        assert round_to_whole_plies(group, one).report[0].n_start == k + 1
+    # a taper from a half on: the ply that the half gives stops where the taper starts, to the 1e-9 m of one station
+    taper = _cap((1.5 * ply, 1.5 * ply, 0.6 * ply), (0.0, 1.0, 2.0))
+    ends = sorted(e.z_range[1] for e in whole_ply_extents([taper], one).extents)
+    assert ends == pytest.approx([1.0, 2.0], abs=1e-9)
+
+
+def test_a_thickness_below_a_half_by_more_than_round_off_rounds_down(book):
+    flat = LayerExtent("uc@cap", "cap", (0.0, 1.0), (2.5 - 1e-6) * TP, (0.0, 2.0), layer="uc")
+    assert len(whole_ply_extents([flat], book).extents) == 2
