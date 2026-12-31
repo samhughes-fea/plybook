@@ -6,7 +6,9 @@ import numpy as np
 import pytest
 from laminate_constitutive_model import create_default_library
 
-from plybook import DropRule, PlyBook, PlyDefinition, PlyGroup, PlyStack, drop_stations, layer_key, ply_name
+from implicit_geometry_kernel.structure import LayerExtent
+from plybook import (DropRule, PlyBook, PlyDefinition, PlyGroup, PlyStack, drop_stations, layer_key, ply_name,
+                     whole_ply_extents)
 
 
 @pytest.fixture(scope="module")
@@ -90,7 +92,7 @@ def test_a_station_given_twice_with_round_off_is_listed_once(book):
 
 def test_extents_go_to_the_kernel_one_per_ply_and_host(book):
     pytest.importorskip("implicit_geometry_kernel.structure", reason="needs the kernel's layer extents")
-    from implicit_geometry_kernel.structure import LayerExtent, check_layer_extents
+    from implicit_geometry_kernel.structure import check_layer_extents
 
     skin = PlyStack([PlyGroup("triax", 2, 0.0, 5.0)])
     cap = PlyStack([PlyGroup("uc", 3, 0.0, 4.0, n_end=1)])
@@ -223,3 +225,17 @@ def test_the_book_binds_the_angles_of_a_section_cut():
     # a segment no extent reaches has an empty row; without a rule on any extent there are no rows
     assert all(layers.layer_angles[i] == () for i, keys in enumerate(layers.layers) if not keys)
     assert cut.layer_assignment([dataclasses.replace(e, fibre=None) for e in ex]).layer_angles == ()
+
+
+def test_a_ply_named_like_a_numbered_key_is_not_taken_for_it(book):
+    # bug log PB-021: the second ply of "uc" was bound to the definition of "uc#2"
+    both = PlyBook([*book.values(), PlyDefinition("uc#2", book["triax"].material, 45.0, ply_thickness=0.001)])
+    assert PlyStack([PlyGroup("uc", 1, 0.0, 1.0)]).keys_at(both, 0.5)[0] == ("uc#1",)
+    assert PlyStack([PlyGroup("uc#2", 1, 0.0, 1.0)]).keys_at(both, 0.5)[0] == ("uc#2#1",)
+    with pytest.raises(ValueError, match="ply 2 of 'uc' has the layer key 'uc#2'"):
+        PlyStack([PlyGroup("uc", 3, 0.0, 1.0)]).rows(both)
+    layer = LayerExtent("uc@cap", "cap", (0.0, 1.0), 0.003, (0.0, 1.0), layer="uc")
+    with pytest.raises(ValueError, match="ply 2 of 'uc'"):
+        whole_ply_extents([layer], both)
+    # one extent for the whole layer makes no numbered key
+    assert [e.layer for e in whole_ply_extents([layer], both, per_ply=False).extents] == ["uc"]

@@ -24,6 +24,7 @@ with $\sum \rho_k t_k$ evaluated by hand from the material cards' densities.
 | Areal mass of one layer against $\rho t$ | exact to rounding |
 | Areal mass of a stack with a mass-only bond line | $\rho \sum t_k$ to $10^{-12}$, bond included |
 | More layer keys than thicknesses, or fewer | refused, with both lengths |
+| A negative, NaN or infinite thickness, in the areal mass and the ply table | refused, with the layer |
 
 ### The ply table
 
@@ -49,5 +50,6 @@ blade's laminate mass against a weighed part.
 | Areal mass | `pytest.approx` default and $10^{-12}$ relative (`test_ply_count_and_mass`, `test_leaving_out_a_mass_only_ply_closes_the_stack`) |
 | The ply table | as above (`test_a_table_worked_by_hand`, `test_the_mass_of_a_staggered_cap_worked_by_hand`, `test_bad_tables_are_refused`) |
 | Lists of different lengths | the error type and message (`test_areal_mass_refuses_lists_of_different_lengths`) |
+| Bad thicknesses | the error type and message (`test_areal_mass_refuses_a_negative_or_non_finite_thickness`, `test_bad_tables_are_refused`) |
 
 The ply table's are in `tests/test_report.py`, the others in `tests/test_book.py`.

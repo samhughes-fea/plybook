@@ -42,7 +42,7 @@ import numpy as np
 
 from plybook.book import PlyBook, PlyDefinition
 from plybook.drops import DropRule, Stagger, StaggerRow, _ramps, _warn_steep, _width_law, staggered_t_range
-from plybook.groups import PlyRow, layer_key
+from plybook.groups import PlyRow, _new_key
 from plybook.windio import key_by_surface
 
 #: Span samples taken across an extent whose thickness is a law without knots.
@@ -512,7 +512,8 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         A layer key the book does not define.
     ValueError
         An extent with no span window, a thickness that varies across its band, or a
-        ``rule`` with ``per_ply=False`` (a stagger gives each ply its own band).
+        ``rule`` with ``per_ply=False`` (a stagger gives each ply its own band). A ply's key
+        that is also the name of another ply in the book.
     """
     from implicit_geometry_kernel.structure import LayerExtent
 
@@ -546,7 +547,7 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
             continue
         # Inside first: the plies that drop first (highest k) are innermost.
         plies = [(k, j, w) for k in range(kmax, 0, -1) for j, w in enumerate(windows[k])]
-        rows = [PlyRow(layer_key(e.layer, k), e.layer, tp, w) for k, _, w in plies]
+        rows = [PlyRow(_new_key(book, e.layer, k), e.layer, tp, w) for k, _, w in plies]
         stagger = Stagger(rows, rule) if rule is not None and rows else None
         width = _width_law(geo, e.host) if stagger is not None else None
         if stagger is not None:

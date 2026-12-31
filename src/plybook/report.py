@@ -13,7 +13,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from plybook.book import PlyBook
+from plybook.book import PlyBook, _checked_thickness
 from plybook.groups import ply_name
 
 
@@ -57,7 +57,7 @@ def ply_table(book: PlyBook, layers: Sequence[Sequence[str]], thicknesses: Seque
     KeyError
         A key the book does not define.
     ValueError
-        Sequences of different lengths, or a negative or non-finite area.
+        Sequences of different lengths, or a negative or non-finite area or thickness.
     """
     if len(layers) != len(thicknesses):
         raise ValueError(f"{len(layers)} layer lists but {len(thicknesses)} thickness lists")
@@ -75,7 +75,7 @@ def ply_table(book: PlyBook, layers: Sequence[Sequence[str]], thicknesses: Seque
         for key, t in zip(keys, ts):
             if key not in book:
                 raise KeyError(f"no ply {ply_name(key)!r} in the book for layer {key!r}")
-            t = float(t)
+            t = _checked_thickness(key, t)
             row = acc.setdefault(key, [0, math.inf, -math.inf, 0.0, 0.0])
             row[0] += 1
             row[1] = min(row[1], t)
@@ -84,14 +84,14 @@ def ply_table(book: PlyBook, layers: Sequence[Sequence[str]], thicknesses: Seque
             row[4] += a * t
     order = {name: k for k, name in enumerate(book)}
     out = []
-    for key in sorted(acc, key=lambda k: (order[ply_name(k)], ply_name(k), _number(k), k)):
+    for key in sorted(acc, key=lambda k: (order[book[k].name], _number(k, book[k].name), k)):
         n, t_min, t_max, area, volume = acc[key]
         d = book[key]
-        out.append(PlyTableRow(key, ply_name(key), d.material.name, d.structural, int(n), t_min, t_max, area,
+        out.append(PlyTableRow(key, d.name, d.material.name, d.structural, int(n), t_min, t_max, area,
                                volume, volume * d.material.density))
     return out
 
 
-def _number(key: str) -> int:
-    tail = key[len(ply_name(key)):].lstrip("#")
+def _number(key: str, ply: str) -> int:
+    tail = key[len(ply):].lstrip("#")
     return int(tail) if tail.isdigit() else 0

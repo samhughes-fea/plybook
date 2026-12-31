@@ -68,8 +68,8 @@ covers in part, so it is at least the ply's own area.
 | Function | Steps |
 |---|---|
 | ply count | look up the definition; refuse one with no $t_\mathrm{p}$; (R2.1), (R2.2); refuse when (R2.3) fails |
-| areal mass | refuse lists of different lengths; look up each key; (R2.4) |
-| ply table | refuse lists of different lengths and a bad area; (R2.5) for each layer key; rows in the book's order, then by ply number |
+| areal mass | refuse lists of different lengths and a thickness that is negative or not finite; look up each key; (R2.4) |
+| ply table | refuse lists of different lengths, a bad area and a bad thickness; (R2.5) for each layer key; rows in the book's order, then by ply number |
 
 ## 5. Implementation
 
