@@ -18,6 +18,7 @@ All notable changes to this project are listed here. The format follows
 - `key_by_surface` and `surface_key`: the side of the blade in the key of an off-axis windIO layer (#116).
 - `ply_table` has its definition in R2 and hand-worked checks in V2, down to the mass of a staggered cap on the kernel's mesh (#124).
 - An opt-in code-to-code check of `book_from_windio` and `whole_ply_extents` against Sandia's pyNuMAD on public blade files: every material constant, layer angle and ply count (#122).
+- `PlyStack.extents` and `whole_ply_extents` warn of two things a drop rule does wrong: it ramps plies down at a joint between two hosts that they run across (seen where `geo=` is given), and it leaves plies too narrow where the ones on the widest side stop first, as in every group with drops under `widest="inside"`. `Stagger.short` lists the spans of the second. The extents do not change. Bug log PB-019 and PB-020, both still open (#143).
 
 ### Known issues
 

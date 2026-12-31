@@ -231,6 +231,7 @@
    "attributes": [
     "rows",
     "rule",
+    "short",
     "step"
    ]
   },

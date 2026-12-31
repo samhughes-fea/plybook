@@ -198,8 +198,15 @@ kernel leaves it out of an `Inset`; a ply with no other sample raises an error.
 - Drops are evenly spaced within a group. An uneven schedule needs several groups, one
   per run of even spacing.
 - The rank (R4.4) is taken at the middle of each window and assumes the inner plies
-  drop first (assumption 2). A schedule that drops outer plies first would change a
-  ply's rank along its window, which this rank does not follow.
+  drop first (assumption 2) and lie on the narrow side. A schedule that drops outer plies first, or any
+  group with drops where the inside keeps the widest ply, would change a ply's rank along its window, which this
+  rank does not follow. The plies left are then narrower than the rule asks for, and none may reach the edge.
+  `Stagger.short` lists those spans, and the functions that make the extents warn
+  (bug log [PB-020](../d/D6_bug_log.md#pb-020)).
+- Each host is staggered on its own. Plies that run on from one host to the next, such as a skin on the panels and
+  the caps, are ramped down at the joint between them, which is wrong. Give such a stack without a rule. Where the blade is
+  given (`geo=`), the functions that make the extents warn when plies on both hosts reach the joint; without it they cannot see the joint
+  (bug log [PB-019](../d/D6_bug_log.md#pb-019)).
 - (R4.5) uses the mean ply thickness, so a step of mixed thicknesses ramps at $R$ on
   average, not ply by ply.
 - The inset is sampled and interpolated linearly between samples, so between samples

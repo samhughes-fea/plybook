@@ -38,6 +38,8 @@ from plybook.drops import (
     _covers,
     _ramps,
     _stations,
+    _warn_joints,
+    _warn_short,
     _warn_steep,
     _width_law,
     staggered_t_range,
@@ -222,6 +224,11 @@ class PlyStack:
         stations). The ramp is steeper than the rule's there, and a
         ``UserWarning`` names the steepest one on each host;
         :meth:`ramp_report` with the same arguments lists them all.
+
+        Each host is staggered on its own, so plies that run on from one host to the
+        next are ramped down at the joint between them: give those without a ``rule``.
+        With ``geo`` a ``UserWarning`` says where that happens. Another one says where
+        plies on the widest side stop before the others, which then stay too narrow.
         """
         from implicit_geometry_kernel.structure import LayerExtent
 
@@ -248,6 +255,10 @@ class PlyStack:
                                        **book[r.ply]._extent_options()))
             ramps += _ramps(stagger, host, samples, width)
         _warn_steep(ramps, "PlyStack.ramp_report lists the ramp along the span.")
+        _warn_short(stagger, ", ".join(map(repr, hosts)))
+        if any(stagger.step):
+            window = (min(r.z_range[0] for r in rows), max(r.z_range[1] for r in rows))
+            _warn_joints(geo, [(host, t_range, window) for host in hosts], samples, rule)
         return tuple(out)
 
     def ramp_report(self, book: PlyBook, hosts: Sequence[str], t_range: tuple[Any, Any] = (0.0, 1.0),
