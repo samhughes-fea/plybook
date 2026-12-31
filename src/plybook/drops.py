@@ -45,6 +45,8 @@ WIDEST = ("outside", "inside")
 
 #: Metres within which two span positions are one, as in the kernel's cuts.
 _SAME_Z = 1e-9
+#: Part of a host's width within which a band reaches the host's edge.
+_JOINT = 0.01
 
 
 def _one_station(zs: Iterable[float]) -> dict[float, float]:
@@ -174,6 +176,14 @@ class Stagger:
         The stack's rows, inside first (:meth:`plybook.PlyStack.rows`).
     rule:
         The drop rule.
+
+    Attributes
+    ----------
+    short:
+        Span intervals where plies nearer the widest side have stopped, or not started, before the
+        plies that are there. Those keep the step they have at the middle of their window (R4.4), so
+        they are narrower than the rule asks for. Empty for a schedule whose plies stop from the
+        narrow side on.
     """
 
     def __init__(self, rows: Sequence[Any], rule: DropRule) -> None:
@@ -201,6 +211,13 @@ class Stagger:
         mids = 0.5 * (knots[1:] + knots[:-1]) if knots.size > 1 else knots
         self._n_z = mids
         self._n_val = np.array([self._steps_present(z) for z in mids], float)
+        # The span intervals where a step is missing below the deepest one there (bug log PB-020).
+        there = [{s for s, a in zip(self.step, self._active(z)) if a} for z in mids] if knots.size > 1 else []
+        short: list[tuple[float, float]] = []
+        for a, b, on in zip(knots.tolist(), knots[1:].tolist(), there):
+            if on and len(on) <= max(on):
+                short = [*short[:-1], (short[-1][0], b)] if short and short[-1][1] == a else [*short, (a, b)]
+        self.short = tuple(short)
         # The deepest step present, continuous too: held up to the station where it stops (from the
         # one where it starts), and linear from there to the midpoint of the interval without it.
         deep = np.array([max((s for s, a in zip(self.step, self._active(z)) if a), default=0) for z in mids], float)
@@ -368,6 +385,59 @@ def _warn_steep(rows: Sequence[StaggerRow], see: str) -> None:
         warnings.warn(f"the ply drops{of} on {r.host!r} are steeper than asked for: the ramp is 1:{r.effective_ratio:.3g} "
                       f"at z = {r.z:g} m, where the host is {r.width:.3g} m wide, not 1:{r.nominal_ratio:g}. {see}",
                       UserWarning, stacklevel=3)
+
+
+def _warn_short(stagger: Stagger, on: str, layer: str = "") -> None:
+    """A warning where the plies left keep the ramp of plies on their widest side that are not there."""
+    if stagger.short:
+        of = f" of layer {layer!r}" if layer else ""
+        spans = ", ".join(f"{a:g} to {b:g} m" for a, b in stagger.short[:3]) + (", ..." if len(stagger.short) > 3 else "")
+        warnings.warn(f"the plies{of} on {on} are narrower than the drop rule asks for at z = {spans}: plies nearer the widest "
+                      f"side ({stagger.rule.widest}) are not there, and the others keep their place in the ramp "
+                      "(R4, section 6)", UserWarning, stacklevel=3)
+
+
+def _joints(geo: Any, bands: Sequence[tuple[str, tuple[Any, Any]]], z: float, edges: str) -> list[tuple[str, str]]:
+    """Pairs of hosts that meet at ``z`` where bands ``(host, t_range)`` on both reach the joint and one is ramped there."""
+    def reached(host: str, end: int) -> bool:
+        for name, t_range in bands:
+            t = t_range[end]
+            if name == host and (callable(t) or isinstance(t, (int, float))):
+                if abs(float(t(z) if callable(t) else t) - end) <= _JOINT:
+                    return True
+        return False
+
+    def owner(run: str) -> str | None:
+        return next((h for h, _ in bands if run == h or run.startswith(f"{h}:")), None)
+
+    ramped = {"both": (0, 1), "start": (0,), "end": (1,)}[edges]
+    ends = []
+    for run in geo.section_at(float(z)).shell_graph().loop:
+        host = owner(run.name)
+        points = np.asarray(run.points, float)[:, :2]
+        if host is not None and len(points) > 1:
+            ends += [(host, end, points[-end]) for end in (0, 1) if reached(host, end)]
+    size = max((float(np.ptp(p)) for p in np.transpose([p for _, _, p in ends])), default=0.0)
+    return [(a, b) for i, (a, end_a, p) in enumerate(ends) for b, end_b, q in ends[i + 1:]
+            if a != b and (end_a in ramped or end_b in ramped) and float(np.linalg.norm(p - q)) <= 1e-6 * size]
+
+
+def _warn_joints(geo: Any, bands: Sequence[tuple[str, tuple[Any, Any], tuple[float, float]]], zs: Iterable[float],
+                 rule: DropRule, layer: str = "") -> None:
+    """A warning where plies that run on from one host to the next are ramped at the joint between them."""
+    if geo is None or len({host for host, _, _ in bands}) < 2:
+        return
+    found: dict[tuple[str, str], float] = {}
+    for z in _stations(zs):
+        for pair in _joints(geo, [(h, t) for h, t, w in bands if _covers(w, z)], z, rule.edges):
+            found.setdefault(pair, z)
+    if found:
+        (a, b), z = next(iter(found.items()))
+        of = f" of layer {layer!r}" if layer else ""
+        more = f" (and at {len(found) - 1} more joints)" if len(found) > 1 else ""
+        warnings.warn(f"the plies{of} run on from {a!r} to {b!r}, which meet at z = {z:g} m{more}, and the drop rule ramps them "
+                      "down at the joint, on each host by itself. Give plies that run across a joint without a rule "
+                      "(R4, section 6)", UserWarning, stacklevel=3)
 
 
 def _table(zs: Sequence[float], values: Sequence[float]) -> Any:

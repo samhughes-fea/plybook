@@ -41,7 +41,8 @@ from typing import Any
 import numpy as np
 
 from plybook.book import PlyBook, PlyDefinition
-from plybook.drops import DropRule, Stagger, StaggerRow, _ramps, _warn_steep, _width_law, staggered_t_range
+from plybook.drops import (DropRule, Stagger, StaggerRow, _ramps, _warn_joints, _warn_short, _warn_steep, _width_law,
+                           staggered_t_range)
 from plybook.groups import PlyRow, _new_key
 from plybook.windio import key_by_surface
 
@@ -487,7 +488,8 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
     geo:
         The kernel blade, for a ``rule`` to tighten its stagger where a host is too
         narrow (``blade.host_width``). The ramp is steeper than the rule's there, and a
-        ``UserWarning`` names the steepest one on each host.
+        ``UserWarning`` names the steepest one on each host. Another one says where a layer runs
+        on from one host to the next and the rule ramps it at the joint.
     zs:
         Span samples for a thickness law that has no knots of its own; default an
         even grid of :data:`DEFAULT_SAMPLES` per extent.
@@ -521,7 +523,9 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         raise ValueError("a drop rule staggers the plies of a layer: it needs per_ply=True")
     out: list[Any] = []
     ramps: list[StaggerRow] = []
+    bands: dict[str, list[tuple[str, tuple[Any, Any], tuple[float, float]]]] = {}
     stats: dict[str, dict[str, Any]] = {}
+    named = [e.layer for e in extents]  # a layer has one name on both sides of the blade
     extents = key_by_surface(extents, book)
     counted, splits = _counted(extents, book, zs)
     for index, e in enumerate(extents):
@@ -552,6 +556,9 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
         width = _width_law(geo, e.host) if stagger is not None else None
         if stagger is not None:
             ramps += _ramps(stagger, e.host, [float(v) for v in grid], width, e.layer)
+            _warn_short(stagger, repr(e.host), e.layer)
+            if any(stagger.step):
+                bands.setdefault(named[index], []).append((e.host, e.t_range, (float(grid[0]), float(grid[-1]))))
         for i, ((k, j, w), r) in enumerate(zip(plies, rows)):
             t_range = e.t_range
             if stagger is not None:
@@ -566,6 +573,10 @@ def whole_ply_extents(extents: Sequence[Any], book: PlyBook, *, rule: DropRule |
                     else 1.0, s["vanish"])
         for layer, s in stats.items())
     _warn_steep(ramps, "WholePlies.ramps lists the ramp along the span.")
+    if rule is not None:
+        stations = [float(s.z) for s in getattr(geo, "stations", ())]
+        for layer, on in bands.items():
+            _warn_joints(geo, on, [*(z for _, _, w in on for z in w), *stations], rule, layer)
     return WholePlies(tuple(out), report, tuple(splits), tuple(ramps))
 
 

@@ -1,13 +1,16 @@
 """Drop rules: the stagger across the wall, its tightening and the span-drop check."""
 
 import json
+import warnings
 from pathlib import Path
 
 import numpy as np
 import pytest
 from laminate_constitutive_model import create_default_library
 
-from plybook import DropRule, PlyBook, PlyDefinition, PlyGroup, PlyStack, Stagger, span_drop_report, stagger_report
+from implicit_geometry_kernel.structure import LayerExtent, TableLaw
+from plybook import (DropRule, PlyBook, PlyDefinition, PlyGroup, PlyStack, Stagger, span_drop_report, stagger_report,
+                     whole_ply_extents)
 from plybook.drops import staggered_t_range
 
 GOLDEN = json.loads((Path(__file__).parent / "golden" / "wall_stagger.json").read_text(encoding="utf-8"))
@@ -292,3 +295,53 @@ def test_every_ply_keeps_the_minimum_width(book, widest, edges):
         assert _narrowest(st, 0.07) > 0.02, groups
         tightened += st.stagger(5.0, 0.07) < st.nominal(5.0)
     assert tightened > 10
+
+
+def _warnings(make):
+    """The messages of the warnings ``make`` gives, without those on steep ramps."""
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        made = make()
+    return made, [str(w.message) for w in seen if "steeper than asked for" not in str(w.message)]
+
+
+def test_plies_left_narrow_after_the_widest_ones_stop_are_named(book):
+    # bug log PB-020. By hand: ten plies drop to four from the inside, ply k at k m up to 6 m, so ply k has its step at
+    # k / 2 m. With the innermost widest, ply 2 reaches the edge (ply 1 stops at 1 m, its middle), and ply 3 does not
+    # (ply 2 is there at 1.5 m): from 2 m on no ply reaches it. The other way round every ply that stops is the narrowest.
+    stack = PlyStack([PlyGroup("uc", 10, 0.0, 7.0, n_end=4)])
+    assert Stagger(stack.rows(book), DropRule()).short == ()
+    assert Stagger(stack.rows(book), DropRule(widest="inside")).short == ((2.0, 7.0),)
+    outer_first = PlyStack([PlyGroup("uc", 3, 0.0, 9.0), PlyGroup("uc", 3, 0.0, 5.0)])
+    assert Stagger(outer_first.rows(book), DropRule()).short == ((5.0, 9.0),)
+    layer = LayerExtent("uc@cap", "cap", (0.0, 1.0), TableLaw([0.0, 7.0], [0.004, 0.001]), (0.0, 7.0), layer="uc")
+    for rule, n in ((DropRule(), 0), (DropRule(widest="inside"), 1)):
+        extents, said = _warnings(lambda: stack.extents(book, ["cap"], rule=rule))
+        assert len(extents) == 10 and len(said) == n
+        _, said_whole = _warnings(lambda: whole_ply_extents([layer], book, rule=rule))
+        assert len(said_whole) == n
+    assert "at z = 2 to 7 m: plies nearer the widest side (inside) are not there" in said[0]
+    assert "plies of layer 'uc' on 'cap'" in said_whole[0]
+
+
+def test_plies_ramped_at_a_joint_they_run_across_are_named(book, split_cap_blade):
+    # bug log PB-019: the panels and the caps of the section share their corners, so a skin on all has a joint at each
+    loop = [run.name for run in split_cap_blade.section_at(1.0).shell_graph().loop]
+    caps = [name for name in loop if name.startswith("spar_cap")]
+    assert len(loop) > len(caps) >= 2
+    skin, one = (PlyStack([PlyGroup("uc", n, 0.5, 1.5)]) for n in (3, 1))
+    rule = DropRule(1.0)
+
+    def said(stack, hosts, **how):
+        return _warnings(lambda: stack.extents(book, hosts, rule=rule, zs=(0.5, 1.0, 1.5), **how))[1]
+
+    joints = said(skin, loop, geo=split_cap_blade)
+    assert len(joints) == 1 and "which meet at z = 0.5 m" in joints[0] and "drop rule ramps them down at the joint" in joints[0]
+    assert said(one, loop, geo=split_cap_blade) == []  # one ply is not ramped
+    assert said(skin, loop) == []  # no blade to see the joints on
+    assert said(skin, loop, geo=split_cap_blade, t_range=(0.1, 0.9)) == []  # the plies stop short of every joint
+    layers = [LayerExtent(f"uc@{h}", h, (0.0, 1.0), 0.003, (0.5, 1.5), layer="uc") for h in loop]
+    whole = _warnings(lambda: whole_ply_extents(layers, book, rule=rule, geo=split_cap_blade))[1]
+    assert len(whole) == 1 and "plies of layer 'uc' run on from" in whole[0]
+    alone = [e for e in layers if e.host == caps[0]]
+    assert _warnings(lambda: whole_ply_extents(alone, book, rule=rule, geo=split_cap_blade))[1] == []

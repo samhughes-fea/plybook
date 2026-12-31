@@ -691,7 +691,12 @@ warning about it.
 
 **Similar code.** `whole_ply_extents` does the same to each layer that covers more than one host.
 
-**Check that will catch it.** None yet. It comes with the fix.
+**Fix.** Not made yet. Since #143 the functions that make the extents warn where it happens, if the blade is given. A fix has to ramp
+only the edges where the plies end, and share the width of a narrow band out over all the hosts it runs across. It
+changes layups, so it needs the maintainer's choice.
+
+**Check that will catch it.** `tests/test_drops.py`: `test_plies_ramped_at_a_joint_they_run_across_are_named` checks the warning. A check of the
+plies' width at a joint comes with the fix.
 
 (pb-020)=
 ## PB-020 · A stagger leaves the host's edge bare where the plies on the widest side stop first
@@ -713,7 +718,12 @@ edge, where the first should reach it.
 **Similar code.** The plies of one windIO layer always end inner first with the outside widest, so `whole_ply_extents` has it only with
 `widest="inside"`.
 
-**Check that will catch it.** None yet. It comes with the fix.
+**Fix.** Not made yet. Since #143 the functions that make the extents warn, with the spans, and `Stagger.short` lists them. A fix has to
+move the plies left out to the edge past each drop, which changes layups, or refuse such a schedule. It needs the
+maintainer's choice.
+
+**Check that will catch it.** `tests/test_drops.py`: `test_plies_left_narrow_after_the_widest_ones_stop_are_named` checks the
+warning.
 
 (pb-021)=
 ## PB-021 · A book ply named like a numbered layer key takes another ply's place
