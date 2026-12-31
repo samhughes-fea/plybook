@@ -23,6 +23,7 @@ All notable changes to this project are listed here. The format follows
 
 - `DesignMap.layer_rates` can lose the rate of a moving edge where the kernel rounds a layer's share. Bug log PB-002 (#89).
 - A section cut exactly at a station where plies end also counts the plies that end there, so the wall can be twice as thick. U3 gives a workaround. Bug log PB-013 (#128). The kernel has chosen its rule, and `PlyStack.keys_at` follows it already except at the end of a wall, where it gives no plies; its docstring, R4 and U3 say so (#130).
+- Eight faults found by a search of the source are logged, PB-016 to PB-023: three in whole-ply counts and in a stagger tightened to the blade, two in a stagger across joints or past its widest plies, and three where a wrong input gives a number instead of an error (#141).
 
 ### Changed
 
