@@ -6,7 +6,7 @@ from laminate_constitutive_model import (AnisotropicProperties3D, HygrothermalEn
                                          HygrothermalState, create_default_library, integrate_abd,
                                          rotate_stiffness_3d)
 
-from plybook import PlyBook, PlyDefinition
+from plybook import PlyBook, PlyDefinition, book_from_materials
 
 
 @pytest.fixture(scope="module")
@@ -197,3 +197,17 @@ def test_areal_mass_refuses_lists_of_different_lengths(book, keys, thicknesses):
     """The extra layers were left out, and the mass was too small (bug PB-011)."""
     with pytest.raises(ValueError, match=f"{len(keys)} layer keys but {len(thicknesses)} thicknesses"):
         book.mass_per_area(keys, thicknesses)
+
+
+@pytest.mark.parametrize("thickness", [-0.001, float("nan"), float("inf")])
+def test_areal_mass_refuses_a_negative_or_non_finite_thickness(book, thickness):
+    # bug log PB-023: the first gave the mass of 1 mm
+    with pytest.raises(ValueError, match="layer 'uc': thickness"):
+        book.mass_per_area(("uc", "uc"), (0.002, thickness))
+
+
+def test_an_angle_for_an_unknown_card_is_refused(cards):
+    # bug log PB-022: the ply was left at 0 degrees
+    with pytest.raises(KeyError, match="'T300-5208'"):
+        book_from_materials(cards, {"T300-5208": 45.0})
+    assert book_from_materials(cards, {"T300/5208": 45.0})["T300/5208"].angle == 45.0

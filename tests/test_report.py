@@ -76,7 +76,16 @@ def test_the_mass_of_a_staggered_cap_worked_by_hand(book):
     ([("skin",)], [(0.001, 0.001)], None, "element 0: 1 layer keys but 2 thicknesses"),
     ([("skin",)], [], None, "1 layer lists but 0 thickness lists"),
     ([("skin",)], [(0.001,)], [-1.0], "not finite and non-negative"),
-    ([("skin",)], [(0.001,)], [math.nan], "not finite and non-negative")])
+    ([("skin",)], [(0.001,)], [math.nan], "not finite and non-negative"),
+    ([("skin",), ("skin",)], [(0.002,), (-0.001,)], [1.0, 1.0], "layer 'skin': thickness -0.001"),  # bug log PB-023
+    ([("skin",), ("skin",)], [(0.002,), (math.nan,)], None, "layer 'skin': thickness nan")])
 def test_bad_tables_are_refused(book, layers, thicknesses, areas, message):
     with pytest.raises(ValueError, match=message):
         ply_table(book, layers, thicknesses, areas)
+
+
+def test_a_ply_whose_own_name_ends_in_a_number_has_its_row(book):
+    # bug log PB-021: a KeyError for "uc"
+    numbered = PlyBook([PlyDefinition("web#2", book["skin"].material, 0.0), book["skin"]])
+    rows = ply_table(numbered, [("skin", "web#2", "web#2#1")], [(0.001, 0.002, 0.003)])
+    assert [(r.key, r.ply) for r in rows] == [("web#2", "web#2"), ("web#2#1", "web#2"), ("skin", "skin")]

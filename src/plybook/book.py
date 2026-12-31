@@ -183,15 +183,31 @@ class PlyBook(Mapping[str, PlyDefinition]):
         return int(k)
 
     def mass_per_area(self, keys: Sequence[str], thicknesses: Sequence[float]) -> float:
-        """Areal mass in kg/m² of a stack, every ply included; raises when the two lists differ in length."""
+        """Areal mass in kg/m² of a stack, every ply included.
+
+        Raises when the two lists differ in length, or a thickness is negative or not finite.
+        """
         if len(keys) != len(thicknesses):
             raise ValueError(f"{len(keys)} layer keys but {len(thicknesses)} thicknesses")
-        return float(sum(self[k].material.density * float(t) for k, t in zip(keys, thicknesses)))
+        return float(sum(self[k].material.density * _checked_thickness(k, t) for k, t in zip(keys, thicknesses)))
+
+
+def _checked_thickness(key: str, thickness: Any) -> float:
+    """A reported layer thickness in metres; raises where it is negative or not finite."""
+    t = float(thickness)
+    if not (math.isfinite(t) and t >= 0.0):
+        raise ValueError(f"layer {key!r}: thickness {t!r} is not finite and non-negative")
+    return t
 
 
 def book_from_materials(cards: Mapping[str, MaterialCard], angles: Mapping[str, float | AngleLaw] | None = None,
                         **common: object) -> PlyBook:
     """A book with one ply per material card, named after the card (``angles`` by name, default 0).
+
+    Raises
+    ------
+    KeyError
+        An angle for a name that is not among the cards.
 
     Examples
     --------
@@ -203,6 +219,9 @@ def book_from_materials(cards: Mapping[str, MaterialCard], angles: Mapping[str, 
     [45.0, 45.0]
     """
     angles = angles or {}
+    unknown = [n for n in angles if n not in cards]
+    if unknown:
+        raise KeyError(f"angles for {', '.join(map(repr, unknown))}, which no card is named; cards: {', '.join(cards)}")
     return PlyBook(PlyDefinition(n, c, angles.get(n, 0.0), **common) for n, c in cards.items())  # type: ignore[arg-type]
 
 

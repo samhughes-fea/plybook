@@ -52,6 +52,15 @@ def layer_key(ply: str, number: int) -> str:
     return f"{ply}{KEY_SEPARATOR}{int(number)}"
 
 
+def _new_key(book: PlyBook, ply: str, number: int) -> str:
+    """:func:`layer_key`, refused where the book has a ply of that very name, which the key would be read as."""
+    key = layer_key(ply, number)
+    if key in tuple(book):
+        raise ValueError(f"ply {number} of {ply!r} has the layer key {key!r}, which is also the name of a ply in the book: "
+                         "rename that ply")
+    return key
+
+
 def ply_name(key: str) -> str:
     """The book ply a layer key names: ``"uc#3"`` is ``"uc"``; a key without a number is itself."""
     head, sep, tail = key.rpartition(KEY_SEPARATOR)
@@ -160,7 +169,10 @@ class PlyStack:
             raise ValueError("a ply stack needs at least one group")
 
     def rows(self, book: PlyBook) -> tuple[PlyRow, ...]:
-        """Every ply, inside first, with a layer key unique in the stack."""
+        """Every ply, inside first, with a layer key unique in the stack.
+
+        Raises where a key is also the name of another ply in the book, or a group's ply is not in it.
+        """
         count: dict[str, int] = {}
         out = []
         for g in self.groups:
@@ -169,7 +181,7 @@ class PlyStack:
             t = g.ply_thickness(book)
             for window in g.windows():
                 count[g.ply] = count.get(g.ply, 0) + 1
-                out.append(PlyRow(layer_key(g.ply, count[g.ply]), g.ply, t, window))
+                out.append(PlyRow(_new_key(book, g.ply, count[g.ply]), g.ply, t, window))
         return tuple(out)
 
     def drop_stations(self, z_min: float = -math.inf, z_max: float = math.inf) -> tuple[float, ...]:

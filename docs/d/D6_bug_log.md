@@ -30,9 +30,9 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-018](#pb-018) | ply book | `whole_ply_extents` tightens the stagger only at a layer's own ends and drops | Open | – | – |
 | [PB-019](#pb-019) | ply book | A drop rule ramps the plies at a joint between two hosts that they run across | Open | – | – |
 | [PB-020](#pb-020) | ply book | A stagger leaves the host's edge bare where the plies on the widest side stop first | Open | – | – |
-| [PB-021](#pb-021) | ply book | A book ply named like a numbered layer key takes another ply's place | Open | – | – |
-| [PB-022](#pb-022) | ply book | `book_from_materials` ignores an angle given for a name that is not in the book | Open | – | – |
-| [PB-023](#pb-023) | reports | The ply table and the areal mass take a negative or NaN thickness | Open | – | – |
+| [PB-021](#pb-021) | ply book | A book ply named like a numbered layer key takes another ply's place | Fixed | #142 | Unreleased |
+| [PB-022](#pb-022) | ply book | `book_from_materials` ignores an angle given for a name that is not in the book | Fixed | #142 | Unreleased |
+| [PB-023](#pb-023) | reports | The ply table and the areal mass take a negative or NaN thickness | Fixed | #142 | Unreleased |
 
 Areas: `PB` the ply book, its readers and its tables, `DC` documentation, `PK` packaging and releases.
 
@@ -718,7 +718,7 @@ edge, where the first should reach it.
 (pb-021)=
 ## PB-021 · A book ply named like a numbered layer key takes another ply's place
 
-**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main. Issue [#138](https://github.com/samhughes-fea/plybook/issues/138).
+**Affected versions.** 0.1.0, 0.2.0, 0.3.0, and main until #142. Issue [#138](https://github.com/samhughes-fea/plybook/issues/138).
 
 **Symptom.** A stack numbers its plies `<ply>#<n>`. In a book that also defines a ply named `uc#2`, the second ply of a `uc` group is
 bound to that definition, with no error. `ply_table` fails with an unclear `KeyError` for a ply whose own name ends in `#<n>`.
@@ -732,12 +732,18 @@ result is affected.
 
 **Similar code.** The side of the blade in a windIO key (`<layer>@suction`) can not collide: a book refuses two plies of one name.
 
-**Check that will catch it.** None yet. It comes with the fix.
+**Fix.** The number of a ply is refused where the key it makes is the name of another ply in the book, naming both (`PlyStack.rows`
+and `whole_ply_extents`). A book may still hold both names: a layer kept whole, `per_ply=False`, makes no numbered key. `ply_table` reads
+a ply's own name first, as the book does.
+
+**Verification.** `tests/test_groups.py`: `test_a_ply_named_like_a_numbered_key_is_not_taken_for_it`; `tests/test_report.py`:
+`test_a_ply_whose_own_name_ends_in_a_number_has_its_row`. Both fail before the fix, and are the checks that now catch it. Kind of
+evidence: equations, exact keys.
 
 (pb-022)=
 ## PB-022 · `book_from_materials` ignores an angle given for a name that is not in the book
 
-**Affected versions.** 0.1.0, 0.2.0, 0.3.0 and main. Issue [#139](https://github.com/samhughes-fea/plybook/issues/139).
+**Affected versions.** 0.1.0, 0.2.0, 0.3.0, and main until #142. Issue [#139](https://github.com/samhughes-fea/plybook/issues/139).
 
 **Symptom.** An angle under a name that is not among the cards is dropped, and the ply lies at 0°. There is no error.
 
@@ -750,12 +756,15 @@ result is affected.
 **Similar code.** `book_from_windio(cards=, non_structural=)` ignores names that the file does not have too. That is left as it is: a caller may
 pass one list for many blades.
 
-**Check that will catch it.** None yet. It comes with the fix.
+**Fix.** `book_from_materials` raises a `KeyError` that names the unknown angles and the cards.
+
+**Verification.** `tests/test_book.py`: `test_an_angle_for_an_unknown_card_is_refused`, which fails before the fix and is the check that
+now catches it. Kind of evidence: equations.
 
 (pb-023)=
 ## PB-023 · The ply table and the areal mass take a negative or NaN thickness
 
-**Affected versions.** 0.1.0 (`mass_per_area`), 0.2.0, 0.3.0 and main. Issue [#140](https://github.com/samhughes-fea/plybook/issues/140).
+**Affected versions.** 0.1.0 (`mass_per_area`), 0.2.0, 0.3.0, and main until #142. Issue [#140](https://github.com/samhughes-fea/plybook/issues/140).
 
 **Symptom.** `PlyBook.mass_per_area` and `ply_table` take a negative thickness off the mass, and `ply_table` leaves a NaN out of the
 thinnest and thickest share. There is no error.
@@ -768,4 +777,8 @@ thinnest and thickest share. There is no error.
 
 **Similar code.** `PlyBook.laminate` refuses both. `ply_count` refuses them too, as not a whole number of plies.
 
-**Check that will catch it.** None yet. It comes with the fix.
+**Fix.** Both raise a `ValueError` naming the layer. A thickness of zero is still taken.
+
+**Verification.** `tests/test_book.py`: `test_areal_mass_refuses_a_negative_or_non_finite_thickness`; `tests/test_report.py`:
+`test_bad_tables_are_refused`, with two new cases. They fail before the fix and are the checks that now catch it. Kind of evidence:
+equations.
