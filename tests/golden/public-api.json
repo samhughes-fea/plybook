@@ -10,7 +10,7 @@
   },
   "plybook.DesignMap": {
    "kind": "class",
-   "signature": "(stack: 'PlyStack', book: 'PlyBook', rule: 'DropRule | None' = None, geo: 'Any' = None) -> 'None'",
+   "signature": "(stack: 'PlyStack', book: 'PlyBook', rule: 'DropRule | None' = None, geo: 'Any' = None, t_range: 'tuple[Any, Any]' = (0.0, 1.0)) -> 'None'",
    "members": {
     "inset_rate": "(self, variable: 'DesignVariable', key: 'str', z: 'float', width: 'float | None' = None) -> 'float'",
     "layer_rates": "(self, variable: 'DesignVariable', layers: 'Sequence[Sequence[str]]', layer_shares: 'Sequence[Sequence[float]]', z: 'float | Sequence[float]', *, hosts: 'Sequence[str] | None' = None, on: 'Sequence[str] | None' = None, angles: 'Sequence[Sequence[float]] | None' = None, laminate_ids: 'Sequence[int] | None' = None) -> 'tuple[LayupRate, ...]'",
@@ -24,7 +24,8 @@
     "geo",
     "rows",
     "rule",
-    "stack"
+    "stack",
+    "t_range"
    ]
   },
   "plybook.DesignVariable": {

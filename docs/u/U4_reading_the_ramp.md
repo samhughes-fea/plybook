@@ -15,10 +15,13 @@ steeper than asked for, at the steepest place:
 
 ```text
 UserWarning: the ply drops on 'cap' are steeper than asked for: the ramp is 1:7.7 at z = 8 m,
-where the host is 0.0708 m wide, not 1:20. PlyStack.ramp_report lists the ramp along the span.
+where the host is 0.0708 m wide under them, not 1:20. PlyStack.ramp_report lists the ramp along the span.
 ```
 
-The ramp can only be checked against the host's width, so give the blade as `geo=`. Without it the
+The width is that of the band the plies lie on, which is the whole host unless `t_range=` or the layer's arc window says
+otherwise.
+
+The ramp can only be checked against that width, so give the blade as `geo=`. Without it the
 stagger is never tightened, and a ply can run off a host that is too narrow.
 
 To stop on a steep ramp, turn the warning into an error with

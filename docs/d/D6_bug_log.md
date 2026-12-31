@@ -26,8 +26,8 @@ must change this page; the shared `conventional / bug-log` check fails it otherw
 | [PB-014](#pb-014) | ply book | `keys_at` gives both groups where they meet at one station but for round-off | Fixed | #131 | Unreleased |
 | [PB-015](#pb-015) | ply book | Two ends at one station but for round-off count as two stations in a tightened stagger | Fixed | #131 | Unreleased |
 | [PB-016](#pb-016) | ply book | A layer of half a ply over a whole number can lose that ply to round-off | Fixed | #144 | Unreleased |
-| [PB-017](#pb-017) | ply book | A tightened stagger uses the width of the whole host, not of the band the plies lie on | Open | – | – |
-| [PB-018](#pb-018) | ply book | `whole_ply_extents` tightens the stagger only at a layer's own ends and drops | Open | – | – |
+| [PB-017](#pb-017) | ply book | A tightened stagger uses the width of the whole host, not of the band the plies lie on | Fixed | #145 | Unreleased |
+| [PB-018](#pb-018) | ply book | `whole_ply_extents` tightens the stagger only at a layer's own ends and drops | Fixed | #145 | Unreleased |
 | [PB-019](#pb-019) | ply book | A drop rule ramps the plies at a joint between two hosts that they run across | Open | – | – |
 | [PB-020](#pb-020) | ply book | A stagger leaves the host's edge bare where the plies on the widest side stop first | Open | – | – |
 | [PB-021](#pb-021) | ply book | A book ply named like a numbered layer key takes another ply's place | Fixed | #142 | Unreleased |
@@ -646,7 +646,7 @@ where a layer or group on its own is within $10^{-9}$ ply below $k + \tfrac12$ p
 (pb-017)=
 ## PB-017 · A tightened stagger uses the width of the whole host, not of the band the plies lie on
 
-**Affected versions.** 0.2.0, 0.3.0 and main, with `rule=` and `geo=`. Issue [#134](https://github.com/samhughes-fea/plybook/issues/134).
+**Affected versions.** 0.2.0, 0.3.0, and main until #145, with `rule=` and `geo=`. Issue [#134](https://github.com/samhughes-fea/plybook/issues/134).
 
 **Symptom.** Where the plies lie on a part of a host (`t_range=`, or the arc window of a windIO layer), the stagger is tightened to
 the width of the whole host. The narrowest ply is left narrower than the rule's `min_width`, and the ramp report has the wrong ramp or none.
@@ -661,12 +661,20 @@ The kernel refuses a ply only where its edges cross.
 
 **Similar code.** `PlyStack.extents`, `ramp_report`, `whole_ply_extents` and `DesignMap.layer_rates` share the width and the fault.
 
-**Check that will catch it.** None yet. It comes with the fix.
+**Root cause.** The width law of the stagger read the host's width and was not given the band.
+
+**Fix.** The width is that of the band `t_range` on the host at each sample, for bands given by numbers, span laws or a distance in
+metres (`_band_width` in `drops.py`). `DesignMap` takes the `t_range` of the extents. **Layups move** only with a `rule` and `geo=`, where the
+plies lie on a part of a host and the ramp does not fit that part: the plies get wider and the ramp steeper.
+
+**Verification.** `tests/test_drops.py`: `test_a_stagger_tightens_to_the_band_the_plies_lie_on`; `tests/test_design.py`:
+`test_a_moving_edge_on_a_band_is_judged_by_the_width_of_the_band`. Both fail before the fix, and are the checks that now catch it. Kind of evidence:
+equations, (R4.7) by hand on the width the kernel gives, $10^{-9}$ relative for round-off.
 
 (pb-018)=
 ## PB-018 · `whole_ply_extents` tightens the stagger only at a layer's own ends and drops
 
-**Affected versions.** 0.3.0 and main, with `rule=` and `geo=`. Issue [#135](https://github.com/samhughes-fea/plybook/issues/135).
+**Affected versions.** 0.3.0, and main until #145, with `rule=` and `geo=`. Issue [#135](https://github.com/samhughes-fea/plybook/issues/135).
 
 **Symptom.** The host's width is read at the layer's thickness knots and ply ends only. A layer of constant thickness has no knots, so
 only its two ends are read. Where the host is narrower between them the stagger is not tightened, without a warning.
@@ -680,7 +688,14 @@ only its two ends are read. Where the host is narrower between them the stagger 
 
 **Similar code.** `PlyStack.extents` reads the blade's stations and the midpoints between drops too, as R4 says.
 
-**Check that will catch it.** None yet. It comes with the fix.
+**Root cause.** The samples were the grid of the ply count, which knows nothing of the blade.
+
+**Fix.** The samples of `PlyStack.extents` are added to the layer's own knots (`_samples` in `drops.py`, used by both). **Layups move** only
+with a `rule` and `geo=`, where the ramp does not fit at a sample that is new. `WholePlies.ramps` has more rows.
+
+**Verification.** `tests/test_drops.py`: `test_whole_plies_tighten_where_the_host_narrows_between_a_layers_ends`, which fails before the fix and is
+the check that now catches it. Kind of evidence: numerics, the same plies through `PlyStack.extents` ($10^{-12}$ relative, for round-off) and the rule's
+minimum width.
 
 (pb-019)=
 ## PB-019 · A drop rule ramps the plies at a joint between two hosts that they run across

@@ -288,6 +288,18 @@ def test_a_moving_edge_on_a_piece_is_judged_by_the_width_of_the_cap(book, split_
     assert r.rate == pytest.approx(0.5 / 6)
 
 
+def test_a_moving_edge_on_a_band_is_judged_by_the_width_of_the_band(book, split_cap_blade):
+    """PB-017: the ramp fits the cap and not half of it, so the edge of a stack on half the cap is held by the band."""
+    cap, z, size = "spar_cap_suction_surface_0", 8.0, _v("g0.thickness")
+    stack = PlyStack([PlyGroup("uc", 6, 4.0, 9.0, n_end=6)])
+    half = DesignMap(stack, book, DropRule(4.0), split_cap_blade, (0.0, 0.5))
+    for m in (half, half.moved(size, 0.0061), half.moved(_v("g0.angle"), 5.0)):
+        (r,) = m.layer_rates(size, [("uc#1",)], [(0.5,)], z, hosts=[cap])
+        assert r.rate == pytest.approx(0.5 / 6)
+    with pytest.raises(NotImplementedError, match="moves the edge"):
+        DesignMap(stack, book, DropRule(4.0), split_cap_blade).layer_rates(size, [("uc#1",)], [(0.5,)], z, hosts=[cap])
+
+
 # ------------------------------------------------------------------ rounding
 def test_rounding_a_design_to_whole_plies(book):
     design = PlyStack([PlyGroup("uc", 4, 0.0, 6.0, n_end=2, thickness=0.0014, drop_spacing=1.0),

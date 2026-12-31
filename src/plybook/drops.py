@@ -10,7 +10,7 @@ a given slope instead of stepping:
   Where the wall is too narrow for that, the stagger tightens to share out the
   width left after ``min_width`` evenly, ``(W - min_width) / (2 (n + 1))``
   per step with both edges ramped and ``(W - min_width) / (n + 1)`` with one,
-  where ``W`` is the host's width and ``n`` the number of steps present (made
+  where ``W`` is the width of the band the plies lie on (the host's, where they cover it all) and ``n`` the number of steps present (made
   continuous between drops, so a drop never widens the plies that remain). Where
   several plies stop together it counts them all up to the station where they stop. The
   narrowest ply then keeps at least ``min_width``. The functions that make the
@@ -63,6 +63,13 @@ def _one_station(zs: Iterable[float]) -> dict[float, float]:
 def _stations(zs: Iterable[float], z_min: float = -math.inf, z_max: float = math.inf) -> tuple[float, ...]:
     """The span stations among ``zs``, sorted, each listed once, strictly inside ``(z_min, z_max)``."""
     return tuple(z for z in dict.fromkeys(_one_station(zs).values()) if z_min + _SAME_Z < z < z_max - _SAME_Z)
+
+
+def _samples(ends: Iterable[float], geo: Any = None) -> tuple[float, ...]:
+    """Span samples for a stagger law: the plies' window ends, the midpoints between them and ``geo``'s stations."""
+    at = _stations(ends)
+    stations = [float(s.z) for s in getattr(geo, "stations", ())]
+    return _stations([*at, *(0.5 * (a + b) for a, b in zip(at, at[1:])), *(z for z in stations if at[0] < z < at[-1])])
 
 
 def _covers(window: tuple[float, float], z: float) -> bool:
@@ -134,7 +141,7 @@ class StaggerRow:
     steps:
         Number of steps of the stagger there (R4, continuous between drops).
     width:
-        Width of the host in metres; infinite where none was given.
+        Width in metres of the band the plies lie on, the host's where they cover it all; infinite where none was given.
     nominal_ratio:
         The ramp the rule asks for: ramp length over the thickness it drops.
     effective_ratio:
@@ -345,15 +352,28 @@ def _region_width(geo: Any, host: str, z: float) -> float:
     return sum(float(host_width(geo, name, z)) for name in names) if names else math.nan
 
 
-def _width_law(geo: Any, host: str) -> Callable[[float], float] | None:
-    """:func:`_region_width` of ``host`` as a function of ``z`` that measures each section once; ``None`` without a blade."""
+def _band_width(geo: Any, host: str, z: float, t_range: tuple[Any, Any] = (0.0, 1.0)) -> float:
+    """Width in metres at ``z`` of the band ``t_range`` of ``host``; NaN where the blade has no such host."""
+    whole = _region_width(geo, host, z)
+
+    def at(end: Any) -> float:
+        if hasattr(end, "t_at"):  # a kernel Inset, in metres from an edge
+            return float(end.t_at(z, whole))
+        return float(end(z)) if callable(end) else float(end)
+
+    lo, hi = (at(end) for end in t_range)
+    return max(hi - lo, 0.0) * whole
+
+
+def _width_law(geo: Any, host: str, t_range: tuple[Any, Any] = (0.0, 1.0)) -> Callable[[float], float] | None:
+    """:func:`_band_width` as a function of ``z`` that measures each section once; ``None`` without a blade."""
     if geo is None:
         return None
     known: dict[float, float] = {}
 
     def width(z: float) -> float:
         if z not in known:
-            known[z] = _region_width(geo, host, z)
+            known[z] = _band_width(geo, host, z, t_range)
         return known[z]
 
     return width
@@ -383,7 +403,7 @@ def _warn_steep(rows: Sequence[StaggerRow], see: str) -> None:
     for r in worst.values():
         of = f" of layer {r.layer!r}" if r.layer else ""
         warnings.warn(f"the ply drops{of} on {r.host!r} are steeper than asked for: the ramp is 1:{r.effective_ratio:.3g} "
-                      f"at z = {r.z:g} m, where the host is {r.width:.3g} m wide, not 1:{r.nominal_ratio:g}. {see}",
+                      f"at z = {r.z:g} m, where the host is {r.width:.3g} m wide under them, not 1:{r.nominal_ratio:g}. {see}",
                       UserWarning, stacklevel=3)
 
 
@@ -454,7 +474,7 @@ def staggered_t_range(stagger: Stagger, k: int, t_range: tuple[Any, Any], zs: Se
     ``t_range`` is the band the stack covers on its host (``(0, 1)`` for the
     whole host); each ramped end becomes ``Inset(end, metres)`` with the
     metres sampled at ``zs`` (a table law where they change). ``width`` gives
-    the host's width at ``z`` (metres) for the stagger to tighten; ``None``
+    the band's width at ``z`` (metres) for the stagger to tighten; ``None``
     leaves it at the rule's ramp ratio. Samples where the width is NaN (the host
     is not there) are left out, as the kernel leaves them out of an ``Inset``.
 

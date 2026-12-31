@@ -47,6 +47,9 @@ mesh, and the drop keys in the kernel's layer reports.
 | Three of six plies stop at one station 1 m before the others, (R4.12) | the room shared over 6 gaps at the station, by hand |
 | 160 made-up stacks (1 to 4 groups, both faces, one and both edges, 1 or 2 plies per step) on a 70 mm host | every ply keeps more than $w_\mathrm{min}$ at every one of its stations, (R4.10) |
 | A wide host | the nominal stagger $s_0$ |
+| Six plies on a band of a cap (numbers, span laws, an end in metres), as the kernel places them | the narrowest is $w - 5 (w - w_\mathrm{min}) / 7$ of the band's width $w$, (R4.7) by hand, $10^{-9}$ relative |
+| A layer of constant thickness on a cap with a waist, against `PlyStack.extents` | the same widths, $10^{-12}$ relative, and at least $w_\mathrm{min}$ |
+| Plies on the widest side that stop first; a skin across the joints of a section | a warning with the spans, or with the joint; none for the ordinary schedules |
 | Ramp warned of and reported, against the insets in the extents | the same ramp; one warning per host, none where the ramp fits |
 | Bad rules | refused |
 | Three drops 0.02 m apart with a 0.03 m ramp | three rows reported (R4.11) |
